@@ -122,9 +122,9 @@ function itemCard(it, o) { return it.kind === 'gun' ? gunCard(it, o) : partCard(
 
 // ---------------- UI object ----------------
 const UI = {
-  dirty: true, slotSig: '', txt: {}, el: {}, frame: 0, inspected: null, healthMode: (() => { try { return localStorage.getItem('igp-health') || 'hearts'; } catch (e) { return 'hearts'; } })(),
+  dirty: true, slotSig: '', txt: {}, el: {}, frame: 0, inspected: null, healthMode: (() => { try { return localStorage.getItem('igp-health2') || 'hearts'; } catch (e) { return 'hearts'; } })(),
   bench: { mode: 'shop', sel: null, filter: 'all', hover: null, hoverSlot: null, market: [], confirm: null, rerolls: 0, tab: 'bench', showAttached: true, pending: null },
-  ammoMode: (() => { try { return localStorage.getItem('igp-ammo') || 'normal'; } catch (e) { return 'normal'; } })(),
+  ammoMode: (() => { try { return localStorage.getItem('igp-ammo2') || 'limited'; } catch (e) { return 'limited'; } })(),
 
   init() {
     for (const id of ['shBar', 'hpBar', 'diffBar', 'bossHp', 'bossSh']) this.el[id] = $(id);
@@ -205,10 +205,10 @@ const UI = {
       return makeGun({ type: t, brand: b, rarity: i === 0 ? 1 : 0, level: 1, matchChance: .6 });
     });
     $('starterRow').innerHTML = this.starters.map((g, i) => `<div data-i="${i}" tabindex="0">${gunCard(g)}</div>`).join('');
-    const setMode = m => { this.healthMode = m; try { localStorage.setItem('igp-health', m); } catch (e) {} document.querySelectorAll('.mode').forEach(b => b.classList.toggle('on', b.dataset.mode === m)); };
+    const setMode = m => { this.healthMode = m; try { localStorage.setItem('igp-health2', m); } catch (e) {} document.querySelectorAll('.mode').forEach(b => b.classList.toggle('on', b.dataset.mode === m)); };
     document.querySelectorAll('.mode').forEach(b => b.onclick = () => { AU.click(); setMode(b.dataset.mode); });
     setMode(this.healthMode);
-    const setAmmo = m => { this.ammoMode = m; try { localStorage.setItem('igp-ammo', m); } catch (e) {} document.querySelectorAll('.amode').forEach(b => b.classList.toggle('on', b.dataset.ammo === m)); };
+    const setAmmo = m => { this.ammoMode = m; try { localStorage.setItem('igp-ammo2', m); } catch (e) {} document.querySelectorAll('.amode').forEach(b => b.classList.toggle('on', b.dataset.ammo === m)); };
     document.querySelectorAll('.amode').forEach(b => b.onclick = () => { AU.click(); setAmmo(b.dataset.ammo); });
     setAmmo(this.ammoMode);
     $('starterRow').querySelectorAll('[data-i]').forEach(el => {

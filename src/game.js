@@ -177,7 +177,7 @@ function dropAmmo(x, y, n = 1, mult = 1, big = false, hp = 0) {
   const g = curGun(); if (!g) return;
   const fill = G.ammo[g.type] / G.ammoMax[g.type];
   for (let i = 0; i < n; i++) {
-    if (!big && rnd() > .5 + .4 * (1 - fill)) continue; // drops more often when you're running low
+    if (!big && rnd() > .3 + .3 * (1 - fill)) continue; // 30% when full, up to 60% when you're dry
     const types = ammoTypes(); const t = rnd() < .7 ? g.type : pick(types);
     const src = G.loadout.find(x => x && x.type === t) || g, S = stats(src);
     let v = hp > 0 ? hp / (S.dmg * S.pellets) * 2.6 : AMMO[t].drop;

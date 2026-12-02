@@ -2,7 +2,10 @@
 
 Playable prototype: https://claude.ai/artifact/1egW7J9PwjcB6MADBJkBPg (single HTML file, keyboard + mouse).
 
+Hosted: https://seb-igp.vercel.app, deployed automatically by Vercel from the `main` branch of GitHub repo `Seb5501/seb-igp` (game in `index.html`, source in `src/`, build with `python3 build.py`). Naming convention for Seb's projects: `seb-<project>`.
+
 ## Changelog
+- **v6.1 (2 Dec 2026)**: new players start on Hearts + Limited ammo (the hard mode); Unlimited ammo is now the easier option. Enemy ammo drops are rarer: 30% chance per kill when your current type is full, up to 60% when it's empty (was 50% to 90%).
 - **v6 (playtest notes #5, 2 Dec 2026)**:
   - Fixed: element chips only come from brands that accept them (no more Blastwerk or Gravewood chips). Barrels and accessories only come from brands that make that weapon type.
   - Fixed: holding fire through a reload no longer fires the banked shots in a burst afterwards.
@@ -94,8 +97,8 @@ Sources:
 - Chop Shop arrival heals 1 heart; the Medic sells Bandage (1 heart) and Armor plate.
 - **Classic**: health bar + recharging shield.
 
-## Limited ammo (optional, hard)
-- Starter-screen toggle "Ammo: Unlimited / Limited · hard" (remembered in the browser).
+## Limited ammo (default, hard)
+- Starter-screen toggle "Ammo: Limited · hard / Unlimited · easier". Limited is the default (and Hearts for health); the choice is remembered in the browser.
 - **Pools**: Borderlands 2 pools per weapon type, shared by all guns of that type. Source: BL2 wiki (wikiwiki.jp) SDU table.
   - Pistol 200, SMG 360, AR 280, shotgun 80, sniper 48, launcher 12.
   - Capacity upgrades at the Ammo Dump: +100/+180/+140/+20/+12/+3 (BL2/BL3 SDU sizes), max 4 each.
@@ -104,7 +107,7 @@ Sources:
   - Magazines carry over between stages and when moving guns (no free refills).
   - Reloading draws from the pool; Toss-Co throws lose the rounds left in the magazine.
 - **Enemy drops**:
-  - Chance 50% + 40% × (how empty your current type is).
+  - Chance 30% + 30% × (how empty your current type is).
   - Type: 70% your current gun, else another loadout type.
   - Size ≈ 2.6 × rounds that enemy took to kill with your gun of that type (capped).
   - Bosses drop 3 big boxes. Ammo magnet range 300.
@@ -112,7 +115,7 @@ Sources:
   - Ammo Cache crates refill 50% of every pool.
   - Ammo Dump: +25% or Fill (base 60–90g for a full pool × coeff^1.25), and capacity.
 - **Anti-softlock**: if every carried gun is empty with an empty pool, a small box (60% of a magazine) appears every 5 s.
-- **Bot check**: a bot that sprays at everything and never buys caches spends 0–60 s of the first 4 minutes dry. Collecting drops and buying a cache or two keeps a careful player supplied.
+- **Bot check** (v6.1 drop rate): a bot that sprays at everything, never buys Ammo Caches and never switches guns runs dry for 18–70 s of the first 4 minutes (it was 0–36 s at the old rate). Buying caches and switching guns is now part of the challenge.
 
 ## Chop Shop (v5 layout)
 - **One screen, no page scroll**, tested at 1920×1080, 1440×900, 1366×768 and 1280×720.
