@@ -502,7 +502,7 @@ body.inshop #toasts { top: auto; bottom: 14px; flex-direction: column-reverse; }
   <div class="panel-wrap">
     <h2>Pick your first piece</h2>
     <p class="lead">A fence slips you three options. You also get a few loose parts to play with at your first Chop Shop.</p>
-    <p class="small rules-line">You get <b>3 hearts</b> (Gungeon-style) and <b>limited ammo</b> for each weapon type, so keep your guns fed.</p>
+    <p class="small rules-line">You get <b>3 hearts</b> and <b>limited ammo</b> for each weapon type, so keep your guns fed.</p>
     <div class="starter-row" id="starterRow"></div>
   </div>
 </section>
@@ -526,19 +526,19 @@ body.inshop #toasts { top: auto; bottom: 14px; flex-direction: column-reverse; }
         <h3>Legendary parts</h3>
         <p>Legendaries fit any gun and each one does something no brand or part can: boomerang shots, black holes, ghost allies, a third eye that copies your shots, slowed time, a second gun firing from your other hand, and more. They are very rare.</p>
         <h3>Time is the enemy</h3>
-        <p>Difficulty uses Risk of Rain 2's formula: <b>coeff = (1 + 0.1012 × minutes) × 1.15<sup>stages</sup></b>. It sets the <b>enemy level</b> (1 + (coeff − 1) / 0.33), how fast enemies arrive, their gold, and crate prices (base × coeff<sup>1.25</sup>, fixed when a stage loads). Time stops only while paused, in the inventory or at the Chop Shop.</p>
+        <p>Difficulty grows with time and with every stage: <b>coeff = (1 + 0.1012 × minutes) × 1.15<sup>stages</sup></b>. It sets the <b>enemy level</b> (1 + (coeff − 1) / 0.33), how fast enemies arrive, their gold, and crate prices (base × coeff<sup>1.25</sup>, fixed when a stage loads). Time stops only while paused, in the inventory or at the Chop Shop.</p>
         <h3>Levels</h3>
         <p>Guns drop at the current enemy level. Every level is worth 13% damage, and enemy health grows 13% per level too, so an old gun falls off fast. A gun 6 levels behind does about half the damage it should. Its parts stay useful: bolt them onto a newer body.</p>
         <h3>Loot is rare</h3>
-        <p>Enemy drops use Borderlands 2's odds: about 90% common, 9% uncommon, 0.9% rare, 0.09% epic and 0.009% legendary. Crates roll better, black-market cases are rare or better, and each boss has a 5% chance at a legendary.</p>
+        <p>Enemy drops are stingy: about 90% common, 9% uncommon, 0.9% rare, 0.09% epic and 0.009% legendary. Crates roll better, black-market cases are rare or better, and each boss has a 5% chance at a legendary.</p>
         <h3>Limited space</h3>
         <p>Your stash holds 2 guns and your parts bin 12 parts. Both can be expanded at the Chop Shop. When you're full, drop things from the inventory (Tab).</p>
         <h3>Limited ammo</h3>
-        <p>Each weapon type has a Borderlands 2-sized ammo pool (pistol 200, SMG 360, rifle 280, shotgun 80, sniper 48, launcher 12) shared by all guns of that type. Reloading draws from it. Enemies sometimes drop ammo for the guns you carry, a bit more often when you're low, so don't count on it. Ammo Caches on the map refill half of everything, and the Chop Shop's Ammo Dump sells refills and capacity.</p>
+        <p>Each weapon type has its own ammo pool (pistol 200, SMG 360, rifle 280, shotgun 80, sniper 48, launcher 12) shared by all guns of that type. Reloading draws from it. Enemies sometimes drop ammo for the guns you carry, a bit more often when you're low, so don't count on it. Ammo Caches on the map refill half of everything, and the Chop Shop's Ammo Dump sells refills and capacity.</p>
         <h3>Health</h3>
-        <p>You have <b>3 hearts</b>. A hit costs half a heart; elites, bruiser charges, explosions, snipers and bosses cost a whole one. Armor blocks one hit. Beat a boss without taking any damage (armor counts) and you earn a heart container, like Enter the Gungeon's Master Rounds. The Chop Shop patches up 1 heart and its Medic sells more.</p>
+        <p>You have <b>3 hearts</b>. A hit costs half a heart; elites, bruiser charges, explosions, snipers and bosses cost a whole one. Armor blocks one hit. Beat a boss without taking any damage (armor counts) and you earn a heart container. The Chop Shop patches up 1 heart and its Medic sells more.</p>
         <h3>Parts are locked during a stage</h3>
-        <p>Like wand editing in Noita, you can only rebuild guns between stages. During a stage you can swap whole guns (Tab), but every part stays bolted in until the Chop Shop. Installing a part into an empty slot is free. <b>Unbolting a part costs gold</b>, so choose what to take apart.</p>
+        <p>You can only rebuild guns between stages. During a stage you can swap whole guns (Tab), but every part stays bolted in until the Chop Shop. Installing a part into an empty slot is free. <b>Unbolting a part costs gold</b>, so choose what to take apart.</p>
         <h3>How a gun is built</h3>
         <p>The <b>body</b> sets the brand, the weapon type and the brand's gimmick. Seven slots bolt onto it: <b>barrel</b>, <b>magazine</b>, <b>grip</b>, <b>sight</b>, <b>stock</b>, <b>accessory</b> and <b>element chip</b>. Barrels and accessories only fit their own weapon type. The accessory sets the gun's prefix (Ferocious, Feral, Stabby…).</p>
         <h3>Factory fit</h3>
@@ -602,7 +602,7 @@ const RAR = [
 ];
 
 // Loot pools: rarity weights [common, uncommon, rare, epic, legendary].
-// 'world' mirrors Borderlands 2's world-drop odds (≈ 89.9 / 9 / 0.9 / 0.09 / 0.009 %).
+// 'world' is the stingy enemy-drop pool (≈ 89.9 / 9 / 0.9 / 0.09 / 0.009 %).
 const LOOT_POOLS = {
   world:  [100, 10, 1, .1, .01],
   crate:  [100, 30, 6, .8, .03],
@@ -876,7 +876,7 @@ const ENEMIES = {
   shieldbot:{name: 'Shieldbot', r: 16, hp: 185, shield: 170, speed: 68,  dmg: 15, cost: 5,   gold: 12, xp: 8, hpType: 'armor', ai: 'ranged', w: 2.2,minT: 0,   minStage: 2, col: '#7f8aa0' },
 };
 
-// elite affixes (Risk of Rain style): each resists one element
+// elite affixes: each resists one element
 const AFFIXES = {
   blazing:     { name: 'Blazing',     elem: 'fire',      col: '#ff6a2b', desc: 'Resists Incendiary. Its hits set you on fire.' },
   overloading: { name: 'Overloading', elem: 'shock',     col: '#5fb8ff', desc: 'Resists Shock. Wrapped in a huge shield.' },
@@ -920,21 +920,21 @@ const CHESTS = {
   black: { name: 'Black Market Case', cost: 180, w: .8,  col: '#1c1c1c', desc: 'A rare-or-better gun. Maybe legendary.' },
   ammo:  { name: 'Ammo Cache',        cost: 20,  w: 2.6, col: '#4f5d3a', desc: 'Refill half of every ammo type', limited: true },
 };
-// Borderlands 2 base ammo capacity and per-SDU increase (launcher from BL3's heavy SDU)
+// base ammo capacity per weapon type and how much each capacity upgrade adds
 const AMMO = {
-  pistol:   { max: 200, sdu: 100, drop: 24, label: 'P',   col: '#e8d27a', price: 60 },
-  smg:      { max: 360, sdu: 180, drop: 48, label: 'SMG', col: '#7adfa8', price: 70 },
-  ar:       { max: 280, sdu: 140, drop: 36, label: 'AR',  col: '#ffb15a', price: 70 },
-  shotgun:  { max: 80,  sdu: 20,  drop: 10, label: 'SG',  col: '#ff7a5a', price: 60 },
-  sniper:   { max: 48,  sdu: 12,  drop: 6,  label: 'SR',  col: '#9ad1ff', price: 70 },
-  launcher: { max: 12,  sdu: 3,   drop: 2,  label: 'RL',  col: '#d98aff', price: 90 },
+  pistol:   { max: 200, capUp: 100, drop: 24, label: 'P',   col: '#e8d27a', price: 60 },
+  smg:      { max: 360, capUp: 180, drop: 48, label: 'SMG', col: '#7adfa8', price: 70 },
+  ar:       { max: 280, capUp: 140, drop: 36, label: 'AR',  col: '#ffb15a', price: 70 },
+  shotgun:  { max: 80,  capUp: 20,  drop: 10, label: 'SG',  col: '#ff7a5a', price: 60 },
+  sniper:   { max: 48,  capUp: 12,  drop: 6,  label: 'SR',  col: '#9ad1ff', price: 70 },
+  launcher: { max: 12,  capUp: 3,   drop: 2,  label: 'RL',  col: '#d98aff', price: 90 },
 };
 
 // ============================================================
 // Items: part + gun generation, stat computation, naming
 // ============================================================
 let UID = 1;
-const LEVEL_GROWTH = 1.13; // weapon damage and enemy health both grow 13% per level (Borderlands-style treadmill)
+const LEVEL_GROWTH = 1.13; // weapon damage and enemy health both grow 13% per level, so old guns fall behind
 const rnd = Math.random;
 const ri = (a, b) => a + Math.floor(rnd() * (b - a + 1));
 const pick = a => a[Math.floor(rnd() * a.length)];
@@ -1581,14 +1581,14 @@ let P = null; // player
 const input = { keys: {}, mx: 0, my: 0, wx: 0, wy: 0, down: false, rdown: false, clicked: false };
 
 const runMin = () => G.runTime / 60;
-// Risk of Rain 2 (Rainstorm): coeff = (playerFactor + minutes × 0.0506 × 2) × 1.15^stagesCompleted
+// difficulty coefficient: coeff = (1 + minutes × 0.1012) × 1.15^stagesCompleted
 function diffNow() { return (1 + runMin() * 0.1012) * Math.pow(1.15, G.stage - 1); }
-// RoR2 enemy level = 1 + (coeff − playerFactor) / 0.33
+// enemy level = 1 + (coeff − 1) / 0.33
 function enemyLevelF() { return 1 + (diffNow() - 1) / 0.33; }
 function enemyLevel() { return Math.floor(enemyLevelF()); }
 function itemLevel() { return Math.max(1, enemyLevel()); }
 function luckNow() { return .03 * (G.stage - 1); }
-// RoR2: moneyCost = baseCost × coeff^1.25, fixed when the stage loads
+// prices: baseCost × coeff^1.25, fixed when the stage loads
 function costScale() { return G.costMult || 1; }
 function curGun() { return G.loadout[G.cur]; }
 function dist2(a, b, c, d) { const x = a - c, y = b - d; return x * x + y * y; }
@@ -1621,9 +1621,9 @@ function newRun(starter) {
   G.stage = 1; G.runTime = 0; G.gold = 0; G.kills = 0; G.costMult = 1;
   G.stats = { dmg: 0, gold: 0, kills: 0, chests: 0, bosses: 0, parts: 0, guns: 0, bounties: 0 };
   G.won = false; G.endless = false; G.victoryT = 0;
-  G.stashCap = 2; G.binCap = 12; G.stashUp = 0; G.binUp = 0; G.eHold = null; G.hearts = true; // every run: Gungeon-style hearts
-  G.limitedAmmo = true; G.ammo = {}; G.ammoMax = {}; G.sdu = {}; // and Borderlands-style ammo pools
-  for (const t of TYPE_IDS) { G.sdu[t] = 0; G.ammoMax[t] = AMMO[t].max; G.ammo[t] = Math.round(AMMO[t].max * (t === starter.type ? 1 : .5)); }
+  G.stashCap = 2; G.binCap = 12; G.stashUp = 0; G.binUp = 0; G.eHold = null; G.hearts = true; // every run uses hearts
+  G.limitedAmmo = true; G.ammo = {}; G.ammoMax = {}; G.capUp = {}; // and per-type ammo pools
+  for (const t of TYPE_IDS) { G.capUp[t] = 0; G.ammoMax[t] = AMMO[t].max; G.ammo[t] = Math.round(AMMO[t].max * (t === starter.type ? 1 : .5)); }
   resetGunState(starter);
   G.loadout = [starter, null, null, null]; G.cur = 0; G.stash = [];
   G.bin = [makePart({ rarity: 0 }), makePart({ rarity: 0 }), makePart({ rarity: 1, slot: 'grip', brand: starter.brand })];
@@ -1737,7 +1737,7 @@ function equipLoot(L) {
 function dropItem(it) { G.loot.push({ item: it, x: P.x, y: P.y, vx: (rnd() - .5) * 140, vy: (rnd() - .5) * 140, z: 4, vz: 150, t: 0 }); }
 function unboltFee(p) { return Math.round(8 * [1, 1.6, 2.6, 4, 6][p.rarity] * (G.feeMult || 1)); }
 function fixMag(g) { const m = stats(g).mag; g.ammo = G.limitedAmmo && g.ammo != null ? Math.min(g.ammo, m) : m; }
-// ---------------- limited ammo (Borderlands 2 style pools per weapon type) ----------------
+// ---------------- limited ammo (one pool per weapon type) ----------------
 function ammoTypes() { return [...new Set(G.loadout.filter(Boolean).map(g => g.type))]; }
 // drop size follows how many rounds that enemy cost you with your gun of that type, so SMGs get handfuls and shotguns a few shells
 function dropAmmo(x, y, n = 1, mult = 1, big = false, hp = 0) {
@@ -1805,7 +1805,7 @@ const ARMED = {
   sniper:   { range: [380, 520], cd: 3.8, tele: .9,  shots: 1, gap: 0,   spd: 720, spread: 0,   pellets: 1, laser: true, heavy: true },
   launcher: { range: [300, 440], cd: 3.8, tele: .6,  shots: 1, gap: 0,   spd: 190, spread: 0,   pellets: 1, rocket: true },
 };
-const GOLD_K = 1.4; // RoR2 rewardMultiplier stand-in: gold = 2 × coeff × monsterValue × GOLD_K
+const GOLD_K = 1.4; // gold = 2 × coeff × monsterValue × GOLD_K
 
 function spawnEnemy(id, x, y, elite = false) {
   const D = ENEMIES[id], d = diffNow(), lv = enemyLevelF();
@@ -1833,10 +1833,10 @@ function spawnEnemy(id, x, y, elite = false) {
 }
 
 function spawnTick(dt) {
-  if (G.portal && G.portal.state === 'open') return; // like the charged teleporter in Risk of Rain: no new spawns
+  if (G.portal && G.portal.state === 'open') return; // once the boss is dead: no new spawns
   const d = diffNow();
   const bossOn = G.boss && !G.boss.dead;
-  // RoR2's director earns credits in proportion to coeff
+  // the spawn director earns credits in proportion to coeff
   G.credits += dt * .34 * d * (1 + G.stageTime / 300) * (bossOn ? .5 : 1);
   const cap = 60;
   const effT = G.stage > 1 ? 9999 : G.stageTime;
@@ -2418,9 +2418,9 @@ function bossDied(e) {
   const L = luckNow(), lv = itemLevel();
   dropLoot(makeGun({ level: lv, luck: L, pool: 'boss' }), e.x, e.y, 1.6);
   if (G.limitedAmmo) for (let i = 0; i < 3; i++) dropAmmo(e.x, e.y, 1, 3, true);
-  // Borderlands 2 bosses have a ~10% dedicated legendary; ours is 5% so stage 1 legendaries stay rare
+  // 5% boss legendary, so stage 1 legendaries stay rare
   if (rnd() < .05) { dropLoot(makeGun({ level: lv, rarity: 4 }), e.x, e.y, 1.6); UI.toast('Something legendary hit the floor...', 'tip', 6000); }
-  // Enter the Gungeon's Master Round: a heart container only for a boss fight with no damage taken (armor counts)
+  // a heart container only for a boss fight with no damage taken (armor counts)
   if (G.hearts) {
     if (!G.bossHit) { P.maxHearts += 2; P.hearts = Math.min(P.maxHearts, P.hearts + 2); addText(P.x, P.y - 40, 'FLAWLESS! +1 HEART CONTAINER', '#ff6a7a', 1.4); UI.toast('Flawless boss kill: +1 heart container', 'tip', 6000); }
     else UI.toast('You took damage in the boss fight, so no heart container this time', 'bad', 6000);
@@ -2437,7 +2437,7 @@ function hurtPlayer(dmg, aff, heavy) {
   if (G.decoyTarget) { G.decoyTarget.t = Math.min(G.decoyTarget.life, G.decoyTarget.t + .4); return; }
   if (P.dashT > 0 || P.inv > 0 || G.god || G.state !== 'play') return;
   if (G.hearts) {
-    // Gungeon / Isaac style: a hit costs half a heart (heavy hits a full heart), then long i-frames
+    // a hit costs half a heart (heavy hits a full heart), then long i-frames
     P.inv = 1.1; P.flash = .35; G.hitstop = .08; G.cam.shake = 12;
     near(P.x, P.y, 110, o => { if (o.boss) return; const dx = o.x - P.x, dy = o.y - P.y, dl = Math.hypot(dx, dy) || 1; o.kx += dx / dl * 380; o.ky += dy / dl * 380; });
     if (aff === 'glacial') P.slowT = 1.6;
@@ -3779,7 +3779,7 @@ function elemName(e) { return e === 'prism' ? 'Prism' : ELEMENTS[e] ? ELEMENTS[e
 function elemCol(e) { return e === 'prism' ? '#ff9c27' : ELEMENTS[e] ? ELEMENTS[e].color : '#888'; }
 function brandChip(b) { const C = BRANDS[b].col; return `<span class="brand-chip" style="background:${C.main};color:${C.main === '#ebe6d8' || C.main === '#f07c1e' ? '#1a1a1a' : '#fff'};border:1px solid ${C.acc}">${esc(BRANDS[b].name)}</span>`; }
 
-// ---------------- stat rows + comparisons (BL2-style green/red) ----------------
+// ---------------- stat rows + comparisons (green better / red worse) ----------------
 // [label, format(S), number(S), direction (+1 higher is better), mode]
 function statRows(S, N) {
   const rows = [
@@ -4217,20 +4217,20 @@ const UI = {
   },
   ammoHTML() {
     const used = new Set(ammoTypes());
-    let h = `<div class="placebody ammo-place"><div class="place-intro"><h3>Ammo Dump</h3><p>Each weapon type has its own ammo pool, shared by every gun of that type. Reloading draws from it. Capacity upgrades work like Borderlands 2 SDUs.</p></div><div class="ammo-list">`;
+    let h = `<div class="placebody ammo-place"><div class="place-intro"><h3>Ammo Dump</h3><p>Each weapon type has its own ammo pool, shared by every gun of that type. Reloading draws from it. You can also buy more capacity for each type.</p></div><div class="ammo-list">`;
     for (const t of TYPE_IDS) {
       const A = AMMO[t], cur = G.ammo[t], max = G.ammoMax[t], miss = max - cur;
-      const fillP = this.ammoPrice(t, miss), qtr = Math.min(miss, Math.ceil(max * .25)), qP = this.ammoPrice(t, qtr), sduP = this.sduPrice(t);
+      const fillP = this.ammoPrice(t, miss), qtr = Math.min(miss, Math.ceil(max * .25)), qP = this.ammoPrice(t, qtr), capP = this.capPrice(t);
       h += `<div class="ammo-row ${used.has(t) ? 'used' : ''}"><div class="an"><b>${TYPES[t].name}</b>${used.has(t) ? '<span class="tag">in your loadout</span>' : ''}</div>
         <div class="abar"><i style="width:${(cur / max * 100).toFixed(1)}%;background:${A.col}"></i><span>${cur} / ${max}</span></div>
         <div class="abtns">${miss > 0 ? `<button class="btn xs gold" data-act="ammo" data-t="${t}" data-n="${qtr}" ${G.gold < qP ? 'disabled' : ''}>+${qtr} · ${qP}g</button><button class="btn xs gold" data-act="ammo" data-t="${t}" data-n="${miss}" ${G.gold < fillP ? 'disabled' : ''}>Fill · ${fillP}g</button>` : '<span class="small">Full</span>'}
-        ${G.sdu[t] < 4 ? `<button class="btn xs" data-act="sdu" data-t="${t}" ${G.gold < sduP ? 'disabled' : ''}>Capacity +${A.sdu} · ${sduP}g</button>` : '<span class="small">Capacity maxed</span>'}</div></div>`;
+        ${G.capUp[t] < 4 ? `<button class="btn xs" data-act="capUp" data-t="${t}" ${G.gold < capP ? 'disabled' : ''}>Capacity +${A.capUp} · ${capP}g</button>` : '<span class="small">Capacity maxed</span>'}</div></div>`;
     }
     h += `</div></div>`;
     return h;
   },
   ammoPrice(t, n) { return Math.max(1, Math.round(AMMO[t].price * (n / AMMO[t].max) * costScale())); },
-  sduPrice(t) { return Math.round(90 * Math.pow(1.6, G.sdu[t]) * costScale()); },
+  capPrice(t) { return Math.round(90 * Math.pow(1.6, G.capUp[t]) * costScale()); },
   // ---------- two-step actions: the card turns into CONFIRM / CANCEL ----------
   pendHTML(anchor) {
     const pd = this.bench.pending; if (!pd || pd.anchor !== anchor) return '';
@@ -4494,7 +4494,7 @@ const UI = {
       case 'attached': B.showAttached = !B.showAttached; break;
       case 'tab': B.tab = a.dataset.t; B.hover = null; break;
       case 'ammo': { const t = a.dataset.t, n = Math.min(+a.dataset.n, G.ammoMax[t] - G.ammo[t]), c = this.ammoPrice(t, n); if (n <= 0 || G.gold < c) return; G.gold -= c; G.ammo[t] += n; AU.reload(); this.renderBench(); this.goldFx(-c); return; }
-      case 'sdu': { const t = a.dataset.t, c = this.sduPrice(t); if (G.gold < c || G.sdu[t] >= 4) return; G.gold -= c; G.sdu[t]++; G.ammoMax[t] += AMMO[t].sdu; AU.install(); this.renderBench(); this.goldFx(-c); return; }
+      case 'capUp': { const t = a.dataset.t, c = this.capPrice(t); if (G.gold < c || G.capUp[t] >= 4) return; G.gold -= c; G.capUp[t]++; G.ammoMax[t] += AMMO[t].capUp; AU.install(); this.renderBench(); this.goldFx(-c); return; }
       case 'buy': {
         const m = B.market[+a.dataset.i]; if (!m || m.sold || G.gold < m.price) return;
         if (!lootSpace(m.it)) { this.toast(m.it.kind === 'gun' ? 'No room: loadout and stash are full' : 'No room: parts bin is full', 'bad'); AU.click(); return; }

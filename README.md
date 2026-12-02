@@ -1,6 +1,6 @@
 # Illegal Gun Parts
 
-A top-down survivor shooter about building guns from illegal parts. Enemies come to you like in Vampire Survivors, you progress like in Risk of Rain (gold, crates, a portal and a boss every stage), and every gun is assembled from Borderlands 2-style brand parts that you can only swap between stages, like Noita's wands.
+A top-down survival shooter about building guns from illegal parts. Enemies swarm you, their gold buys crates, and you open the portal and fight the boss whenever you're ready. Every gun is assembled from brand parts with matching-brand bonuses, and you can only rebuild your guns between stages.
 
 **Play:** open `index.html` in a browser, or play the hosted version on Vercel.
 

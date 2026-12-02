@@ -14,14 +14,14 @@ let P = null; // player
 const input = { keys: {}, mx: 0, my: 0, wx: 0, wy: 0, down: false, rdown: false, clicked: false };
 
 const runMin = () => G.runTime / 60;
-// Risk of Rain 2 (Rainstorm): coeff = (playerFactor + minutes × 0.0506 × 2) × 1.15^stagesCompleted
+// difficulty coefficient: coeff = (1 + minutes × 0.1012) × 1.15^stagesCompleted
 function diffNow() { return (1 + runMin() * 0.1012) * Math.pow(1.15, G.stage - 1); }
-// RoR2 enemy level = 1 + (coeff − playerFactor) / 0.33
+// enemy level = 1 + (coeff − 1) / 0.33
 function enemyLevelF() { return 1 + (diffNow() - 1) / 0.33; }
 function enemyLevel() { return Math.floor(enemyLevelF()); }
 function itemLevel() { return Math.max(1, enemyLevel()); }
 function luckNow() { return .03 * (G.stage - 1); }
-// RoR2: moneyCost = baseCost × coeff^1.25, fixed when the stage loads
+// prices: baseCost × coeff^1.25, fixed when the stage loads
 function costScale() { return G.costMult || 1; }
 function curGun() { return G.loadout[G.cur]; }
 function dist2(a, b, c, d) { const x = a - c, y = b - d; return x * x + y * y; }
@@ -54,9 +54,9 @@ function newRun(starter) {
   G.stage = 1; G.runTime = 0; G.gold = 0; G.kills = 0; G.costMult = 1;
   G.stats = { dmg: 0, gold: 0, kills: 0, chests: 0, bosses: 0, parts: 0, guns: 0, bounties: 0 };
   G.won = false; G.endless = false; G.victoryT = 0;
-  G.stashCap = 2; G.binCap = 12; G.stashUp = 0; G.binUp = 0; G.eHold = null; G.hearts = true; // every run: Gungeon-style hearts
-  G.limitedAmmo = true; G.ammo = {}; G.ammoMax = {}; G.sdu = {}; // and Borderlands-style ammo pools
-  for (const t of TYPE_IDS) { G.sdu[t] = 0; G.ammoMax[t] = AMMO[t].max; G.ammo[t] = Math.round(AMMO[t].max * (t === starter.type ? 1 : .5)); }
+  G.stashCap = 2; G.binCap = 12; G.stashUp = 0; G.binUp = 0; G.eHold = null; G.hearts = true; // every run uses hearts
+  G.limitedAmmo = true; G.ammo = {}; G.ammoMax = {}; G.capUp = {}; // and per-type ammo pools
+  for (const t of TYPE_IDS) { G.capUp[t] = 0; G.ammoMax[t] = AMMO[t].max; G.ammo[t] = Math.round(AMMO[t].max * (t === starter.type ? 1 : .5)); }
   resetGunState(starter);
   G.loadout = [starter, null, null, null]; G.cur = 0; G.stash = [];
   G.bin = [makePart({ rarity: 0 }), makePart({ rarity: 0 }), makePart({ rarity: 1, slot: 'grip', brand: starter.brand })];
@@ -170,7 +170,7 @@ function equipLoot(L) {
 function dropItem(it) { G.loot.push({ item: it, x: P.x, y: P.y, vx: (rnd() - .5) * 140, vy: (rnd() - .5) * 140, z: 4, vz: 150, t: 0 }); }
 function unboltFee(p) { return Math.round(8 * [1, 1.6, 2.6, 4, 6][p.rarity] * (G.feeMult || 1)); }
 function fixMag(g) { const m = stats(g).mag; g.ammo = G.limitedAmmo && g.ammo != null ? Math.min(g.ammo, m) : m; }
-// ---------------- limited ammo (Borderlands 2 style pools per weapon type) ----------------
+// ---------------- limited ammo (one pool per weapon type) ----------------
 function ammoTypes() { return [...new Set(G.loadout.filter(Boolean).map(g => g.type))]; }
 // drop size follows how many rounds that enemy cost you with your gun of that type, so SMGs get handfuls and shotguns a few shells
 function dropAmmo(x, y, n = 1, mult = 1, big = false, hp = 0) {
@@ -238,7 +238,7 @@ const ARMED = {
   sniper:   { range: [380, 520], cd: 3.8, tele: .9,  shots: 1, gap: 0,   spd: 720, spread: 0,   pellets: 1, laser: true, heavy: true },
   launcher: { range: [300, 440], cd: 3.8, tele: .6,  shots: 1, gap: 0,   spd: 190, spread: 0,   pellets: 1, rocket: true },
 };
-const GOLD_K = 1.4; // RoR2 rewardMultiplier stand-in: gold = 2 × coeff × monsterValue × GOLD_K
+const GOLD_K = 1.4; // gold = 2 × coeff × monsterValue × GOLD_K
 
 function spawnEnemy(id, x, y, elite = false) {
   const D = ENEMIES[id], d = diffNow(), lv = enemyLevelF();
@@ -266,10 +266,10 @@ function spawnEnemy(id, x, y, elite = false) {
 }
 
 function spawnTick(dt) {
-  if (G.portal && G.portal.state === 'open') return; // like the charged teleporter in Risk of Rain: no new spawns
+  if (G.portal && G.portal.state === 'open') return; // once the boss is dead: no new spawns
   const d = diffNow();
   const bossOn = G.boss && !G.boss.dead;
-  // RoR2's director earns credits in proportion to coeff
+  // the spawn director earns credits in proportion to coeff
   G.credits += dt * .34 * d * (1 + G.stageTime / 300) * (bossOn ? .5 : 1);
   const cap = 60;
   const effT = G.stage > 1 ? 9999 : G.stageTime;
@@ -851,9 +851,9 @@ function bossDied(e) {
   const L = luckNow(), lv = itemLevel();
   dropLoot(makeGun({ level: lv, luck: L, pool: 'boss' }), e.x, e.y, 1.6);
   if (G.limitedAmmo) for (let i = 0; i < 3; i++) dropAmmo(e.x, e.y, 1, 3, true);
-  // Borderlands 2 bosses have a ~10% dedicated legendary; ours is 5% so stage 1 legendaries stay rare
+  // 5% boss legendary, so stage 1 legendaries stay rare
   if (rnd() < .05) { dropLoot(makeGun({ level: lv, rarity: 4 }), e.x, e.y, 1.6); UI.toast('Something legendary hit the floor...', 'tip', 6000); }
-  // Enter the Gungeon's Master Round: a heart container only for a boss fight with no damage taken (armor counts)
+  // a heart container only for a boss fight with no damage taken (armor counts)
   if (G.hearts) {
     if (!G.bossHit) { P.maxHearts += 2; P.hearts = Math.min(P.maxHearts, P.hearts + 2); addText(P.x, P.y - 40, 'FLAWLESS! +1 HEART CONTAINER', '#ff6a7a', 1.4); UI.toast('Flawless boss kill: +1 heart container', 'tip', 6000); }
     else UI.toast('You took damage in the boss fight, so no heart container this time', 'bad', 6000);
@@ -870,7 +870,7 @@ function hurtPlayer(dmg, aff, heavy) {
   if (G.decoyTarget) { G.decoyTarget.t = Math.min(G.decoyTarget.life, G.decoyTarget.t + .4); return; }
   if (P.dashT > 0 || P.inv > 0 || G.god || G.state !== 'play') return;
   if (G.hearts) {
-    // Gungeon / Isaac style: a hit costs half a heart (heavy hits a full heart), then long i-frames
+    // a hit costs half a heart (heavy hits a full heart), then long i-frames
     P.inv = 1.1; P.flash = .35; G.hitstop = .08; G.cam.shake = 12;
     near(P.x, P.y, 110, o => { if (o.boss) return; const dx = o.x - P.x, dy = o.y - P.y, dl = Math.hypot(dx, dy) || 1; o.kx += dx / dl * 380; o.ky += dy / dl * 380; });
     if (aff === 'glacial') P.slowT = 1.6;

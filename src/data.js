@@ -12,7 +12,7 @@ const RAR = [
 ];
 
 // Loot pools: rarity weights [common, uncommon, rare, epic, legendary].
-// 'world' mirrors Borderlands 2's world-drop odds (≈ 89.9 / 9 / 0.9 / 0.09 / 0.009 %).
+// 'world' is the stingy enemy-drop pool (≈ 89.9 / 9 / 0.9 / 0.09 / 0.009 %).
 const LOOT_POOLS = {
   world:  [100, 10, 1, .1, .01],
   crate:  [100, 30, 6, .8, .03],
@@ -286,7 +286,7 @@ const ENEMIES = {
   shieldbot:{name: 'Shieldbot', r: 16, hp: 185, shield: 170, speed: 68,  dmg: 15, cost: 5,   gold: 12, xp: 8, hpType: 'armor', ai: 'ranged', w: 2.2,minT: 0,   minStage: 2, col: '#7f8aa0' },
 };
 
-// elite affixes (Risk of Rain style): each resists one element
+// elite affixes: each resists one element
 const AFFIXES = {
   blazing:     { name: 'Blazing',     elem: 'fire',      col: '#ff6a2b', desc: 'Resists Incendiary. Its hits set you on fire.' },
   overloading: { name: 'Overloading', elem: 'shock',     col: '#5fb8ff', desc: 'Resists Shock. Wrapped in a huge shield.' },
@@ -330,12 +330,12 @@ const CHESTS = {
   black: { name: 'Black Market Case', cost: 180, w: .8,  col: '#1c1c1c', desc: 'A rare-or-better gun. Maybe legendary.' },
   ammo:  { name: 'Ammo Cache',        cost: 20,  w: 2.6, col: '#4f5d3a', desc: 'Refill half of every ammo type', limited: true },
 };
-// Borderlands 2 base ammo capacity and per-SDU increase (launcher from BL3's heavy SDU)
+// base ammo capacity per weapon type and how much each capacity upgrade adds
 const AMMO = {
-  pistol:   { max: 200, sdu: 100, drop: 24, label: 'P',   col: '#e8d27a', price: 60 },
-  smg:      { max: 360, sdu: 180, drop: 48, label: 'SMG', col: '#7adfa8', price: 70 },
-  ar:       { max: 280, sdu: 140, drop: 36, label: 'AR',  col: '#ffb15a', price: 70 },
-  shotgun:  { max: 80,  sdu: 20,  drop: 10, label: 'SG',  col: '#ff7a5a', price: 60 },
-  sniper:   { max: 48,  sdu: 12,  drop: 6,  label: 'SR',  col: '#9ad1ff', price: 70 },
-  launcher: { max: 12,  sdu: 3,   drop: 2,  label: 'RL',  col: '#d98aff', price: 90 },
+  pistol:   { max: 200, capUp: 100, drop: 24, label: 'P',   col: '#e8d27a', price: 60 },
+  smg:      { max: 360, capUp: 180, drop: 48, label: 'SMG', col: '#7adfa8', price: 70 },
+  ar:       { max: 280, capUp: 140, drop: 36, label: 'AR',  col: '#ffb15a', price: 70 },
+  shotgun:  { max: 80,  capUp: 20,  drop: 10, label: 'SG',  col: '#ff7a5a', price: 60 },
+  sniper:   { max: 48,  capUp: 12,  drop: 6,  label: 'SR',  col: '#9ad1ff', price: 70 },
+  launcher: { max: 12,  capUp: 3,   drop: 2,  label: 'RL',  col: '#d98aff', price: 90 },
 };

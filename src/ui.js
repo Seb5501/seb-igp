@@ -31,7 +31,7 @@ function elemName(e) { return e === 'prism' ? 'Prism' : ELEMENTS[e] ? ELEMENTS[e
 function elemCol(e) { return e === 'prism' ? '#ff9c27' : ELEMENTS[e] ? ELEMENTS[e].color : '#888'; }
 function brandChip(b) { const C = BRANDS[b].col; return `<span class="brand-chip" style="background:${C.main};color:${C.main === '#ebe6d8' || C.main === '#f07c1e' ? '#1a1a1a' : '#fff'};border:1px solid ${C.acc}">${esc(BRANDS[b].name)}</span>`; }
 
-// ---------------- stat rows + comparisons (BL2-style green/red) ----------------
+// ---------------- stat rows + comparisons (green better / red worse) ----------------
 // [label, format(S), number(S), direction (+1 higher is better), mode]
 function statRows(S, N) {
   const rows = [
@@ -469,20 +469,20 @@ const UI = {
   },
   ammoHTML() {
     const used = new Set(ammoTypes());
-    let h = `<div class="placebody ammo-place"><div class="place-intro"><h3>Ammo Dump</h3><p>Each weapon type has its own ammo pool, shared by every gun of that type. Reloading draws from it. Capacity upgrades work like Borderlands 2 SDUs.</p></div><div class="ammo-list">`;
+    let h = `<div class="placebody ammo-place"><div class="place-intro"><h3>Ammo Dump</h3><p>Each weapon type has its own ammo pool, shared by every gun of that type. Reloading draws from it. You can also buy more capacity for each type.</p></div><div class="ammo-list">`;
     for (const t of TYPE_IDS) {
       const A = AMMO[t], cur = G.ammo[t], max = G.ammoMax[t], miss = max - cur;
-      const fillP = this.ammoPrice(t, miss), qtr = Math.min(miss, Math.ceil(max * .25)), qP = this.ammoPrice(t, qtr), sduP = this.sduPrice(t);
+      const fillP = this.ammoPrice(t, miss), qtr = Math.min(miss, Math.ceil(max * .25)), qP = this.ammoPrice(t, qtr), capP = this.capPrice(t);
       h += `<div class="ammo-row ${used.has(t) ? 'used' : ''}"><div class="an"><b>${TYPES[t].name}</b>${used.has(t) ? '<span class="tag">in your loadout</span>' : ''}</div>
         <div class="abar"><i style="width:${(cur / max * 100).toFixed(1)}%;background:${A.col}"></i><span>${cur} / ${max}</span></div>
         <div class="abtns">${miss > 0 ? `<button class="btn xs gold" data-act="ammo" data-t="${t}" data-n="${qtr}" ${G.gold < qP ? 'disabled' : ''}>+${qtr} · ${qP}g</button><button class="btn xs gold" data-act="ammo" data-t="${t}" data-n="${miss}" ${G.gold < fillP ? 'disabled' : ''}>Fill · ${fillP}g</button>` : '<span class="small">Full</span>'}
-        ${G.sdu[t] < 4 ? `<button class="btn xs" data-act="sdu" data-t="${t}" ${G.gold < sduP ? 'disabled' : ''}>Capacity +${A.sdu} · ${sduP}g</button>` : '<span class="small">Capacity maxed</span>'}</div></div>`;
+        ${G.capUp[t] < 4 ? `<button class="btn xs" data-act="capUp" data-t="${t}" ${G.gold < capP ? 'disabled' : ''}>Capacity +${A.capUp} · ${capP}g</button>` : '<span class="small">Capacity maxed</span>'}</div></div>`;
     }
     h += `</div></div>`;
     return h;
   },
   ammoPrice(t, n) { return Math.max(1, Math.round(AMMO[t].price * (n / AMMO[t].max) * costScale())); },
-  sduPrice(t) { return Math.round(90 * Math.pow(1.6, G.sdu[t]) * costScale()); },
+  capPrice(t) { return Math.round(90 * Math.pow(1.6, G.capUp[t]) * costScale()); },
   // ---------- two-step actions: the card turns into CONFIRM / CANCEL ----------
   pendHTML(anchor) {
     const pd = this.bench.pending; if (!pd || pd.anchor !== anchor) return '';
@@ -746,7 +746,7 @@ const UI = {
       case 'attached': B.showAttached = !B.showAttached; break;
       case 'tab': B.tab = a.dataset.t; B.hover = null; break;
       case 'ammo': { const t = a.dataset.t, n = Math.min(+a.dataset.n, G.ammoMax[t] - G.ammo[t]), c = this.ammoPrice(t, n); if (n <= 0 || G.gold < c) return; G.gold -= c; G.ammo[t] += n; AU.reload(); this.renderBench(); this.goldFx(-c); return; }
-      case 'sdu': { const t = a.dataset.t, c = this.sduPrice(t); if (G.gold < c || G.sdu[t] >= 4) return; G.gold -= c; G.sdu[t]++; G.ammoMax[t] += AMMO[t].sdu; AU.install(); this.renderBench(); this.goldFx(-c); return; }
+      case 'capUp': { const t = a.dataset.t, c = this.capPrice(t); if (G.gold < c || G.capUp[t] >= 4) return; G.gold -= c; G.capUp[t]++; G.ammoMax[t] += AMMO[t].capUp; AU.install(); this.renderBench(); this.goldFx(-c); return; }
       case 'buy': {
         const m = B.market[+a.dataset.i]; if (!m || m.sold || G.gold < m.price) return;
         if (!lootSpace(m.it)) { this.toast(m.it.kind === 'gun' ? 'No room: loadout and stash are full' : 'No room: parts bin is full', 'bad'); AU.click(); return; }

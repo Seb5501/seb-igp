@@ -5,6 +5,7 @@ Playable prototype: https://claude.ai/artifact/1egW7J9PwjcB6MADBJkBPg (single HT
 Hosted: https://seb-igp.vercel.app, deployed automatically by Vercel from the `main` branch of GitHub repo `Seb5501/seb-igp` (game in `index.html`, source in `src/`, build with `python3 build.py`). Naming convention for Seb's projects: `seb-<project>`.
 
 ## Changelog
+- **v6.3 (2 Dec 2026)**: removed every mention of other games from the game's text (starter screen, How it works, Ammo Dump), the code comments and the README. Inspirations and sources stay in this design doc only.
 - **v6.2 (2 Dec 2026)**: the health and ammo options are gone. Every run uses Hearts and Limited ammo; the starter screen just says so in one line. (The Classic health and Unlimited ammo code paths are still in the source but can't be selected.)
 - **v6.1 (2 Dec 2026)**: new players start on Hearts + Limited ammo (the hard mode); Unlimited ammo is now the easier option. Enemy ammo drops are rarer: 30% chance per kill when your current type is full, up to 60% when it's empty (was 50% to 90%).
 - **v6 (playtest notes #5, 2 Dec 2026)**:

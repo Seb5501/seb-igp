@@ -2,7 +2,7 @@
 // Items: part + gun generation, stat computation, naming
 // ============================================================
 let UID = 1;
-const LEVEL_GROWTH = 1.13; // weapon damage and enemy health both grow 13% per level (Borderlands-style treadmill)
+const LEVEL_GROWTH = 1.13; // weapon damage and enemy health both grow 13% per level, so old guns fall behind
 const rnd = Math.random;
 const ri = (a, b) => a + Math.floor(rnd() * (b - a + 1));
 const pick = a => a[Math.floor(rnd() * a.length)];
