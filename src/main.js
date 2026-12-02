@@ -1,0 +1,66 @@
+// ============================================================
+// Boot, input, main loop
+// ============================================================
+function initInput() {
+  const keyGuard = ['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
+  window.addEventListener('keydown', e => {
+    if (e.target && (e.target.tagName === 'INPUT')) return;
+    if (keyGuard.includes(e.code) && (G.state === 'play' || G.state === 'inv')) e.preventDefault();
+    if (e.code === 'Tab') e.preventDefault();
+    input.keys[e.code] = true;
+    if (e.repeat) return;
+    if (e.code === 'Escape') {
+      if (!$('how').classList.contains('hidden')) { $('how').classList.add('hidden'); return; }
+      if (G.state === 'shop' && UI.bench.pending) { UI.bench.pending = null; UI.renderBench(); return; }
+      if (G.state === 'play') UI.pause(); else if (G.state === 'paused') UI.resume(); else if (G.state === 'inv') UI.closeInv();
+      return;
+    }
+    if (e.code === 'Tab') { if (G.state === 'play') UI.openInv(); else if (G.state === 'inv') UI.closeInv(); return; }
+    if (e.code === 'KeyM') { AU.on = !AU.on; UI.toast('Sound ' + (AU.on ? 'on' : 'off')); return; }
+    if (G.state !== 'play') return;
+    if (e.code === 'KeyE' || e.code === 'KeyF') interactDown();
+    if (e.code >= 'Digit1' && e.code <= 'Digit4') switchGun(+e.code.slice(5) - 1);
+    if (e.code === 'KeyQ') cycleGun(1);
+  });
+  window.addEventListener('keyup', e => { input.keys[e.code] = false; if (e.code === 'KeyE' || e.code === 'KeyF') interactUp(); });
+  cvs.addEventListener('mousemove', e => { input.mx = e.clientX; input.my = e.clientY; });
+  cvs.addEventListener('mousedown', e => {
+    AU.init();
+    if (e.button === 0) { input.down = true; input.clicked = true; }
+    if (e.button === 2) input.rdown = true;
+  });
+  window.addEventListener('mouseup', e => { if (e.button === 0) input.down = false; if (e.button === 2) input.rdown = false; });
+  cvs.addEventListener('contextmenu', e => e.preventDefault());
+  cvs.addEventListener('wheel', e => { if (G.state === 'play') { cycleGun(e.deltaY > 0 ? 1 : -1); e.preventDefault(); } }, { passive: false });
+  window.addEventListener('blur', () => { input.keys = {}; input.down = false; input.rdown = false; G.eHold = null; if (G.state === 'play') UI.pause(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && G.state === 'play') UI.pause(); });
+  window.addEventListener('resize', resize);
+}
+
+let lastT = 0;
+function loop(t) {
+  const dt = Math.min(.05, Math.max(0, (t - lastT) / 1000 || 0));
+  lastT = t;
+  try {
+    update(dt);
+    draw();
+    UI.hud();
+    TitleGun.frame();
+  } catch (err) {
+    console.error(err);
+    if (!window.__igpErr) { window.__igpErr = err; UI.toast('Error: ' + err.message, 'bad'); }
+  }
+  requestAnimationFrame(loop);
+}
+
+function boot() {
+  cvs = $('game'); ctx = cvs.getContext('2d');
+  resize();
+  initInput();
+  UI.init();
+  UI.showTitle();
+  requestAnimationFrame(loop);
+  // handle for testing / tinkering from the console
+  window.IGP = { G, get P() { return P; }, UI, LEGENDARIES, offhandGun, legFx, bossForStage, updateWanted, BOSSES, isFinalStage, LEGENDARIES, offhandGun, legFx, makeGun, makePart, stats, computeStats, input, update, draw, newRun, startStage, enterPortal, summonBoss, killEnemy, spawnEnemy, slotAllowed, touch, LEG, BRANDS, SLOTS, ZOOM: () => ZOOM, diffNow, itemLevel, canInstall, previewInstall, doInteract, interactDown, interactUp, nextStage, gunRarity, dropLoot, findInteract, unboltFee, enemyLevel, costScale, hurtPlayer, stats };
+}
+boot();

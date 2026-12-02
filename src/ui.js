@@ -1,0 +1,863 @@
+// ============================================================
+// UI: HUD, cards, workbench (Chop Shop), screens
+// ============================================================
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pct = v => Math.round(v * 100) + '%';
+const DIFFS = [[2, 'Easy', '#5fd35a'], [3, 'Medium', '#c7d35a'], [4, 'Hard', '#f3c544'], [5, 'Very Hard', '#ff9c27'], [6, 'Insane', '#ff5a3a'], [7, 'Impossible', '#e2432a'], [99, 'OVERKILL', '#c66bff']];
+const HEART_PATH = 'M12 21C5.5 15.6 1.5 11.6 1.5 7.2 1.5 4.1 3.9 1.8 6.9 1.8c2.1 0 3.9 1.1 5.1 2.9 1.2-1.8 3-2.9 5.1-2.9 3 0 5.4 2.3 5.4 5.4 0 4.4-4 8.4-10.5 13.8z';
+const ARMOR_PATH = 'M12 1.5 21 5v6.2c0 5.4-3.8 9.3-9 11.3-5.2-2-9-5.9-9-11.3V5z';
+function heartIcon(kind) { // full | half | empty | armor
+  if (kind === 'armor') return `<svg viewBox="0 0 24 24" class="hp-heart"><path d="${ARMOR_PATH}" fill="#5aa8ff"/><path d="M12 5v14" stroke="#cfe6ff" stroke-width="1.6"/></svg>`;
+  const fill = kind === 'full' ? '#e5384b' : kind === 'half' ? 'url(#hhalf)' : '#2b1216';
+  return `<svg viewBox="0 0 24 23" class="hp-heart"><path d="${HEART_PATH}" fill="${fill}"/>${kind !== 'empty' ? '<path d="M6 6.5c.6-1.6 2-2.2 3-2" stroke="#ffb3bc" stroke-width="1.6" fill="none" stroke-linecap="round"/>' : ''}</svg>`;
+}
+function heartsHTML() {
+  let h = '';
+  for (let i = 0; i < P.maxHearts / 2; i++) { const v = P.hearts - i * 2; h += heartIcon(v >= 2 ? 'full' : v === 1 ? 'half' : 'empty'); }
+  for (let i = 0; i < P.armor; i++) h += heartIcon('armor');
+  return h;
+}
+function lvlTag(g) {
+  if (!G.portal || G.state === 'title' || G.state === 'starter') return 'Lv ' + g.level;
+  const gap = itemLevel() - g.level;
+  return gap >= 3 ? `<span class="lvl-low" title="Enemies are level ${itemLevel()}">Lv ${g.level} · ${gap} behind</span>` : 'Lv ' + g.level;
+}
+const SPECIAL_DESC = { bayonet: 'Dash through enemies to stab them for 3x damage.', grenadier: 'Every 6th shot launches a grenade.', homing: 'Rockets seek out targets.' };
+const mmss = t => { t = Math.floor(t); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
+
+function itemRarity(it) { return it.kind === 'gun' ? gunRarity(it) : it.rarity; }
+function elemName(e) { return e === 'prism' ? 'Prism' : ELEMENTS[e] ? ELEMENTS[e].name : 'None'; }
+function elemCol(e) { return e === 'prism' ? '#ff9c27' : ELEMENTS[e] ? ELEMENTS[e].color : '#888'; }
+function brandChip(b) { const C = BRANDS[b].col; return `<span class="brand-chip" style="background:${C.main};color:${C.main === '#ebe6d8' || C.main === '#f07c1e' ? '#1a1a1a' : '#fff'};border:1px solid ${C.acc}">${esc(BRANDS[b].name)}</span>`; }
+
+// ---------------- stat rows + comparisons (BL2-style green/red) ----------------
+// [label, format(S), number(S), direction (+1 higher is better), mode]
+function statRows(S, N) {
+  const rows = [
+    ['Damage', s => fmtNum(s.dmg) + (s.pellets > 1 ? ' ×' + s.pellets : ''), s => s.dmg * s.pellets, 1],
+    ['Fire rate', s => s.rate.toFixed(2) + '/s', s => s.rate, 1],
+    ['Magazine', s => s.fx.infinite ? '∞' : String(s.mag), s => s.fx.infinite ? 999 : s.mag, 1],
+    ['Reload time', s => s.reload.toFixed(2) + 's', s => s.reload, -1],
+    ['Accuracy', s => String(s.acc), s => s.acc, 1],
+    ['Crit chance', s => pct(s.crit), s => s.crit, 1, 'pts'],
+    ['Crit damage', s => '×' + s.critDmg.toFixed(2), s => s.critDmg, 1],
+    ['Element', s => s.elem ? elemName(s.elem) + (s.elemChance ? ' ' + pct(s.elemChance) : '') : 'None', s => s.elemChance * s.elemDmg, 1, 'elem'],
+  ];
+  if (S.splash || (N && N.splash)) rows.push(['Blast radius', s => String(Math.round(s.splash)), s => s.splash, 1]);
+  if (S.pierce || (N && N.pierce)) rows.push(['Pierce', s => String(s.pierce), s => s.pierce, 1]);
+  if (S.move || (N && N.move)) rows.push(['Move speed', s => (s.move >= 0 ? '+' : '') + pct(s.move), s => s.move, 1, 'pts']);
+  rows.push(['Est. DPS', s => fmtNum(s.dps), s => s.dps, 1]);
+  return rows;
+}
+function deltaSpan(row, A, B) { // A = current, B = candidate
+  const [k, , num, dir, mode] = row, a = num(A), b = num(B);
+  if (mode === 'elem' && A.elem !== B.elem) return `<span class="d ${b >= a ? 'up' : 'down'}">${esc(elemName(B.elem))}</span>`;
+  if (Math.abs(b - a) < 1e-6) return '';
+  const better = (b - a) * dir > 0;
+  let t;
+  if (mode === 'pts') t = (b > a ? '+' : '−') + Math.round(Math.abs(b - a) * 100) + ' pts';
+  else if (a === 0) t = '+' + (b < 10 ? b.toFixed(2) : Math.round(b));
+  else t = (b > a ? '+' : '−') + Math.round(Math.abs(b / a - 1) * 100) + '%';
+  return `<span class="d ${better ? 'up' : 'down'}">${better ? '▲' : '▼'} ${esc(t)}</span>`;
+}
+function sheetHTML(A, B) { // shows B's values with deltas vs A (B may be null)
+  return statRows(A, B).map(r => `<span class="k">${r[0]}</span><span class="v">${esc(r[1](B || A))}</span>${(B && deltaSpan(r, A, B)) || '<span class="d"></span>'}`).join('');
+}
+function compareHTML(g, base) {
+  return `<div class="cmp-head">Compared to <b style="color:${RAR[gunRarity(base)].color}">${esc(gunName(base))}</b></div><div class="sheet cmp">${sheetHTML(stats(base), stats(g))}</div>`;
+}
+function partCompareHTML(p, g) {
+  if (!g) return '';
+  const ok = canInstall(g, p);
+  if (!ok.ok) return `<div class="cmp-head">Doesn't fit your <b>${esc(gunName(g))}</b>: ${esc(ok.why)}</div>`;
+  const A = stats(g), B = previewInstall(g, p);
+  const rows = statRows(A, B).map(r => [r, deltaSpan(r, A, B)]).filter(x => x[1]);
+  const cur = g.parts[p.slot];
+  return `<div class="cmp-head">On your <b style="color:${RAR[gunRarity(g)].color}">${esc(gunName(g))}</b>${cur ? ' (replacing ' + esc(partName(cur)) + ')' : ''}${p.brand === g.brand ? ' · <span class="g">factory fit ×1.5</span>' : ''}</div>
+    <div class="sheet cmp">${rows.length ? rows.map(([r, d]) => `<span class="k">${r[0]}</span><span class="v">${esc(r[1](B))}</span>${d}`).join('') : '<span class="k">No stat change</span><span></span><span></span>'}</div>`;
+}
+
+// ---------------- cards ----------------
+function modsHTML(p) {
+  const li = Object.entries(p.mods).filter(([k, v]) => v).map(([k, v]) => `<li class="${modGood(k, v) ? 'good' : 'bad'}">${esc(fmtMod(k, v))}</li>`).join('');
+  return `<ul class="c-mods">${li}</ul>`;
+}
+function partExtra(p) {
+  let h = '';
+  if (p.leg) { const L = LEG[p.leg]; h += `<div class="c-red">${esc(L.desc)}</div><div class="c-flav">“${esc(L.flavor)}”</div>`; }
+  if (p.special && SPECIAL_DESC[p.special]) h += `<div class="c-red">${esc(SPECIAL_DESC[p.special])}</div>`;
+  if (p.slot === 'accessory' && p.prefix) h += `<div class="c-fit">Gives the gun the <b>${esc(p.prefix)}</b> prefix</div>`;
+  if (p.slot === 'element' && p.elem && p.elem !== 'prism') h += `<div class="c-fit" style="color:${elemCol(p.elem)}">${esc(ELEMENTS[p.elem].desc)}</div>`;
+  return h;
+}
+function partCard(p, o = {}) {
+  const r = p.rarity;
+  return `<div class="card r${r}"><div class="c-name" style="color:${RAR[r].color}">${esc(partName(p))}</div>
+  <div class="c-sub">${RAR[r].name} · ${esc(partSub(p))}</div>
+  <img class="c-img" style="max-width:150px" src="${partImage(p, 150, 90)}" alt="">
+  ${modsHTML(p)}${partExtra(p)}
+  <div class="c-fit">Factory fit on ${esc(BRANDS[p.brand].name)} guns: bonuses ×1.5</div>${o.note ? `<div class="c-fit">${esc(o.note)}</div>` : ''}${o.cmp ? partCompareHTML(p, o.cmp) : ''}</div>`;
+}
+function statGrid(S) {
+  const cells = [['DMG', fmtNum(S.dmg) + (S.pellets > 1 ? '×' + S.pellets : '')], ['RATE', S.rate.toFixed(1)], ['MAG', S.mag], ['RELOAD', S.reload.toFixed(1) + 's'], ['ACC', S.acc], ['CRIT', pct(S.crit)]];
+  if (S.elem) cells.push(['ELEM', S.elem === 'explosive' ? 'Boom' : pct(S.elemChance)]);
+  cells.push(['DPS', fmtNum(S.dps)]);
+  return `<div class="c-stats">${cells.map(c => `<div><span>${c[0]}</span><b>${esc(c[1])}</b></div>`).join('')}</div>`;
+}
+function pipsHTML(n, tot) { let h = '<span class="pips">'; for (let i = 0; i < tot; i++) h += `<i class="${i < n ? 'on' : ''}"></i>`; return h + '</span>'; }
+function gunCard(g, o = {}) {
+  const S = stats(g), r = gunRarity(g), B = BRANDS[g.brand];
+  const tierName = S.tier ? B.tiers[S.tier - 1][0] : 'no set bonus';
+  const elemLine = S.elem ? `<div class="c-fit">Element: <b style="color:${elemCol(S.elem)}">${esc(elemName(S.elem))}</b></div>` : '';
+  const parts = o.parts ? `<div class="c-fit">${gunSlots(g).map(s => g.parts[s] ? `<span style="color:${RAR[g.parts[s].rarity].color}">${esc(g.parts[s].name)}</span>` : '').filter(Boolean).join(' · ')}</div>` : '';
+  return `<div class="card r${r}"><div class="c-name" style="color:${RAR[r].color}">${esc(gunName(g))}</div>
+  <div class="c-sub">${lvlTag(g)} · ${RAR[r].name} ${esc(B.name)} ${esc(TYPES[g.type].name)}</div>
+  <img class="c-img" src="${gunImage(g, 260, 120)}" alt="">
+  ${o.cmp && o.cmp !== g ? compareHTML(g, o.cmp) : statGrid(S)}${elemLine}
+  <div class="c-fit">Factory fit ${S.matched}/${S.nslots}${pipsHTML(S.matched, S.nslots)} · ${esc(tierName)}</div>${parts}
+  <div class="c-red">${esc(B.gimmick)}</div>${o.note ? `<div class="c-fit">${esc(o.note)}</div>` : ''}</div>`;
+}
+function itemCard(it, o) { return it.kind === 'gun' ? gunCard(it, o) : partCard(it, o); }
+
+// ---------------- UI object ----------------
+const UI = {
+  dirty: true, slotSig: '', txt: {}, el: {}, frame: 0, inspected: null, healthMode: (() => { try { return localStorage.getItem('igp-health') || 'hearts'; } catch (e) { return 'hearts'; } })(),
+  bench: { mode: 'shop', sel: null, filter: 'all', hover: null, hoverSlot: null, market: [], confirm: null, rerolls: 0, tab: 'bench', showAttached: true, pending: null },
+  ammoMode: (() => { try { return localStorage.getItem('igp-ammo') || 'normal'; } catch (e) { return 'normal'; } })(),
+
+  init() {
+    for (const id of ['shBar', 'hpBar', 'diffBar', 'bossHp', 'bossSh']) this.el[id] = $(id);
+    $('btnStart').onclick = () => { AU.init(); AU.click(); this.showStarter(); };
+    $('btnHow').onclick = () => { AU.init(); this.showHow(); };
+    $('btnHow2').onclick = () => this.showHow();
+    $('btnResume').onclick = () => this.resume();
+    $('btnQuit').onclick = () => { $('pause').classList.add('hidden'); this.showTitle(); };
+    $('vol').oninput = e => AU.setVol(+e.target.value);
+    document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => $(b.dataset.close).classList.add('hidden'));
+    document.querySelectorAll('[data-dev]').forEach(b => b.onclick = () => this.dev(b.dataset.dev));
+    $('brandTable').innerHTML = BRAND_IDS.map(id => {
+      const B = BRANDS[id];
+      return `<div class="brand-row"><div class="sw" style="background:linear-gradient(${B.col.main},${B.col.acc})"></div><div>
+        <div class="bn">${esc(B.name)} <span class="bm">“${esc(B.motto)}”</span></div>
+        <div class="bg">${esc(B.gimmick)}</div>
+        <div class="bt">Makes: ${B.types.map(t => TYPES[t].name).join(', ')}</div>
+        <div class="bt">Set bonus: ${B.tiers.map((t, i) => `<b>${['2', '4', 'All'][i]}</b> ${esc(t[0])} (${esc(t[1])})`).join(' · ')}</div></div></div>`;
+    }).join('');
+    $('enemyTable').innerHTML = Object.keys(ENEMIES).map(id => `<div class="en-row"><div><span class="sw" style="background:${ENEMIES[id].col}"></span><b>${esc(ENEMIES[id].name)}</b><div class="ht">${esc(ENEMY_NOTES[id][0])}</div></div><div>${esc(ENEMY_NOTES[id][1])}</div></div>`).join('')
+      + `<p style="margin:10px 0 4px">Elites wear a colored ring and resist one element (it does 25% damage and never procs):</p>`
+      + AFFIX_IDS.map(k => `<div class="en-row"><div><span class="sw" style="background:${AFFIXES[k].col}"></span><b>${esc(AFFIXES[k].name)}</b></div><div>${esc(AFFIXES[k].desc)}</div></div>`).join('');
+    // workbench delegation
+    const bench = $('bench');
+    bench.addEventListener('click', e => this.benchClick(e));
+    bench.addEventListener('mouseover', e => this.benchHover(e, true));
+    bench.addEventListener('mouseout', e => this.benchHover(e, false));
+    const PT = 'application/x-igp-part', GT = 'application/x-igp-gun';
+    bench.addEventListener('dragstart', e => {
+      $('tip').classList.add('hidden');
+      const pe = e.target.closest('.bpart'), ge = e.target.closest('.rgun[data-id]');
+      if (pe) {
+        e.dataTransfer.setData(PT, pe.dataset.id); e.dataTransfer.setData('text/plain', 'part ' + pe.dataset.id); pe.classList.add('dragging'); this.dragging = 'part';
+        const p = this.findItem(+pe.dataset.id); bench.querySelectorAll('.ps').forEach(t => { if (p && t.dataset.slot === p.slot && canInstall(this.bench.sel, p).ok) t.classList.add('target'); });
+      } else if (ge) {
+        e.dataTransfer.setData(GT, ge.dataset.id); e.dataTransfer.setData('text/plain', 'gun ' + ge.dataset.id); e.dataTransfer.effectAllowed = 'move';
+        ge.classList.add('dragging'); this.dragging = 'gun'; bench.classList.add('gundrag');
+      }
+    });
+    bench.addEventListener('dragend', () => { this.dragging = null; bench.classList.remove('gundrag'); bench.querySelectorAll('.target,.dragging,.over').forEach(t => t.classList.remove('target', 'dragging', 'over')); });
+    const dropTarget = (e) => {
+      const ty = e.dataTransfer.types;
+      if (ty.includes(PT)) return e.target.closest('.ps');
+      if (ty.includes(GT)) return e.target.closest('[data-lslot]') || e.target.closest('.stashzone');
+      return null;
+    };
+    bench.addEventListener('dragover', e => {
+      const t = dropTarget(e); if (!t) return; e.preventDefault(); e.dataTransfer.dropEffect = 'move';
+      if (!t.classList.contains('over')) { bench.querySelectorAll('.over').forEach(x => x.classList.remove('over')); t.classList.add('over'); }
+    });
+    bench.addEventListener('drop', e => {
+      const t = dropTarget(e); if (!t) return; e.preventDefault();
+      if (e.dataTransfer.types.includes(PT)) { const p = this.findItem(+e.dataTransfer.getData(PT)); if (p && p.slot === t.dataset.slot) { this.bench.pending = null; this.planPart(p, 'slot:' + p.slot); this.dragging = null; this.renderBench(); } return; }
+      const g = this.findItem(+e.dataTransfer.getData(GT)); if (!g) return;
+      if (t.dataset.lslot != null) this.moveGun(g, { slot: +t.dataset.lslot }); else this.moveGun(g, { stash: true });
+      this.dragging = null; this.renderBench();
+    });
+    $('over').addEventListener('click', e => { const a = e.target.closest('[data-act2]'); if (!a) return; const k = a.dataset.act2; if (k === 'endless') { G.endless = true; G.state = 'play'; this.showScreen(null); $('hud').classList.remove('hidden'); this.toast('Endless mode: loot up and take the portal to the Chop Shop.', 'tip', 6000); } else if (k === 'again') this.showStarter(); else this.showTitle(); });
+    // tooltips
+    document.addEventListener('mousemove', e => { if (!$('tip').classList.contains('hidden')) this.placeTip(e.clientX, e.clientY); });
+  },
+
+  placeTip(mx, my) { const t = $('tip'), w = 330, h = t.offsetHeight; let x = mx + 18, y = my + 14; if (x + w > innerWidth) x = mx - w - 12; if (y + h > innerHeight) y = Math.max(8, innerHeight - h - 8); t.style.left = x + 'px'; t.style.top = y + 'px'; },
+  showScreen(id) {
+    document.querySelectorAll('.goldpop').forEach(e => e.remove());
+    for (const s of ['title', 'starter', 'how', 'pause', 'bench', 'over']) $(s).classList.toggle('hidden', s !== id);
+    document.body.classList.toggle('inshop', id === 'bench');
+  },
+  showTitle() { G.state = 'title'; this.showScreen('title'); $('hud').classList.add('hidden'); TitleGun.start(); },
+  showHow() { $('how').classList.remove('hidden'); },
+  showStarter() {
+    G.state = 'starter'; this.showScreen('starter'); TitleGun.stop();
+    const types = ['pistol', 'smg', 'shotgun', 'ar'].sort(() => rnd() - .5).slice(0, 3);
+    const used = [];
+    this.starters = types.map((t, i) => {
+      const brands = BRAND_IDS.filter(b => BRANDS[b].types.includes(t) && !used.includes(b));
+      const b = pick(brands); used.push(b);
+      return makeGun({ type: t, brand: b, rarity: i === 0 ? 1 : 0, level: 1, matchChance: .6 });
+    });
+    $('starterRow').innerHTML = this.starters.map((g, i) => `<div data-i="${i}" tabindex="0">${gunCard(g)}</div>`).join('');
+    const setMode = m => { this.healthMode = m; try { localStorage.setItem('igp-health', m); } catch (e) {} document.querySelectorAll('.mode').forEach(b => b.classList.toggle('on', b.dataset.mode === m)); };
+    document.querySelectorAll('.mode').forEach(b => b.onclick = () => { AU.click(); setMode(b.dataset.mode); });
+    setMode(this.healthMode);
+    const setAmmo = m => { this.ammoMode = m; try { localStorage.setItem('igp-ammo', m); } catch (e) {} document.querySelectorAll('.amode').forEach(b => b.classList.toggle('on', b.dataset.ammo === m)); };
+    document.querySelectorAll('.amode').forEach(b => b.onclick = () => { AU.click(); setAmmo(b.dataset.ammo); });
+    setAmmo(this.ammoMode);
+    $('starterRow').querySelectorAll('[data-i]').forEach(el => {
+      const go = () => { AU.click(); this.startRun(this.starters[+el.dataset.i]); };
+      el.querySelector('.card').onclick = go; el.onkeydown = e => { if (e.key === 'Enter') go(); };
+    });
+  },
+  startRun(g) { this.showScreen(null); $('hud').classList.remove('hidden'); newRun(g); this.dirty = true; },
+  pause() { if (G.state !== 'play') return; G.state = 'paused'; $('pause').classList.remove('hidden'); },
+  resume() { $('pause').classList.add('hidden'); $('how').classList.add('hidden'); if (G.state === 'paused') G.state = 'play'; },
+  dev(a) {
+    if (!P) return;
+    if (a === 'gold') G.gold += 500;
+    if (a === 'loot') { for (let i = 0; i < 6; i++) dropLoot(makePart({ luck: 1 }), P.x, P.y, 1.4); for (let i = 0; i < 2; i++) dropLoot(makeGun({ level: itemLevel(), luck: 1 }), P.x, P.y, 1.4); }
+    if (a === 'legend') dropLoot(rnd() < .5 ? makePart({ rarity: 4 }) : makeGun({ rarity: 4, level: itemLevel() }), P.x, P.y, 1.2);
+    if (a === 'boss' && G.portal.state === 'idle') summonBoss();
+    if (a === 'kill') for (const e of G.enemies) if (!e.boss) killEnemy(e);
+    if (a === 'god') { G.god = !G.god; this.toast('God mode ' + (G.god ? 'ON' : 'OFF')); }
+    if (a === 'wanted' && G.wanted && !G.wanted.e && !G.wanted.done) { G.wanted.spawnT = 0; G.portal.state === 'idle' && updateWanted(); }
+    if (a === 'stage') { $('pause').classList.add('hidden'); G.stage++; startStage(); return; }
+    if (a === 'shop') { $('pause').classList.add('hidden'); G.enemies = []; G.boss = null; G.portal.state = 'open'; G.state = 'play'; enterPortal(); return; }
+    this.resume();
+  },
+
+  banner(t, s, danger) {
+    const b = $('banner'); b.querySelector('.bn-t').textContent = t; b.querySelector('.bn-s').textContent = s || '';
+    b.classList.remove('show', 'danger'); void b.offsetWidth; b.classList.add('show'); if (danger) b.classList.add('danger');
+  },
+  addToast(el, dur = 4200) {
+    const box = $('toasts'); box.prepend(el);
+    while (box.children.length > 5) box.lastChild.remove();
+    setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 400); }, dur);
+  },
+  toast(msg, kind, dur) { const el = document.createElement('div'); el.className = 'toast ' + (kind || ''); el.innerHTML = `<div class="tn">${esc(msg)}</div>`; this.addToast(el, dur); },
+  lootToast(it, note) {
+    const r = itemRarity(it), el = document.createElement('div'); el.className = 'toast'; el.style.borderLeftColor = RAR[r].color;
+    const name = it.kind === 'gun' ? gunName(it) : partName(it);
+    const kind = it.kind === 'gun' ? BRANDS[it.brand].name + ' ' + TYPES[it.type].name : SLOT_NAMES[it.slot];
+    el.innerHTML = `<img src="${it.kind === 'gun' ? gunImage(it, 112, 56) : partImage(it, 84, 56)}" alt=""><div><div class="tn" style="color:${RAR[r].color}">${esc(name)}</div><div class="tx">${RAR[r].name} ${esc(kind)} · ${esc(note)}</div></div>`;
+    this.addToast(el); this.dirty = true;
+  },
+  inspect(it, gun) {
+    const key = it ? it.id + ':' + (gun ? gun.id + ':' + gun.ver + ':' + G.loadout.indexOf(gun) : '') : '';
+    if (key === this.inspected) return; this.inspected = key;
+    const el = $('inspect');
+    if (!it) { el.classList.add('hidden'); return; }
+    el.innerHTML = itemCard(it, { cmp: gun }); el.classList.remove('hidden');
+  },
+
+  // ---------------- HUD ----------------
+  st(id, v) { if (this.txt[id] !== v) { this.txt[id] = v; $(id).textContent = v; } },
+  sb(id, k) { this.el[id].style.transform = 'scaleX(' + clamp(k, 0, 1).toFixed(3) + ')'; },
+  hud() {
+    const show = G.state === 'play' || G.state === 'paused';
+    $('hud').classList.toggle('hidden', !show);
+    if (!show || !P) return;
+    this.frame++;
+    $('classicBars').classList.toggle('hidden', G.hearts); $('hearts').classList.toggle('hidden', !G.hearts);
+    if (G.hearts) {
+      const sig = P.hearts + '/' + P.maxHearts + '/' + P.armor;
+      if (sig !== this.heartSig) { const hit = this.heartSig && P.hearts < +this.heartSig.split('/')[0]; this.heartSig = sig; const el = $('hearts'); el.innerHTML = heartsHTML(); if (hit) { el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit'); } }
+    } else {
+      this.sb('shBar', P.shield / P.maxShield); this.st('shTxt', Math.ceil(P.shield) + ' / ' + P.maxShield);
+      this.sb('hpBar', P.hp / P.maxHp); this.st('hpTxt', Math.ceil(P.hp) + ' / ' + P.maxHp);
+    }
+    this.st('stageTxt', (G.endless || G.stage > FINAL_STAGE ? 'Stage ' + G.stage + ' · endless' : 'Stage ' + G.stage + '/' + FINAL_STAGE) + ' · ' + G.biome.name);
+    const W = G.wanted; this.st('wantedTxt', !W ? '' : W.done ? 'Bounty collected: ' + W.name : W.e ? 'WANTED: ' + W.name + ' · ' + W.bounty + 'g bounty' : ''); $('wantedTxt').classList.toggle('done', !!(W && W.done));
+    this.st('timerTxt', mmss(G.runTime));
+    const d = diffNow(); let i = 0; while (d > DIFFS[i][0]) i++;
+    const lo = i ? DIFFS[i - 1][0] : 1;
+    this.st('diffTxt', 'Enemy Lv ' + enemyLevel() + ' · ' + DIFFS[i][1]); $('diffTxt').style.color = DIFFS[i][2];
+    this.st('capsTxt', 'Stash ' + G.stash.length + '/' + G.stashCap + ' · Parts ' + G.bin.length + '/' + G.binCap);
+    this.sb('diffBar', (d - lo) / (DIFFS[i][0] - lo)); this.el.diffBar.style.background = DIFFS[i][2];
+    const b = G.boss && !G.boss.dead ? G.boss : null;
+    $('bossBox').classList.toggle('hidden', !b);
+    if (b) { this.st('bossName', b.D.name); this.sb('bossHp', b.hp / b.maxHp); this.sb('bossSh', b.maxShield ? b.shield / b.maxShield : 0);
+      this.st('bossFlaw', G.hearts ? (G.bossHit ? 'Hit taken · no heart container' : 'Flawless so far · heart container on the line') : ''); $('bossFlaw').classList.toggle('lost', !!G.bossHit); }
+    this.st('goldTxt', String(G.gold));
+    const g = curGun();
+    if (g) {
+      const S = stats(g), r = gunRarity(g);
+      this.st('gunName', gunName(g)); $('gunName').style.color = RAR[r].color;
+      const behind = itemLevel() - g.level;
+      this.st('gunSub', 'Lv ' + g.level + ' ' + BRANDS[g.brand].name + ' ' + TYPES[g.type].name + (S.elem ? ' · ' + elemName(S.elem) : '') + (behind >= 3 ? ' · ' + behind + ' levels behind' : ''));
+      $('gunSub').style.color = behind >= 3 ? '#ff7a5a' : '';
+      const og = offhandGun();
+      this.st('gunSyn', 'Factory fit ' + S.matched + '/' + S.nslots + (S.tier ? ' · ' + BRANDS[g.brand].tiers[S.tier - 1][0] : '') + (og ? ' · Off-hand: ' + gunName(og) + ' ' + (og.reloadT > 0 ? '(reloading)' : Math.max(0, og.ammo == null ? stats(og).mag : og.ammo) + '/' + stats(og).mag) : ''));
+      this.st('ammoTxt', g.reloadT > 0 ? '—' : S.fx.infinite ? '∞' : String(Math.max(0, g.ammo)));
+      if (G.limitedAmmo && !S.fx.infinite) { const res = G.ammo[g.type]; this.st('magTxt', '/' + res); $('magTxt').style.color = res < G.ammoMax[g.type] * .15 ? '#ff7a5a' : ''; }
+      else { this.st('magTxt', '/' + S.mag); $('magTxt').style.color = ''; }
+    }
+    const sig = G.loadout.map(x => x ? x.id + ':' + x.ver : '-').join(',') + '|' + G.cur;
+    if (sig !== this.slotSig) {
+      this.slotSig = sig;
+      $('slots').innerHTML = G.loadout.map((x, i) => `<div class="slot ${i === G.cur ? 'on' : ''}"><span class="k">${i + 1}</span>${x ? `<img src="${gunImage(x, 160, 76)}" alt=""><div class="rb" style="background:${RAR[gunRarity(x)].color}"></div>` : ''}</div>`).join('');
+    }
+    if (this.frame % 6 === 0) this.minimap();
+  },
+  minimap() {
+    const c = $('mini'), x = c.getContext('2d'), s = 150 / WORLD;
+    x.fillStyle = '#0d0f12'; x.fillRect(0, 0, 150, 150);
+    x.fillStyle = '#2c2f35'; for (const o of G.obstacles) x.fillRect(o.x * s - 1.5, o.y * s - 1.5, 3, 3);
+    for (const ch of G.chests) { x.fillStyle = ch.open ? '#3a3a3a' : G.gold >= ch.cost ? '#f3c544' : '#8a7a4a'; x.fillRect(ch.x * s - 2, ch.y * s - 2, 4, 4); }
+    for (const L of G.loot) { x.fillStyle = RAR[itemRarity(L.item)].color; x.fillRect(L.x * s - 1.5, L.y * s - 1.5, 3, 3); }
+    x.fillStyle = '#e54b3c88'; for (const e of G.enemies) if (!e.boss) x.fillRect(e.x * s, e.y * s, 1.5, 1.5);
+    const p = G.portal; x.fillStyle = p.state === 'open' ? '#5ff2ff' : p.state === 'boss' ? '#ff3b2f' : '#a86bff';
+    x.beginPath(); x.arc(p.x * s, p.y * s, 5, 0, 7); x.fill();
+    if (G.boss && !G.boss.dead) { x.fillStyle = '#ff3b2f'; x.beginPath(); x.arc(G.boss.x * s, G.boss.y * s, 4, 0, 7); x.fill(); }
+    const we = G.wanted && G.wanted.e; if (we && !we.dead) { x.fillStyle = '#ffcf3a'; x.strokeStyle = '#000'; x.lineWidth = 1; x.beginPath(); x.moveTo(we.x * s - 5, we.y * s + 3); x.lineTo(we.x * s - 5, we.y * s - 3); x.lineTo(we.x * s - 2, we.y * s); x.lineTo(we.x * s, we.y * s - 4); x.lineTo(we.x * s + 2, we.y * s); x.lineTo(we.x * s + 5, we.y * s - 3); x.lineTo(we.x * s + 5, we.y * s + 3); x.closePath(); x.fill(); x.stroke(); }
+    x.strokeStyle = '#ffffff55'; x.strokeRect((G.cam.x - VW / 2 / ZOOM) * s, (G.cam.y - VH / 2 / ZOOM) * s, VW / ZOOM * s, VH / ZOOM * s);
+    x.fillStyle = '#fff'; x.beginPath(); x.arc(P.x * s, P.y * s, 3, 0, 7); x.fill();
+  },
+
+  // ---------------- game over ----------------
+  gameOver() {
+    $('hud').classList.add('hidden'); $('toasts').innerHTML = '';
+    let best = null, bd = -1;
+    for (const g of [...G.loadout, ...G.stash]) if (g && stats(g).dps > bd) { bd = stats(g).dps; best = g; }
+    const rows = [['Stage reached', G.stage], ['Time', mmss(G.runTime)], ['Kills', G.stats.kills], ['Damage dealt', fmtNum(G.stats.dmg)], ['Gold collected', G.stats.gold], ['Crates opened', G.stats.chests], ['Parts found', G.stats.parts], ['Guns found', G.stats.guns], ['Bosses killed', G.stats.bosses], ['Bounties collected', G.stats.bounties || 0], ['Enemy level reached', enemyLevel()]];
+    $('overBody').innerHTML = `<h2>${G.won ? 'Run over, but you won' : 'Run over'}</h2><p class="lead">Taken down on stage ${G.stage} in ${esc(G.biome.name)} after ${mmss(G.runTime)}.</p>
+      <div class="over-grid"><div class="ostats">${rows.map(r => `<span>${r[0]}</span><b>${r[1]}</b>`).join('')}</div>
+      <div>${best ? '<h3 style="margin-top:0">Best gun</h3>' + gunCard(best, { parts: true }) : ''}</div></div>
+      <div style="display:flex;gap:10px;margin-top:18px;flex-wrap:wrap"><button class="btn big" data-act2="again">Run again</button><button class="btn" data-act2="title">Title screen</button></div>`;
+    $('over').classList.remove('hidden');
+  },
+
+  victory() {
+    $('hud').classList.add('hidden'); $('toasts').innerHTML = '';
+    let best = null, bd = -1;
+    for (const g of [...G.loadout, ...G.stash]) if (g && stats(g).dps > bd) { bd = stats(g).dps; best = g; }
+    const rows = [['Time', mmss(G.runTime)], ['Kills', G.stats.kills], ['Damage dealt', fmtNum(G.stats.dmg)], ['Gold collected', G.stats.gold], ['Crates opened', G.stats.chests], ['Bosses killed', G.stats.bosses], ['Bounties collected', G.stats.bounties || 0], ['Enemy level reached', enemyLevel()]];
+    $('overBody').innerHTML = `<h2 class="win">The city is yours</h2><p class="lead">The Kingpin is down after ${mmss(G.runTime)}. Every illegal part in town just changed owners.</p>
+      <div class="over-grid"><div class="ostats">${rows.map(r => `<span>${r[0]}</span><b>${r[1]}</b>`).join('')}</div>
+      <div>${best ? '<h3 style="margin-top:0">Your best gun</h3>' + gunCard(best, { parts: true }) : ''}</div></div>
+      <p class="small" style="margin-top:14px">Keep going and the run turns endless: stages keep getting harder, and the Kingpin's crew comes back every ${FINAL_STAGE} stages.</p>
+      <div style="display:flex;gap:10px;margin-top:10px;flex-wrap:wrap"><button class="btn big" data-act2="endless">Keep going (endless)</button><button class="btn" data-act2="again">New run</button><button class="btn" data-act2="title">Title screen</button></div>`;
+    $('over').classList.remove('hidden');
+  },
+
+  // ---------------- WORKBENCH ----------------
+  openShop() {
+    const B = this.bench; B.mode = 'shop'; B.sel = curGun() || G.loadout.find(Boolean); B.filter = 'all'; B.hover = null; B.rerolls = 0; B.tab = 'bench'; B.pending = null;
+    this.genMarket();
+    this.showScreen('bench'); $('hud').classList.add('hidden');
+    this.renderBench(); $('bench').scrollTop = 0;
+    this.banner('THE CHOP SHOP', 'Stage ' + G.stage + ' cleared. Rebuild your guns.');
+  },
+  openInv() {
+    if (G.state !== 'play') return;
+    G.state = 'inv'; const B = this.bench; B.mode = 'field'; B.sel = curGun(); B.filter = 'all'; B.hover = null; B.pending = null;
+    this.showScreen('bench'); $('hud').classList.add('hidden'); this.renderBench();
+  },
+  closeInv() { if (G.state !== 'inv') return; this.showScreen(null); G.state = 'play'; this.dirty = true; input.down = false; },
+  genMarket() {
+    const cs = costScale();
+    this.bench.market = [0, 1, 2, 3].map(i => {
+      const it = i >= 2 ? makeGun({ level: itemLevel(), pool: 'market', luck: luckNow() }) : makePart({ pool: 'market', luck: luckNow() });
+      const r = itemRarity(it);
+      return { it, price: Math.round((it.kind === 'gun' ? 50 : 25) * [1, 1.8, 3.4, 6.5, 12][r] * cs), sold: false };
+    });
+    this.bench.supplies = G.hearts ? [
+      { k: 'heart', name: 'Bandage', desc: 'Heal 1 heart', price: Math.round(40 * cs), icon: 'full' },
+      { k: 'armor', name: 'Armor plate', desc: 'Blocks one hit', price: Math.round(60 * cs), icon: 'armor' },
+      { k: 'container', name: 'Heart container', desc: '+1 max heart (one per shop)', price: Math.round(260 * cs), icon: 'half' },
+    ] : [];
+  },
+  rerollCost() { return Math.round(20 * costScale() * (1 + this.bench.rerolls)); },
+  findItem(id) {
+    for (const g of [...G.loadout, ...G.stash]) { if (!g) continue; if (g.id === id) return g; for (const s of SLOTS) if (g.parts[s] && g.parts[s].id === id) return g.parts[s]; }
+    for (const p of G.bin) if (p.id === id) return p;
+    for (const m of this.bench.market) if (m.it.id === id) return m.it;
+    if (this.starters) for (const g of this.starters) if (g.id === id) return g;
+    return null;
+  },
+
+  renderBench() {
+    const B = this.bench, shop = B.mode === 'shop';
+    if (!B.sel || (!G.loadout.includes(B.sel) && !G.stash.includes(B.sel))) B.sel = G.loadout.find(Boolean);
+    if (!shop) B.tab = 'bench';
+    if (B.tab === 'medic' && !G.hearts) B.tab = 'bench';
+    if (B.tab === 'ammo' && !G.limitedAmmo) B.tab = 'bench';
+    const keep = {}; for (const id of ['binList', 'stashList']) if ($(id)) keep[id] = $(id).scrollTop;
+    let h = `<div class="bwrap"><div class="bhead">`;
+    h += shop ? `<div class="btitle"><h2>The Chop Shop</h2><span class="sub">Stage ${G.stage} cleared</span></div>` : `<div class="btitle"><h2>Inventory</h2><span class="sub">Stage ${G.stage} · paused</span></div>`;
+    if (shop) {
+      const tabs = [['bench', 'Workbench'], ['market', 'Black Market'], ...(G.hearts ? [['medic', `Medic <small>${P.hearts / 2}/${P.maxHearts / 2}</small>`]] : []), ...(G.limitedAmmo ? [['ammo', 'Ammo Dump']] : [])];
+      h += `<nav class="places" role="tablist">${tabs.map(([k, n]) => `<button role="tab" aria-selected="${B.tab === k}" class="place ${B.tab === k ? 'on' : ''}" data-act="tab" data-t="${k}">${n}</button>`).join('')}</nav>`;
+    } else h += `<div class="lockbar">Parts are bolted in during a stage. Swap or drop guns here; rebuild them at the Chop Shop.</div>`;
+    h += `<div class="spacer"></div><span class="goldtag" id="goldTag">${G.gold}g</span>`;
+    h += shop ? `<button class="btn big" data-act="continue">Enter stage ${G.stage + 1}${isFinalStage(G.stage + 1) ? ' · the Kingpin' : ''}</button>` : `<button class="btn big" data-act="closeinv">Back to the fight</button>`;
+    h += `</div>`;
+    if (B.tab === 'market') h += this.marketHTML();
+    else if (B.tab === 'medic') h += this.medicHTML();
+    else if (B.tab === 'ammo') h += this.ammoHTML();
+    else h += this.workbenchHTML(shop);
+    h += `</div>`;
+    $('bench').innerHTML = h;
+    for (const id in keep) if ($(id)) $(id).scrollTop = keep[id];
+    if (B.tab === 'bench') { this.renderSheet(); this.renderSyn(); }
+    if (B.flashSlot) { const t = document.querySelector(`.ps[data-slot="${B.flashSlot}"]`); if (t) t.classList.add('flash'); B.flashSlot = null; }
+  },
+  rackHTML(shop) {
+    let h = `<div class="pane rack"><h3>Loadout <small>drag to rearrange</small></h3><div class="rack-list">`;
+    G.loadout.forEach((x, i) => { h += x ? this.rgunHTML(x, i) : `<div class="rgun empty" data-lslot="${i}">Slot ${i + 1} empty · drag a gun here</div>`; });
+    const full = G.stash.length >= G.stashCap;
+    h += `</div><h3 class="sp">Stash <small class="${full ? 'capfull' : ''}">${G.stash.length} / ${G.stashCap}${full ? ' · full' : ''}</small></h3>`;
+    h += `<div class="rack-list stashzone" id="stashList">`;
+    h += G.stash.length ? G.stash.map(x => this.rgunHTML(x, -1)).join('') : `<div class="empty-note">Spare guns land here. Drag one here to unequip it.</div>`;
+    h += `</div></div>`;
+    return h;
+  },
+  workbenchHTML(shop) {
+    const B = this.bench, g = B.sel;
+    let h = `<div class="bcols">` + this.rackHTML(shop);
+    const Br = BRANDS[g.brand], r = gunRarity(g);
+    const binFull = G.bin.length >= G.binCap;
+    const filled = SLOTS.filter(s => g.parts[s]), stripFee = filled.reduce((t, s) => t + unboltFee(g.parts[s]), 0);
+    const stripBtn = shop && filled.length ? `<button class="btn xs ${G.bin.length + filled.length > G.binCap ? 'warn' : ''}" data-act="strip">${G.bin.length + filled.length > G.binCap ? 'Strip all · bin too full' : 'Strip all · ' + stripFee + 'g'}</button>` : '';
+    h += `<div class="table"><div class="mat"><canvas id="benchCv"></canvas>
+      <div class="gtitle"><div class="c-name" style="color:${RAR[r].color}">${esc(gunName(g))}</div><div class="c-sub">${lvlTag(g)} · ${RAR[r].name} ${esc(Br.name)} ${esc(TYPES[g.type].name)}</div></div>
+      <div class="gimmick">${esc(Br.gimmick)}</div><div class="actions">${stripBtn}</div>${this.pendHTML('strip')}</div>`;
+    h += `<div class="slotzone">${shop && binFull ? `<div class="warnbar">Parts bin full (${G.bin.length}/${G.binCap}): you can't unbolt right now. Swapping still works. Scrap a loose part, or expand the bin at the Black Market.</div>` : ''}<div class="pslots">${SLOTS.map(s => this.slotTile(g, s, shop)).join('')}</div></div>`;
+    h += `<div class="tbottom"><div class="pane"><h3>Stats <small>hover a part or gun to compare</small></h3><div id="sheet"></div></div><div class="pane syn" id="syn"></div></div></div>`;
+    const entries = this.binEntries(g);
+    const counts = {}; for (const e of entries) counts[e.p.slot] = (counts[e.p.slot] || 0) + 1;
+    h += `<div class="pane bin"><h3>Parts bin <small class="${binFull ? 'capfull' : ''}">${G.bin.length} / ${G.binCap} loose${binFull ? ' · full' : ''}</small></h3>`;
+    h += `<div class="filters">`;
+    h += [['all', 'All'], ['fits', 'Fits'], ...SLOTS.map(s => [s, SLOT_NAMES[s].replace(' Chip', '').replace('Accessory', 'Acc.').replace('Magazine', 'Mag')])].map(([k, n]) => `<button class="${B.filter === k ? 'on' : ''}" data-act="filter" data-f="${k}">${esc(n)}${counts[k] ? ' ' + counts[k] : ''}</button>`).join('');
+    h += `<button class="${B.showAttached ? 'on' : ''}" data-act="attached" title="Also list parts bolted to your other guns">On other guns</button></div><div class="bin-list" id="binList">`;
+    let list = entries;
+    if (B.filter === 'fits') list = list.filter(e => canInstall(g, e.p).ok);
+    else if (B.filter !== 'all') list = list.filter(e => e.p.slot === B.filter);
+    // factory-fit parts for the selected gun come first, then other parts that fit, then the rest
+    const grp = e => !canInstall(g, e.p).ok ? 2 : e.p.brand === g.brand ? 0 : 1;
+    list.forEach(e => e.grp = grp(e));
+    list.sort((a, b) => (a.grp - b.grp) || (b.p.rarity - a.p.rarity) || (!!a.host - !!b.host) || (SLOTS.indexOf(a.p.slot) - SLOTS.indexOf(b.p.slot)));
+    const heads = [`${esc(BRANDS[g.brand].name)} parts · factory fit ×1.5`, 'Other brands', "Doesn't fit this gun"];
+    let lastG = -1;
+    h += list.length ? list.map(e => { let hd = ''; if (e.grp !== lastG) { lastG = e.grp; hd = `<div class="bgroup g${e.grp}">${heads[e.grp]}<span>${list.filter(x => x.grp === e.grp).length}</span></div>`; } return hd + this.binPartHTML(e.p, g, shop, e.host); }).join('') : `<div class="empty-note">${entries.length ? 'Nothing here for this filter.' : 'No loose parts yet. Strip a spare gun, or buy from a fence stall.'}</div>`;
+    h += `</div>${shop ? `<p class="feenote">Bolting into an empty slot is free. Taking a part off a gun costs gold.</p>` : ''}</div></div>`;
+    return h;
+  },
+  binEntries(g) {
+    const out = G.bin.map(p => ({ p, host: null }));
+    if (this.bench.showAttached) for (const h of [...G.loadout, ...G.stash]) { if (!h || h === g) continue; for (const s of SLOTS) if (h.parts[s]) out.push({ p: h.parts[s], host: h }); }
+    return out;
+  },
+  findHost(p) { for (const h of [...G.loadout, ...G.stash]) if (h && h.parts[p.slot] === p) return h; return null; },
+  marketHTML() {
+    const B = this.bench, g = B.sel;
+    let h = `<div class="placebody market-place"><div class="mk-top"><div class="place-intro"><h3>Black Market</h3><p>Restocks every stage. Guns compare against <b style="color:${RAR[gunRarity(g)].color}">${esc(gunName(g))}</b>.</p></div>`;
+    h += `<button class="btn sm" data-act="reroll" ${G.gold < this.rerollCost() ? 'disabled' : ''}>Reroll offers · ${this.rerollCost()}g</button>`;
+    h += `<div class="locker"><b>Stash</b><span>${G.stash.length} / ${G.stashCap}</span>${G.stashUp < 4 ? `<button class="btn xs gold" data-act="upstash" ${G.gold < stashUpCost() ? 'disabled' : ''}>+1 slot · ${stashUpCost()}g</button>` : '<span class="small">Maxed</span>'}</div>`;
+    h += `<div class="locker"><b>Parts bin</b><span>${G.bin.length} / ${G.binCap}</span>${G.binUp < 4 ? `<button class="btn xs gold" data-act="upbin" ${G.gold < binUpCost() ? 'disabled' : ''}>+4 slots · ${binUpCost()}g</button>` : '<span class="small">Maxed</span>'}</div></div>`;
+    h += `<div class="mk-grid">${B.market.map((m, i) => `<div class="mk-card ${m.sold ? 'sold' : ''}">${itemCard(m.it, { cmp: g })}<div class="mk-buy">${m.sold ? '<span class="small">Sold</span>' : `<button class="btn gold" data-act="buy" data-i="${i}" ${G.gold < m.price ? 'disabled' : ''}>Buy · ${m.price}g</button>`}</div></div>`).join('')}</div></div>`;
+    return h;
+  },
+  medicHTML() {
+    const B = this.bench;
+    let h = `<div class="placebody medic-place"><div class="place-intro"><h3>Medic</h3><p>The fence patched up one heart when you came in. Beat a boss without taking a hit (armor counts) to earn a heart container.</p></div>`;
+    h += `<div class="bighearts">${heartsHTML()}</div><div class="mk-list" style="max-width:560px">`;
+    h += B.supplies.map(s => `<div class="supply ${s.sold ? 'sold' : ''}">${heartIcon(s.icon)}<div><div class="bn">${esc(s.name)}</div><div class="bs">${esc(s.desc)}</div></div>${s.sold ? '<span class="small">Sold</span>' : `<button class="btn xs gold" data-act="supply" data-k="${s.k}" ${G.gold < s.price || (s.k === 'heart' && P.hearts >= P.maxHearts) ? 'disabled' : ''}>${s.price}g</button>`}</div>`).join('');
+    h += `</div></div>`;
+    return h;
+  },
+  ammoHTML() {
+    const used = new Set(ammoTypes());
+    let h = `<div class="placebody ammo-place"><div class="place-intro"><h3>Ammo Dump</h3><p>Each weapon type has its own ammo pool, shared by every gun of that type. Reloading draws from it. Capacity upgrades work like Borderlands 2 SDUs.</p></div><div class="ammo-list">`;
+    for (const t of TYPE_IDS) {
+      const A = AMMO[t], cur = G.ammo[t], max = G.ammoMax[t], miss = max - cur;
+      const fillP = this.ammoPrice(t, miss), qtr = Math.min(miss, Math.ceil(max * .25)), qP = this.ammoPrice(t, qtr), sduP = this.sduPrice(t);
+      h += `<div class="ammo-row ${used.has(t) ? 'used' : ''}"><div class="an"><b>${TYPES[t].name}</b>${used.has(t) ? '<span class="tag">in your loadout</span>' : ''}</div>
+        <div class="abar"><i style="width:${(cur / max * 100).toFixed(1)}%;background:${A.col}"></i><span>${cur} / ${max}</span></div>
+        <div class="abtns">${miss > 0 ? `<button class="btn xs gold" data-act="ammo" data-t="${t}" data-n="${qtr}" ${G.gold < qP ? 'disabled' : ''}>+${qtr} · ${qP}g</button><button class="btn xs gold" data-act="ammo" data-t="${t}" data-n="${miss}" ${G.gold < fillP ? 'disabled' : ''}>Fill · ${fillP}g</button>` : '<span class="small">Full</span>'}
+        ${G.sdu[t] < 4 ? `<button class="btn xs" data-act="sdu" data-t="${t}" ${G.gold < sduP ? 'disabled' : ''}>Capacity +${A.sdu} · ${sduP}g</button>` : '<span class="small">Capacity maxed</span>'}</div></div>`;
+    }
+    h += `</div></div>`;
+    return h;
+  },
+  ammoPrice(t, n) { return Math.max(1, Math.round(AMMO[t].price * (n / AMMO[t].max) * costScale())); },
+  sduPrice(t) { return Math.round(90 * Math.pow(1.6, G.sdu[t]) * costScale()); },
+  // ---------- two-step actions: the card turns into CONFIRM / CANCEL ----------
+  pendHTML(anchor) {
+    const pd = this.bench.pending; if (!pd || pd.anchor !== anchor) return '';
+    const label = pd.gain ? `CONFIRM +${pd.gain}g` : `CONFIRM ${pd.cost ? pd.cost + 'g' : '· free'}`;
+    return `<div class="pend" data-act="noop"><div class="pt">${esc(pd.text)}</div>${pd.sub ? `<div class="ps2">${esc(pd.sub)}</div>` : ''}<div class="pb"><button class="btn gold sm" data-act="confirm">${label}</button><button class="btn sm" data-act="cancel">CANCEL</button></div></div>`;
+  },
+  planPart(p, anchor) {
+    const B = this.bench, g = B.sel;
+    if (B.mode !== 'shop') { this.toast('Parts are locked until the Chop Shop', 'bad'); AU.click(); return; }
+    const ok = canInstall(g, p); if (!ok.ok) { this.toast(ok.why, 'bad'); AU.click(); return; }
+    const host = G.bin.includes(p) ? null : this.findHost(p), old = g.parts[p.slot];
+    let cost, text, sub = '';
+    if (host) {
+      const back = old && canInstall(host, old).ok;
+      if (old && !back && G.bin.length >= G.binCap) { this.toast(`Parts bin is full (${G.bin.length}/${G.binCap}): no room for your ${partName(old)}`, 'bad', 5000); AU.click(); return; }
+      cost = unboltFee(p) + (old ? unboltFee(old) : 0);
+      text = `Move ${partName(p)} from ${gunName(host)} to ${gunName(g)}?`;
+      if (old) sub = back ? `Your ${partName(old)} goes onto ${gunName(host)}.` : `Your ${partName(old)} goes to the bin.`;
+    } else {
+      cost = old ? unboltFee(old) : 0;
+      text = old ? `Replace ${partName(old)} with ${partName(p)}?` : `Bolt ${partName(p)} onto ${gunName(g)}?`;
+      if (old) sub = `${partName(old)} goes to your bin.`;
+    }
+    if (G.gold < cost) { this.toast(`That costs ${cost}g and you have ${G.gold}g`, 'bad'); AU.click(); return; }
+    B.pending = { type: host ? 'move' : 'install', id: p.id, anchor, cost, text, sub };
+    AU.click();
+  },
+  confirmPending() {
+    const B = this.bench, pd = B.pending; B.pending = null; if (!pd) return;
+    const before = G.gold, g = B.sel;
+    if (pd.type === 'install' || pd.type === 'move') { const p = this.findItem(pd.id); if (p) this.install(p); }
+    else if (pd.type === 'remove') this.doRemove(pd.slot);
+    else if (pd.type === 'strip') this.doStrip();
+    else if (pd.type === 'scrap') { const p = this.findItem(pd.id); if (p && G.bin.includes(p)) { G.bin.splice(G.bin.indexOf(p), 1); G.gold += scrapValue(p); B.hover = null; AU.coin(); } }
+    else if (pd.type === 'scrapgun') { const x = this.findItem(pd.id); if (x && G.stash.includes(x)) { G.stash.splice(G.stash.indexOf(x), 1); G.gold += scrapValue(x); AU.coin(); if (B.sel === x) B.sel = null; } }
+    this.renderBench();
+    if (pd.slot || pd.type === 'install' || pd.type === 'move') { const s = pd.slot || (this.findItem(pd.id) || {}).slot; const t = s && document.querySelector(`.ps[data-slot="${s}"]`); if (t) t.classList.add('flash'); }
+    if (G.gold !== before) this.goldFx(G.gold - before);
+  },
+  doRemove(s) {
+    const g = this.bench.sel; if (!g.parts[s]) return;
+    const fee = unboltFee(g.parts[s]);
+    if (G.bin.length >= G.binCap) { this.toast(`Can't unbolt: your parts bin is full (${G.bin.length}/${G.binCap}). Scrap a loose part or expand the bin at the Black Market.`, 'bad', 6000); AU.click(); return; }
+    if (G.gold < fee) { this.toast(`Unbolting costs ${fee}g`, 'bad'); AU.click(); return; }
+    G.gold -= fee; G.bin.push(g.parts[s]); g.parts[s] = null; touch(g); fixMag(g); this.bench.hoverRemove = null; AU.install();
+  },
+  doStrip() {
+    const g = this.bench.sel, ps = SLOTS.filter(s => g.parts[s]), fee = ps.reduce((t, s) => t + unboltFee(g.parts[s]), 0);
+    if (G.bin.length + ps.length > G.binCap) { this.toast(`Can't strip: ${ps.length} parts won't fit in your bin (${G.bin.length}/${G.binCap}).`, 'bad', 6000); AU.click(); return; }
+    if (G.gold < fee) { this.toast(`Stripping this gun costs ${fee}g`, 'bad'); AU.click(); return; }
+    G.gold -= fee; for (const s of ps) { G.bin.push(g.parts[s]); g.parts[s] = null; } touch(g); fixMag(g); AU.install();
+  },
+  // floating "−40g" next to whichever gold counter is on screen
+  goldFx(d) {
+    const tgt = G.state === 'shop' || G.state === 'inv' ? $('goldTag') : document.querySelector('#hud .gold');
+    if (!tgt || !d) return;
+    const r = tgt.getBoundingClientRect(), el = document.createElement('div');
+    el.className = 'goldpop ' + (d > 0 ? 'plus' : 'minus'); el.textContent = (d > 0 ? '+' : '−') + Math.abs(d) + 'g';
+    el.style.left = (r.left - 22) + 'px'; el.style.top = (r.top + r.height / 2) + 'px';
+    document.body.appendChild(el); setTimeout(() => el.remove(), 1300);
+    tgt.classList.remove('bump'); void tgt.offsetWidth; tgt.classList.add('bump');
+  },
+  rgunHTML(x, slotIdx) {
+    const B = this.bench, shop = B.mode === 'shop', S = stats(x), r = gunRarity(x);
+    let btns = '';
+    const nLoad = G.loadout.filter(Boolean).length;
+    if (slotIdx >= 0) { if (nLoad > 1) btns += `<button class="btn xs" data-act="unequip" data-id="${x.id}">To stash</button>`; if (!shop && nLoad > 1) btns += `<button class="btn xs" data-act="dropgun" data-id="${x.id}">Drop</button>`; }
+    else {
+      btns += G.loadout.includes(null) ? `<button class="btn xs" data-act="equip" data-id="${x.id}">Equip</button>` : '';
+      btns += shop ? `<button class="btn xs" data-act="scrapgun" data-id="${x.id}">Scrap · +${scrapValue(x)}g</button>` : `<button class="btn xs" data-act="dropgun" data-id="${x.id}">Drop</button>`;
+    }
+    return `<div class="rgun ${B.sel === x ? 'sel' : ''}" draggable="true" data-act="sel" data-id="${x.id}" data-tip="${x.id}" ${slotIdx >= 0 ? `data-lslot="${slotIdx}"` : ''} style="border-left-color:${RAR[r].color}">
+      <img src="${gunImage(x, 144, 72)}" alt=""><div class="rtx"><div class="rn" style="color:${RAR[r].color}">${slotIdx >= 0 ? `<span class="kslot">${slotIdx + 1}</span> ` : ''}${esc(gunName(x))}</div>
+      <div class="rs">${lvlTag(x)} ${esc(TYPES[x.type].name)} · ${fmtNum(S.dps)} DPS · fit ${S.matched}/${S.nslots}</div>
+      ${btns ? `<div class="ra">${btns}</div>` : ''}</div>${this.pendHTML('gun:' + x.id)}</div>`;
+  },
+  slotTile(g, s, shop) {
+    const allowed = slotAllowed(g, s), p = g.parts[s], B = this.bench;
+    const binFull = G.bin.length >= G.binCap;
+    let cls = 'ps' + (p ? ' filled' : '') + (!allowed ? ' dis' : '') + (B.filter === s ? ' filter-on' : '');
+    let inner = `<div class="pl"><span>${SLOT_NAMES[s].replace(' Chip', '')}</span>${p && shop ? `<button class="btn xs rm ${binFull ? 'warn' : ''}" data-act="remove" data-slot="${s}" title="${binFull ? 'Parts bin is full' : 'Take this part off (it goes to your bin)'}">${binFull ? 'Bin full' : 'Unbolt ' + unboltFee(p) + 'g'}</button>` : ''}</div>`;
+    if (!allowed) inner += `<div class="pm" style="color:var(--mute)">${esc(s === 'stock' ? "Pistols don't take stocks" : BRANDS[g.brand].name + ' refuses element chips')}</div>`;
+    else if (p) {
+      const top = Object.entries(p.mods).filter(([k, v]) => v).slice(0, 2).map(([k, v]) => `<span style="color:${modGood(k, v) ? '#8fe38a' : '#ff8a70'}">${esc(fmtMod(k, v))}</span>`).join(' · ');
+      inner += `<div class="pn" style="color:${RAR[p.rarity].color}">${esc(partName(p))}</div><div class="pbrand ${p.brand === g.brand ? 'fit' : ''}">${esc(BRANDS[p.brand].name)}${p.brand === g.brand ? ' · fit ×1.5' : ''}</div><div class="pm">${top}${p.leg ? ' · <span style="color:#ff7a5a">' + esc(LEG[p.leg].desc) + '</span>' : ''}</div>`;
+    } else {
+      const innate = s === 'element' && g.innate ? `Innate: <b style="color:${elemCol(g.innate)}">${esc(elemName(g.innate))}</b>` : (shop ? 'Drop or pick a part' : 'Empty');
+      inner += `<div class="pn" style="color:var(--mute)">Empty</div><div class="pm" style="color:var(--mute)">${innate}</div>`;
+    }
+    const style = p ? `style="border-left-color:${RAR[p.rarity].color}"` : '';
+    return `<div class="${cls}" data-act="slot" data-slot="${s}" ${p ? `data-tip="${p.id}"` : ''} ${style}>${inner}${this.pendHTML('slot:' + s)}</div>`;
+  },
+  binPartHTML(p, g, shop, host) {
+    const ok = canInstall(g, p), r = p.rarity, v = scrapValue(p);
+    const old = ok.ok ? g.parts[p.slot] : null;
+    const short = x => x.length > 22 ? x.slice(0, 21) + '…' : x;
+    let action = '', note = '';
+    if (host) {
+      note = `<div class="host">Bolted to <b>${esc(gunName(host))}</b>${G.stash.includes(host) ? ' (stash)' : ''} · click card to view</div>`;
+      if (ok.ok && shop) { const fee = unboltFee(p) + (old ? unboltFee(old) : 0); action = `<button class="btn xs gold act move" data-act="bolt" data-id="${p.id}" title="Take it off ${esc(gunName(host))} and put it on ${esc(gunName(g))}">Move from ${esc(gunName(host))} → ${esc(gunName(g))} · ${fee}g</button>`; }
+    } else if (ok.ok && shop) {
+      action = old ? `<button class="btn xs gold act" data-act="bolt" data-id="${p.id}">Replace ${esc(short(partName(old)))} · ${unboltFee(old)}g</button>` : `<button class="btn xs gold act" data-act="bolt" data-id="${p.id}">Bolt on · free</button>`;
+    }
+    const side = host ? '' : shop ? `<button class="btn xs sc" data-act="scrap" data-id="${p.id}">Scrap +${v}g</button>` : `<button class="btn xs sc" data-act="droppart" data-id="${p.id}">Drop</button>`;
+    const kind = p.uni ? SLOT_NAMES[p.slot] + ' · fits any gun' : p.type ? TYPES[p.type].name + ' ' + SLOT_NAMES[p.slot].toLowerCase() : SLOT_NAMES[p.slot];
+    const mods = Object.entries(p.mods).filter(([k, val]) => val).map(([k, val]) => `<span class="${modGood(k, val) ? 'good' : 'bad'}">${esc(fmtMod(k, val))}</span>`).join(' · ');
+    const extra = p.leg ? `<div class="c-red">${esc(LEG[p.leg].desc)}</div>` : p.special && SPECIAL_DESC[p.special] ? `<div class="c-red">${esc(SPECIAL_DESC[p.special])}</div>` : p.slot === 'accessory' && p.prefix ? `<div class="bs">Prefix: <b>${esc(p.prefix)}</b></div>` : '';
+    return `<div class="bpart ${ok.ok ? '' : 'no'} ${host ? 'attached' : ''}" data-act="part" data-id="${p.id}" ${shop && ok.ok ? 'draggable="true"' : ''} style="border-left-color:${RAR[r].color}">
+      <img src="${partImage(p)}" alt=""><div class="btx"><div class="bn" style="color:${RAR[r].color}">${esc(partName(p))}</div>
+      <div class="pbrand ${p.brand === g.brand ? 'fit' : ''}">${esc(BRANDS[p.brand].name)}${ok.ok && p.brand === g.brand ? ' · factory fit ×1.5' : ''}</div>
+      <div class="bs">${RAR[r].name} ${esc(kind)}</div><div class="bmods">${mods}</div>${extra}${note}${ok.ok ? '' : `<div class="why">${esc(ok.why)}</div>`}${action}</div>${side}${this.pendHTML('part:' + p.id)}</div>`;
+  },
+  previewStats() {
+    const B = this.bench, g = B.sel, pd = B.pending;
+    if (pd && (pd.type === 'install' || pd.type === 'move')) { const p = this.findItem(pd.id); if (p && canInstall(g, p).ok) return previewInstall(g, p); }
+    if (pd && pd.type === 'remove' && g.parts[pd.slot]) return previewRemove(g, pd.slot);
+    if (B.hover && B.hover.kind === 'part' && canInstall(g, B.hover).ok) return previewInstall(g, B.hover);
+    if (B.hoverRemove) return previewRemove(g, B.hoverRemove);
+    return null;
+  },
+  renderSheet() {
+    const g = this.bench.sel; if (!g || !$('sheet')) return;
+    const S = stats(g), N = this.previewStats();
+    const rows = statRows(S, N), wide = rows.filter(r => r[0] === 'Element' || r[0] === 'Est. DPS'), core = rows.filter(r => !wide.includes(r)), half = Math.ceil(core.length / 2);
+    const row = r => `<span class="k">${r[0]}</span><span class="v">${esc(r[1](N || S))}</span>${(N && deltaSpan(r, S, N)) || '<span class="d"></span>'}`;
+    const col = rs => `<div class="sheet">${rs.map(row).join('')}</div>`;
+    $('sheet').innerHTML = `<div class="sheet2">${col(core.slice(0, half))}${col(core.slice(half))}</div><div class="sheet sheetw">${wide.map(row).join('')}</div>`;
+  },
+  renderSyn() {
+    const g = this.bench.sel; if (!g || !$('syn')) return;
+    const S = stats(g), N = this.previewStats(), B = BRANDS[g.brand];
+    const need = [2, 4, S.t3];
+    const m = N ? N.matched : S.matched, tier = N ? N.tier : S.tier;
+    let h = `<h3>Factory fit <small>${esc(B.name)}</small></h3><div class="sline">${m} of ${S.nslots} parts are ${esc(B.name)}${pipsHTML(m, S.nslots)}${N && N.matched !== S.matched ? ` <span class="d ${N.matched > S.matched ? 'up' : 'down'}">${N.matched > S.matched ? '+1' : '−1'}</span>` : ''}</div>
+      <div class="sline small">Same-brand parts get ×1.5 bonuses and count toward the set.</div>`;
+    h += B.tiers.map((t, i) => `<div class="tier ${tier > i ? 'on' : ''}"><div class="tn">${need[i] === S.nslots && i === 2 ? 'ALL' : need[i]}</div><div><b>${esc(t[0])}</b><span>${esc(t[1])}</span></div></div>`).join('');
+    $('syn').innerHTML = h;
+  },
+  benchHover(e, on) {
+    const B = this.bench;
+    const tipEl = e.target.closest('[data-tip]');
+    if (e.target.closest('.pend')) { $('tip').classList.add('hidden'); return; }
+    if (on && tipEl && !tipEl.classList.contains('bpart') && !this.dragging) { const it = this.findItem(+tipEl.dataset.tip); if (it && it !== B.sel) { $('tip').innerHTML = itemCard(it, { parts: it.kind === 'gun', cmp: it.kind === 'gun' ? B.sel : null }); $('tip').classList.remove('hidden'); this.placeTip(e.clientX, e.clientY); } }
+    if (!on && tipEl) $('tip').classList.add('hidden');
+    const pe = e.target.closest('.bpart, .mk');
+    const se = e.target.closest('.ps');
+    const rm = e.target.closest('[data-act="remove"]');
+    let changed = false;
+    if (on) {
+      if (pe) { const it = this.findItem(+(pe.dataset.id || pe.dataset.tip)); if (it !== B.hover) { B.hover = it; changed = true; } }
+      if (se) { if (B.hoverSlot !== se.dataset.slot) { B.hoverSlot = se.dataset.slot; changed = true; } }
+      if (rm) { B.hoverRemove = rm.dataset.slot; changed = true; }
+    } else {
+      const to = e.relatedTarget;
+      if (pe && (!to || !pe.contains(to))) { B.hover = null; changed = true; }
+      if (se && (!to || !se.contains(to))) { B.hoverSlot = null; changed = true; }
+      if (rm && (!to || !rm.contains(to))) { B.hoverRemove = null; changed = true; }
+    }
+    if (changed) { this.renderSheet(); this.renderSyn(); }
+  },
+  install(p) {
+    const B = this.bench, g = B.sel;
+    if (B.mode !== 'shop') { this.toast('Parts are locked until the Chop Shop', 'bad'); AU.click(); return; }
+    const ok = canInstall(g, p);
+    if (!ok.ok) { this.toast(ok.why, 'bad'); AU.click(); return; }
+    const host = G.bin.includes(p) ? null : this.findHost(p);
+    if (host) return this.installFrom(p, host);
+    const old = g.parts[p.slot];
+    if (old) { const fee = unboltFee(old); if (G.gold < fee) { this.toast(`Unbolting ${partName(old)} costs ${fee}g`, 'bad'); AU.click(); return; } G.gold -= fee; }
+    G.bin.splice(G.bin.indexOf(p), 1);
+    g.parts[p.slot] = p; if (old) G.bin.push(old);
+    touch(g); fixMag(g); AU.install(); B.hover = null;
+    this.renderBench();
+    const t = document.querySelector(`.ps[data-slot="${p.slot}"]`); if (t) t.classList.add('flash');
+    TitleGun.pulse = { slot: p.slot, t: 0 };
+  },
+  // take a part off another gun and bolt it onto the selected one; the displaced part goes onto the donor if it fits, else to the bin
+  installFrom(p, host) {
+    const B = this.bench, g = B.sel, s = p.slot, old = g.parts[s];
+    const back = old && canInstall(host, old).ok;
+    if (old && !back && G.bin.length >= G.binCap) { this.toast(`Parts bin is full (${G.bin.length}/${G.binCap}): no room for your ${partName(old)}`, 'bad'); AU.click(); return; }
+    const fee = unboltFee(p) + (old ? unboltFee(old) : 0);
+    if (G.gold < fee) { this.toast(`Moving this part costs ${fee}g`, 'bad'); AU.click(); return; }
+    G.gold -= fee;
+    host.parts[s] = back ? old : null; if (old && !back) G.bin.push(old);
+    g.parts[s] = p;
+    touch(g); touch(host); fixMag(g); fixMag(host); AU.install(); B.hover = null;
+    this.toast(`Moved ${partName(p)} from ${gunName(host)}` + (old ? (back ? `; ${partName(old)} went onto it` : `; ${partName(old)} went to the bin`) : ''), 'tip');
+    this.renderBench();
+    const t = document.querySelector(`.ps[data-slot="${s}"]`); if (t) t.classList.add('flash');
+  },
+  // move a gun to a loadout slot ({slot: i}) or to the stash ({stash: true}); swaps when the slot is taken
+  moveGun(g, to) {
+    const from = G.loadout.indexOf(g), inStash = G.stash.indexOf(g);
+    if (to.slot != null) {
+      const i = to.slot, occ = G.loadout[i];
+      if (occ === g) return false;
+      if (from >= 0) { G.loadout[from] = occ; G.loadout[i] = g; }
+      else if (inStash >= 0) { G.stash.splice(inStash, 1); G.loadout[i] = g; if (occ) G.stash.splice(inStash, 0, occ); }
+      else return false;
+      for (const x of [g, occ]) if (x) { const am = x.ammo; resetGunState(x); x.ammo = am; fixMag(x); }
+    } else if (to.stash) {
+      if (from < 0) return false;
+      if (G.loadout.filter(Boolean).length <= 1) { this.toast('Keep at least one gun equipped', 'bad'); return false; }
+      if (G.stash.length >= G.stashCap) { this.toast(`Stash is full (${G.stash.length}/${G.stashCap})`, 'bad'); return false; }
+      G.loadout[from] = null; G.stash.unshift(g);
+    }
+    if (!G.loadout[G.cur]) G.cur = G.loadout.findIndex(Boolean);
+    AU.click(); this.dirty = true; return true;
+  },
+  benchClick(e) {
+    const a = e.target.closest('[data-act]'); if (!a) return;
+    const B = this.bench, shop = B.mode === 'shop', act = a.dataset.act, id = +a.dataset.id;
+    if (act === 'noop') return;
+    if (act === 'confirm') { $('tip').classList.add('hidden'); this.confirmPending(); return; }
+    if (act === 'cancel') { B.pending = null; AU.click(); this.renderBench(); return; }
+    const hadPending = !!B.pending; B.pending = null;
+    switch (act) {
+      case 'continue': $('tip').classList.add('hidden'); this.showScreen(null); $('hud').classList.remove('hidden'); nextStage(); this.dirty = true; return;
+      case 'closeinv': $('tip').classList.add('hidden'); this.closeInv(); return;
+      case 'sel': { if (e.target.closest('button')) return; const g = this.findItem(id); if (g) { B.sel = g; B.hover = null; AU.click(); } break; }
+      case 'equip': { const g = this.findItem(id), i = G.loadout.indexOf(null); if (g && i >= 0) this.moveGun(g, { slot: i }); break; }
+      case 'unequip': { const g = this.findItem(id); if (g) this.moveGun(g, { stash: true }); break; }
+      case 'dropgun': {
+        const g = this.findItem(id); if (!g || shop) break;
+        const i = G.loadout.indexOf(g);
+        if (i >= 0) { if (G.loadout.filter(Boolean).length <= 1) break; G.loadout[i] = null; if (G.cur === i) G.cur = G.loadout.findIndex(Boolean); }
+        else G.stash.splice(G.stash.indexOf(g), 1);
+        dropItem(g); this.toast('Dropped ' + gunName(g) + ' on the ground'); AU.click(); break;
+      }
+      case 'droppart': { const p = this.findItem(id); if (!p || shop || !G.bin.includes(p)) break; G.bin.splice(G.bin.indexOf(p), 1); dropItem(p); B.hover = null; this.toast('Dropped ' + partName(p) + ' on the ground'); AU.click(); break; }
+      case 'upstash': { const c = stashUpCost(); if (!shop || G.gold < c || G.stashUp >= 4) return; G.gold -= c; G.stashUp++; G.stashCap += 1; AU.install(); this.renderBench(); this.goldFx(-c); return; }
+      case 'upbin': { const c = binUpCost(); if (!shop || G.gold < c || G.binUp >= 4) return; G.gold -= c; G.binUp++; G.binCap += 4; AU.install(); this.renderBench(); this.goldFx(-c); return; }
+      case 'scrapgun': { const g = this.findItem(id); if (!g || !G.stash.includes(g) || !shop) break; B.pending = { type: 'scrapgun', id, anchor: 'gun:' + id, gain: scrapValue(g), text: `Scrap ${gunName(g)}? Its parts go with it.` }; AU.click(); break; }
+      case 'slot': if (e.target.closest('button')) return; B.filter = B.filter === a.dataset.slot ? 'all' : a.dataset.slot; break;
+      case 'remove': {
+        const s = a.dataset.slot, g = B.sel, p = g.parts[s]; if (!shop || !p) return;
+        if (G.bin.length >= G.binCap) { this.toast(`Can't unbolt: your parts bin is full (${G.bin.length}/${G.binCap}). Scrap a loose part or expand the bin at the Black Market.`, 'bad', 6000); AU.click(); break; }
+        const fee = unboltFee(p); if (G.gold < fee) { this.toast(`Unbolting costs ${fee}g and you have ${G.gold}g`, 'bad'); AU.click(); break; }
+        B.pending = { type: 'remove', slot: s, anchor: 'slot:' + s, cost: fee, text: `Unbolt ${partName(p)}?`, sub: 'It goes to your parts bin.' }; AU.click(); break;
+      }
+      case 'strip': {
+        const g = B.sel, ps = SLOTS.filter(s => g.parts[s]), fee = ps.reduce((t, s) => t + unboltFee(g.parts[s]), 0);
+        if (G.bin.length + ps.length > G.binCap) { this.toast(`Can't strip: ${ps.length} parts won't fit in your bin (${G.bin.length}/${G.binCap}).`, 'bad', 6000); AU.click(); break; }
+        if (G.gold < fee) { this.toast(`Stripping this gun costs ${fee}g`, 'bad'); AU.click(); break; }
+        B.pending = { type: 'strip', anchor: 'strip', cost: fee, text: `Strip all ${ps.length} parts off ${gunName(g)}?`, sub: 'They all go to your parts bin.' }; AU.click(); break;
+      }
+      case 'bolt': { const p = this.findItem(id); if (p) this.planPart(p, 'part:' + id); break; }
+      case 'part': {
+        if (e.target.closest('button')) return;
+        const p = this.findItem(id); if (!p) return;
+        const host = G.bin.includes(p) ? null : this.findHost(p);
+        if (host) { B.sel = host; B.hover = null; B.flashSlot = p.slot; B.filter = 'all'; AU.click(); break; } // jump to the gun it's bolted to
+        if (shop && canInstall(B.sel, p).ok) this.planPart(p, 'part:' + id);
+        else if (!shop) { this.toast('Parts are locked until the Chop Shop', 'bad'); AU.click(); }
+        else { this.toast(canInstall(B.sel, p).why, 'bad'); AU.click(); }
+        break;
+      }
+      case 'scrap': { const p = this.findItem(id); if (!p || !G.bin.includes(p)) break; B.pending = { type: 'scrap', id, anchor: 'part:' + id, gain: scrapValue(p), text: `Scrap ${partName(p)}?` }; AU.click(); break; }
+      case 'filter': B.filter = a.dataset.f; break;
+      case 'attached': B.showAttached = !B.showAttached; break;
+      case 'tab': B.tab = a.dataset.t; B.hover = null; break;
+      case 'ammo': { const t = a.dataset.t, n = Math.min(+a.dataset.n, G.ammoMax[t] - G.ammo[t]), c = this.ammoPrice(t, n); if (n <= 0 || G.gold < c) return; G.gold -= c; G.ammo[t] += n; AU.reload(); this.renderBench(); this.goldFx(-c); return; }
+      case 'sdu': { const t = a.dataset.t, c = this.sduPrice(t); if (G.gold < c || G.sdu[t] >= 4) return; G.gold -= c; G.sdu[t]++; G.ammoMax[t] += AMMO[t].sdu; AU.install(); this.renderBench(); this.goldFx(-c); return; }
+      case 'buy': {
+        const m = B.market[+a.dataset.i]; if (!m || m.sold || G.gold < m.price) return;
+        if (!lootSpace(m.it)) { this.toast(m.it.kind === 'gun' ? 'No room: loadout and stash are full' : 'No room: parts bin is full', 'bad'); AU.click(); return; }
+        G.gold -= m.price; m.sold = true; AU.loot(itemRarity(m.it));
+        if (m.it.kind === 'gun') { resetGunState(m.it); m.it.ammo = stats(m.it).mag; const fi = G.loadout.indexOf(null); if (fi >= 0) G.loadout[fi] = m.it; else G.stash.unshift(m.it); } else G.bin.push(m.it);
+        this.renderBench(); this.goldFx(-m.price); return;
+      }
+      case 'supply': {
+        const s = B.supplies.find(x => x.k === a.dataset.k); if (!s || s.sold || G.gold < s.price) return;
+        if (s.k === 'heart') { if (P.hearts >= P.maxHearts) return; P.hearts = Math.min(P.maxHearts, P.hearts + 2); }
+        if (s.k === 'armor') P.armor++;
+        if (s.k === 'container') { P.maxHearts += 2; P.hearts += 2; s.sold = true; }
+        G.gold -= s.price; AU.lvl(); this.renderBench(); this.goldFx(-s.price); return;
+      }
+      case 'reroll': { const c = this.rerollCost(); if (G.gold < c) return; G.gold -= c; B.rerolls++; this.genMarket(); AU.click(); this.renderBench(); this.goldFx(-c); return; }
+    }
+    $('tip').classList.add('hidden');
+    this.renderBench();
+  },
+};
+
+// ---------------- live canvases: bench gun + title exploded view ----------------
+const TitleGun = {
+  gun: null, t: 0, run: false, pulse: null,
+  start() { this.run = true; this.t = 0; this.gun = makeGun({ rarity: 2 + Math.floor(rnd() * 2), level: 1, matchChance: .35 }); },
+  stop() { this.run = false; },
+  fit(cv) {
+    const r = cv.getBoundingClientRect(); const w = Math.round(r.width * DPR), h = Math.round(r.height * DPR);
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    return [r.width, r.height];
+  },
+  drawGunIn(cv, g, ex, extra, margin = 10, fill = .86) {
+    const [W, H] = this.fit(cv); if (W < 10) return;
+    const c = cv.getContext('2d'); c.setTransform(DPR, 0, 0, DPR, 0, 0); c.clearRect(0, 0, W, H);
+    const Gm = GEO[g.type];
+    const minX = Gm.x0 - Gm.sl - 4 - margin, maxX = Gm.x1 + Gm.L + 12 + margin, minY = Gm.y0 - 9 - margin, maxY = Gm.y1 + 18 + margin;
+    const s = Math.min(W * fill / (maxX - minX), H * .8 / (maxY - minY));
+    const ox = W / 2 - (minX + maxX) / 2 * s, oy = H * .5 - (minY + maxY) / 2 * s;
+    const bob = Math.sin(G.time * 1.6) * 3;
+    c.save(); c.translate(ox, oy + bob); c.scale(s, s); c.lineWidth = 2.2 / s; c.lineJoin = 'round';
+    drawGun(c, g, { t: G.time, explode: ex, glow: 12 });
+    if (extra) extra(c, Gm, s);
+    c.restore();
+    return { c, ox, oy: oy + bob, s, Gm, W, H };
+  },
+  frame() {
+    // title: a gun that comes apart and labels its parts
+    if (this.run && G.state === 'title') {
+      const cyc = 5.5, prev = this.t; this.t += 1 / 60;
+      if (Math.floor(this.t / cyc) !== Math.floor(prev / cyc)) this.gun = makeGun({ rarity: 2 + Math.floor(rnd() * 2.4), level: 1, matchChance: .35 });
+      const k = (this.t % cyc) / cyc;
+      const ease = x => x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+      const ex = k < .12 ? 0 : k < .3 ? ease((k - .12) / .18) : k < .84 ? 1 : k < .97 ? 1 - ease((k - .84) / .13) : 0;
+      const R = this.drawGunIn($('titleGun'), this.gun, ex, null, 26, .9);
+      if (R) this.labels(R, this.gun, ex, clamp((ex - .55) / .45, 0, 1));
+    }
+    // bench: live gun with hovered-part preview
+    if ((G.state === 'shop' || G.state === 'inv') && $('benchCv')) {
+      const B = UI.bench, g = B.sel; if (!g) return;
+      let show = g;
+      if (B.hover && B.hover.kind === 'part' && canInstall(g, B.hover).ok) show = { ...g, parts: { ...g.parts, [B.hover.slot]: B.hover }, ver: -1 };
+      if (B.hoverRemove) show = { ...g, parts: { ...g.parts, [B.hoverRemove]: null }, ver: -1 };
+      const target = B.hoverSlot ? .6 : 0;
+      this.ex = (this.ex || 0) + (target - (this.ex || 0)) * .15;
+      const hl = (B.hover && show !== g) ? B.hover.slot : B.hoverSlot;
+      this.drawGunIn($('benchCv'), show, this.ex, (c, Gm) => {
+        if (hl && show.parts[hl]) {
+          c.save(); const o = EXPLODE[hl]; c.translate(o[0] * this.ex, o[1] * this.ex);
+          c.shadowColor = '#f3c544'; c.shadowBlur = 16 + 6 * Math.sin(G.time * 8); c.globalAlpha = .9;
+          drawPartOn(c, Gm, show.parts[hl], G.time); c.restore();
+        }
+      }, 12, .8);
+    }
+  },
+  labels(R, g, ex, a) {
+    if (a <= 0) return;
+    const { c, ox, oy, s, Gm, W, H } = R;
+    c.save(); c.setTransform(DPR, 0, 0, DPR, 0, 0); c.globalAlpha = a;
+    const anchors = { barrel: [Gm.x1 + Gm.L * .6, Gm.cy], mag: [Gm.mx + Gm.mw / 2, Gm.y1 + Gm.mh * .7], grip: [Gm.gx - 3, Gm.y1 + 9], sight: [Gm.sx + 4, Gm.y0 - 4], stock: [Gm.x0 - Gm.sl * .6, (Gm.y0 + Gm.y1) / 2], accessory: [Gm.x1 + Gm.L * .45, Gm.cy + Gm.th / 2 + 2], element: [Gm.x0 + (Gm.x1 - Gm.x0) * .3, Gm.y0 + 2] };
+    const LDIR = { barrel: [1, -.15], accessory: [.7, .9], mag: [.15, 1], grip: [-.6, 1], stock: [-1, -.1], element: [-.75, -1], sight: [.45, -1] };
+    const L = Math.max(46, Math.min(80, s * 9));
+    for (const sl of SLOTS) {
+      const p = g.parts[sl]; if (!p) continue;
+      const o = EXPLODE[sl], d = LDIR[sl], dl = Math.hypot(d[0], d[1]);
+      const px = ox + (anchors[sl][0] + o[0] * ex) * s, py = oy + (anchors[sl][1] + o[1] * ex) * s;
+      const lx = px + d[0] / dl * L, ly = py + d[1] / dl * L;
+      c.strokeStyle = '#ffffff70'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(px, py); c.lineTo(lx, ly); c.stroke();
+      c.fillStyle = '#fff'; c.beginPath(); c.arc(px, py, 3, 0, 7); c.fill();
+      const al = d[0] > .3 ? 'left' : d[0] < -.3 ? 'right' : 'center';
+      const tx = lx + (al === 'left' ? 6 : al === 'right' ? -6 : 0), ty = ly + (d[1] > .3 ? 12 : d[1] < -.3 ? -16 : 0);
+      c.textAlign = al; c.textBaseline = 'middle'; c.lineJoin = 'round';
+      c.font = '600 13px "Chakra Petch", sans-serif'; c.lineWidth = 4; c.strokeStyle = '#0d0f12';
+      const nm = SLOT_NAMES[sl].toUpperCase();
+      c.strokeText(nm, tx, ty - 8); c.fillStyle = '#a29c8f'; c.fillText(nm, tx, ty - 8);
+      c.font = '700 15px "Chakra Petch", sans-serif';
+      const sub = partName(p) + (p.brand === g.brand ? '  ×1.5' : '');
+      c.strokeText(sub, tx, ty + 9); c.fillStyle = RAR[p.rarity].color; c.fillText(sub, tx, ty + 9);
+    }
+    // body caption
+    const B = BRANDS[g.brand];
+    c.textAlign = 'center'; c.font = '600 13px "Chakra Petch", sans-serif'; c.fillStyle = '#a29c8f';
+    c.fillText('BODY  ·  sets the brand, type and gimmick', W / 2, H - 34);
+    c.font = '700 17px "Chakra Petch", sans-serif'; c.fillStyle = B.col.acc === '#f6f2e8' ? '#f07c1e' : B.col.acc;
+    c.fillText(B.name + ' ' + TYPES[g.type].name + '  ·  ' + gunName(g), W / 2, H - 14);
+    c.restore();
+  },
+};

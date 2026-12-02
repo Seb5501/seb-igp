@@ -1,0 +1,16 @@
+#!/usr/bin/env python3
+"""Bundle src/ into a single self-contained dist/index.html."""
+import pathlib
+root = pathlib.Path(__file__).parent
+src = root / 'src'
+order = ['data.js', 'items.js', 'draw.js', 'audio.js', 'game.js', 'legend.js', 'content.js', 'render.js', 'ui.js', 'main.js']
+js = '\n'.join((src / f).read_text() for f in order)
+js = "{\n'use strict';\n" + js + "\n}\n"
+css = (src / 'style.css').read_text()
+html = (src / 'index.html').read_text()
+html = html.replace('/*__CSS__*/', css).replace('/*__JS__*/', js)
+out = root / 'dist' / 'index.html'
+out.parent.mkdir(exist_ok=True)
+out.write_text(html)
+(root / 'index.html').write_text(html)  # served by Vercel
+print(out, len(html), 'bytes')

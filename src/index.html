@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Illegal Gun Parts</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/*__CSS__*/
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="hhalf" x1="0" x2="1" y1="0" y2="0"><stop offset="50%" stop-color="#e5384b"/><stop offset="50%" stop-color="#2b1216"/></linearGradient></defs></svg>
+
+<div id="hud" class="hidden">
+  <div id="inspect" class="hidden"></div>
+  <div class="hud-tl">
+    <div class="vit">
+      <div class="hearts" id="hearts"></div>
+      <div class="bars" id="classicBars">
+        <div class="bar shield"><i id="shBar"></i><span id="shTxt"></span></div>
+        <div class="bar hp"><i id="hpBar"></i><span id="hpTxt"></span></div>
+      </div>
+    </div>
+  </div>
+  <div class="hud-tc">
+    <div class="stage-line"><b id="stageTxt"></b><span id="timerTxt"></span></div>
+    <div class="diff"><span id="diffTxt"></span><div class="diffbar"><i id="diffBar"></i></div></div>
+    <div class="wanted" id="wantedTxt"></div>
+    <div class="bossbox hidden" id="bossBox"><div class="bname" id="bossName"></div><div class="bb"><i class="bh" id="bossHp"></i><i class="bs" id="bossSh"></i></div><div class="bflaw" id="bossFlaw"></div></div>
+  </div>
+  <div class="hud-tr">
+    <div class="gold"><b id="goldTxt">0</b><span>gold</span></div>
+    <div class="caps" id="capsTxt"></div>
+    <canvas id="mini" width="150" height="150"></canvas>
+  </div>
+  <div class="hud-bc">
+    <div class="gunpanel">
+      <div class="gp-left">
+        <div class="gp-name" id="gunName"></div>
+        <div class="gp-sub" id="gunSub"></div>
+        <div class="gp-syn" id="gunSyn"></div>
+      </div>
+      <div class="gp-ammo"><b id="ammoTxt">0</b><span id="magTxt">/0</span></div>
+    </div>
+    <div class="slots" id="slots"></div>
+  </div>
+  <div class="hud-bl" id="hint"><b>WASD</b> move · <b>Mouse</b> aim + fire · <b>Right mouse</b> focus · <b>Space</b> dash · <b>R</b> reload · <b>E</b> use / take · <b>hold E</b> equip · <b>1–4</b> swap gun · <b>Tab</b> inventory · <b>Esc</b> pause</div>
+</div>
+
+<div id="toasts"></div>
+<div id="banner"><div class="bn-t"></div><div class="bn-s"></div></div>
+<div id="tip" class="hidden"></div>
+
+<section id="title" class="screen">
+  <div class="title-wrap">
+    <div class="logo">
+      <div class="stamp">ILLEGAL</div>
+      <h1>GUN PARTS</h1>
+      <p class="tag">Find guns. Strip them. Bolt the good bits onto something worse.</p>
+    </div>
+    <div class="exploded"><canvas id="titleGun"></canvas></div>
+    <div class="title-actions">
+      <button class="btn big" id="btnStart">Start a run</button>
+      <button class="btn" id="btnHow">How it works</button>
+      <p class="small">Prototype · keyboard + mouse · best in a big window</p>
+    </div>
+  </div>
+</section>
+
+<section id="starter" class="screen hidden">
+  <div class="panel-wrap">
+    <h2>Pick your first piece</h2>
+    <p class="lead">A fence slips you three options. You also get a few loose parts to play with at your first Chop Shop.</p>
+    <div class="modes"><span class="ml">Health</span>
+      <button class="mode" data-mode="hearts"><b>Hearts</b><span>3 hearts. Every hit costs half a heart, big hits a whole one. Like Enter the Gungeon.</span></button>
+      <button class="mode" data-mode="classic"><b>Classic</b><span>Health bar plus a recharging shield, like Borderlands.</span></button>
+    </div>
+    <div class="modes"><span class="ml">Ammo</span>
+      <button class="mode amode" data-ammo="normal"><b>Unlimited</b><span>Magazines refill for free when you reload.</span></button>
+      <button class="mode amode" data-ammo="limited"><b>Limited · hard</b><span>Borderlands-style ammo pools per weapon type. Enemies and Ammo Caches refill them.</span></button>
+    </div>
+    <div class="starter-row" id="starterRow"></div>
+  </div>
+</section>
+
+<section id="how" class="screen hidden modal">
+  <div class="panel-wrap scroll-y">
+    <div class="how-head"><h2>How it works</h2><button class="btn" data-close="how">Close</button></div>
+    <div class="how-grid">
+      <div class="how-loop">
+        <h3>The loop</h3>
+        <ol>
+          <li>Enemies come to you. Every kill drops <b class="g">gold</b>, and the longer you take, the harder it gets.</li>
+          <li>Spend gold on crates around the map: gun crates, brand lockers, fence stalls (pick 1 of 3 parts), black-market cases. Press <b>E</b> to pick up what drops. Hold <b>E</b> on a gun to equip it on the spot. Most parts come from stripping guns you find.</li>
+          <li>When you're ready, find the <b class="p">portal</b> and press <b>E</b> to summon the boss.</li>
+          <li>Kill the boss and the portal opens. <b>No new enemies spawn after that</b>, so loot up and step through to the <b>Chop Shop</b>.</li>
+        </ol>
+        <h3>The goal</h3>
+        <p>Fight through <b>6 stages</b>. The stage 6 portal holds <b>the Kingpin</b>, who owns every illegal part in the city. Beat him to win the run, then keep going for as long as you last if you like. Five other bosses guard stages 1 to 5, including <b>the Assembler</b>, which rebuilds its gun mid-fight and drops it when it dies.</p>
+        <h3>Wanted</h3>
+        <p>Every stage has one <b class="g">WANTED</b> target: a named elite that shows up after a while and wanders the map (gold arrow and crown). Hunt it down for a gold bounty, a rare-or-better gun and a part.</p>
+        <h3>Legendary parts</h3>
+        <p>Legendaries fit any gun and each one does something no brand or part can: boomerang shots, black holes, ghost allies, a third eye that copies your shots, slowed time, a second gun firing from your other hand, and more. They are very rare.</p>
+        <h3>Time is the enemy</h3>
+        <p>Difficulty uses Risk of Rain 2's formula: <b>coeff = (1 + 0.1012 × minutes) × 1.15<sup>stages</sup></b>. It sets the <b>enemy level</b> (1 + (coeff − 1) / 0.33), how fast enemies arrive, their gold, and crate prices (base × coeff<sup>1.25</sup>, fixed when a stage loads). Time stops only while paused, in the inventory or at the Chop Shop.</p>
+        <h3>Levels</h3>
+        <p>Guns drop at the current enemy level. Every level is worth 13% damage, and enemy health grows 13% per level too, so an old gun falls off fast. A gun 6 levels behind does about half the damage it should. Its parts stay useful: bolt them onto a newer body.</p>
+        <h3>Loot is rare</h3>
+        <p>Enemy drops use Borderlands 2's odds: about 90% common, 9% uncommon, 0.9% rare, 0.09% epic and 0.009% legendary. Crates roll better, black-market cases are rare or better, and each boss has a 5% chance at a legendary.</p>
+        <h3>Limited space</h3>
+        <p>Your stash holds 2 guns and your parts bin 12 parts. Both can be expanded at the Chop Shop. When you're full, drop things from the inventory (Tab).</p>
+        <h3>Limited ammo (optional, hard)</h3>
+        <p>Each weapon type has a Borderlands 2-sized ammo pool (pistol 200, SMG 360, rifle 280, shotgun 80, sniper 48, launcher 12) shared by all guns of that type. Reloading draws from it. Enemies drop ammo for the guns you carry, more often when you're low. Ammo Caches on the map refill half of everything, and the Chop Shop's Ammo Dump sells refills and capacity.</p>
+        <h3>Health</h3>
+        <p><b>Hearts</b> (default): 3 hearts. A hit costs half a heart; elites, bruiser charges, explosions, snipers and bosses cost a whole one. Armor blocks one hit. Beat a boss without taking any damage (armor counts) and you earn a heart container, like Enter the Gungeon's Master Rounds. The Chop Shop patches up 1 heart and its Medic sells more. <b>Classic</b>: a health bar and a recharging shield.</p>
+        <h3>Parts are locked during a stage</h3>
+        <p>Like wand editing in Noita, you can only rebuild guns between stages. During a stage you can swap whole guns (Tab), but every part stays bolted in until the Chop Shop. Installing a part into an empty slot is free. <b>Unbolting a part costs gold</b>, so choose what to take apart.</p>
+        <h3>How a gun is built</h3>
+        <p>The <b>body</b> sets the brand, the weapon type and the brand's gimmick. Seven slots bolt onto it: <b>barrel</b>, <b>magazine</b>, <b>grip</b>, <b>sight</b>, <b>stock</b>, <b>accessory</b> and <b>element chip</b>. Barrels and accessories only fit their own weapon type. The accessory sets the gun's prefix (Ferocious, Feral, Stabby…).</p>
+        <h3>Factory fit</h3>
+        <p>A part from the <b>same brand</b> as the body gets <b>×1.5</b> to all its bonuses. Match 2, 4, and every slot (max 6) to unlock that brand's three set bonuses.</p>
+        <h3>Elements</h3>
+        <p><span style="color:#ff6a2b">Incendiary</span> melts flesh (red bars) · <span style="color:#9be32e">Corrosive</span> melts armor (yellow bars) · <span style="color:#5fb8ff">Shock</span> shreds shields (blue bars) · <span style="color:#aef0ff">Cryo</span> slows · <span style="color:#c66bff">Slag</span> makes them take +50% from everything else. Big damage numbers mean a weakness; small grey ones mean a resistance.</p>
+        <h3>Enemies</h3>
+        <div id="enemyTable"></div>
+      </div>
+      <div class="how-brands" id="brandTable"></div>
+    </div>
+  </div>
+</section>
+
+<section id="pause" class="screen hidden modal">
+  <div class="panel-wrap narrow">
+    <h2>Paused</h2>
+    <div class="col-btns">
+      <button class="btn big" id="btnResume">Resume</button>
+      <button class="btn" id="btnHow2">How it works</button>
+      <label class="vol">Volume <input type="range" id="vol" min="0" max="1" step="0.05" value="0.45"></label>
+      <button class="btn ghost" id="btnQuit">Quit to title</button>
+    </div>
+    <details class="dev">
+      <summary>Prototype dev tools</summary>
+      <div class="dev-btns">
+        <button class="btn sm" data-dev="gold">+500 gold</button>
+        <button class="btn sm" data-dev="loot">Drop 6 parts + 2 guns</button>
+        <button class="btn sm" data-dev="legend">Drop a legendary</button>
+        <button class="btn sm" data-dev="boss">Summon boss now</button>
+        <button class="btn sm" data-dev="kill">Kill all enemies</button>
+        <button class="btn sm" data-dev="shop">Skip to Chop Shop</button>
+        <button class="btn sm" data-dev="god">Toggle god mode</button>
+        <button class="btn sm" data-dev="wanted">Spawn the WANTED target</button>
+        <button class="btn sm" data-dev="stage">Skip to next stage</button>
+      </div>
+    </details>
+  </div>
+</section>
+
+<section id="bench" class="screen hidden"></section>
+
+<section id="over" class="screen hidden modal">
+  <div class="panel-wrap" id="overBody"></div>
+</section>
+
+<script>
+/*__JS__*/
+</script>
+</body>
+</html>
