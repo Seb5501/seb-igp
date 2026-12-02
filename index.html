@@ -108,12 +108,6 @@ h3 { font-family: var(--stencil); font-weight: 400; font-size: 19px; margin: 18p
 .hearts.hit { animation: hshake .3s; }
 @keyframes hshake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
 .lvl-low { color: #ff7a5a; font-weight: 700; }
-.modes { display: flex; flex-wrap: wrap; gap: 8px; align-items: stretch; margin: 0 0 16px; }
-.modes .ml { align-self: center; color: var(--mute); font-size: 14px; margin-right: 4px; }
-.mode { appearance: none; text-align: left; background: #12151a; color: var(--ink); border: 2px solid #2b3039; border-radius: 6px; padding: 8px 12px; cursor: pointer; max-width: 340px; min-height: 44px; display: flex; flex-direction: column; gap: 2px; }
-.mode span { font-size: 13px; color: var(--mute); }
-.mode.on { border-color: var(--gold); background: #1f1b0c; }
-.mode:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .supply { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 8px; align-items: center; background: #160f12; border: 2px solid #3a2228; border-radius: 5px; padding: 6px 8px; }
 .supply svg { width: 34px; height: 32px; }
 .supply .bn { font-weight: 700; font-size: 14px; } .supply .bs { font-size: 13px; color: var(--mute); }
@@ -402,6 +396,7 @@ body.inshop #toasts { top: auto; bottom: 14px; flex-direction: column-reverse; }
 .market-place .sheet.cmp { font-size: 12.5px; }
 .mk-buy .btn { width: 100%; justify-content: center; text-align: center; min-height: 40px; }
 
+.rules-line { margin: -4px 0 14px; color: var(--mute); }
 .bgroup { display: flex; justify-content: space-between; align-items: center; font-size: 11.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--mute); padding: 4px 2px 1px; border-bottom: 1px solid #262a31; margin-top: 2px; }
 .bgroup.g0 { color: var(--gold); border-color: #5a4a1a; }
 .bgroup span { font-weight: 400; }
@@ -507,14 +502,7 @@ body.inshop #toasts { top: auto; bottom: 14px; flex-direction: column-reverse; }
   <div class="panel-wrap">
     <h2>Pick your first piece</h2>
     <p class="lead">A fence slips you three options. You also get a few loose parts to play with at your first Chop Shop.</p>
-    <div class="modes"><span class="ml">Health</span>
-      <button class="mode" data-mode="hearts"><b>Hearts</b><span>3 hearts. Every hit costs half a heart, big hits a whole one. Like Enter the Gungeon.</span></button>
-      <button class="mode" data-mode="classic"><b>Classic</b><span>Health bar plus a recharging shield, like Borderlands.</span></button>
-    </div>
-    <div class="modes"><span class="ml">Ammo</span>
-      <button class="mode amode" data-ammo="limited"><b>Limited · hard</b><span>Borderlands-style ammo pools per weapon type. Enemies drop some, Ammo Caches refill them.</span></button>
-      <button class="mode amode" data-ammo="normal"><b>Unlimited · easier</b><span>Magazines refill for free when you reload.</span></button>
-    </div>
+    <p class="small rules-line">You get <b>3 hearts</b> (Gungeon-style) and <b>limited ammo</b> for each weapon type, so keep your guns fed.</p>
     <div class="starter-row" id="starterRow"></div>
   </div>
 </section>
@@ -545,10 +533,10 @@ body.inshop #toasts { top: auto; bottom: 14px; flex-direction: column-reverse; }
         <p>Enemy drops use Borderlands 2's odds: about 90% common, 9% uncommon, 0.9% rare, 0.09% epic and 0.009% legendary. Crates roll better, black-market cases are rare or better, and each boss has a 5% chance at a legendary.</p>
         <h3>Limited space</h3>
         <p>Your stash holds 2 guns and your parts bin 12 parts. Both can be expanded at the Chop Shop. When you're full, drop things from the inventory (Tab).</p>
-        <h3>Limited ammo (default, hard)</h3>
-        <p>Each weapon type has a Borderlands 2-sized ammo pool (pistol 200, SMG 360, rifle 280, shotgun 80, sniper 48, launcher 12) shared by all guns of that type. Reloading draws from it. Enemies sometimes drop ammo for the guns you carry, a bit more often when you're low, so don't count on it. Ammo Caches on the map refill half of everything, and the Chop Shop's Ammo Dump sells refills and capacity. Pick <b>Unlimited</b> on the starter screen for an easier run.</p>
+        <h3>Limited ammo</h3>
+        <p>Each weapon type has a Borderlands 2-sized ammo pool (pistol 200, SMG 360, rifle 280, shotgun 80, sniper 48, launcher 12) shared by all guns of that type. Reloading draws from it. Enemies sometimes drop ammo for the guns you carry, a bit more often when you're low, so don't count on it. Ammo Caches on the map refill half of everything, and the Chop Shop's Ammo Dump sells refills and capacity.</p>
         <h3>Health</h3>
-        <p><b>Hearts</b> (default): 3 hearts. A hit costs half a heart; elites, bruiser charges, explosions, snipers and bosses cost a whole one. Armor blocks one hit. Beat a boss without taking any damage (armor counts) and you earn a heart container, like Enter the Gungeon's Master Rounds. The Chop Shop patches up 1 heart and its Medic sells more. <b>Classic</b>: a health bar and a recharging shield.</p>
+        <p>You have <b>3 hearts</b>. A hit costs half a heart; elites, bruiser charges, explosions, snipers and bosses cost a whole one. Armor blocks one hit. Beat a boss without taking any damage (armor counts) and you earn a heart container, like Enter the Gungeon's Master Rounds. The Chop Shop patches up 1 heart and its Medic sells more.</p>
         <h3>Parts are locked during a stage</h3>
         <p>Like wand editing in Noita, you can only rebuild guns between stages. During a stage you can swap whole guns (Tab), but every part stays bolted in until the Chop Shop. Installing a part into an empty slot is free. <b>Unbolting a part costs gold</b>, so choose what to take apart.</p>
         <h3>How a gun is built</h3>
@@ -1633,8 +1621,8 @@ function newRun(starter) {
   G.stage = 1; G.runTime = 0; G.gold = 0; G.kills = 0; G.costMult = 1;
   G.stats = { dmg: 0, gold: 0, kills: 0, chests: 0, bosses: 0, parts: 0, guns: 0, bounties: 0 };
   G.won = false; G.endless = false; G.victoryT = 0;
-  G.stashCap = 2; G.binCap = 12; G.stashUp = 0; G.binUp = 0; G.eHold = null; G.hearts = UI.healthMode !== 'classic';
-  G.limitedAmmo = UI.ammoMode === 'limited'; G.ammo = {}; G.ammoMax = {}; G.sdu = {};
+  G.stashCap = 2; G.binCap = 12; G.stashUp = 0; G.binUp = 0; G.eHold = null; G.hearts = true; // every run: Gungeon-style hearts
+  G.limitedAmmo = true; G.ammo = {}; G.ammoMax = {}; G.sdu = {}; // and Borderlands-style ammo pools
   for (const t of TYPE_IDS) { G.sdu[t] = 0; G.ammoMax[t] = AMMO[t].max; G.ammo[t] = Math.round(AMMO[t].max * (t === starter.type ? 1 : .5)); }
   resetGunState(starter);
   G.loadout = [starter, null, null, null]; G.cur = 0; G.stash = [];
@@ -3882,9 +3870,8 @@ function itemCard(it, o) { return it.kind === 'gun' ? gunCard(it, o) : partCard(
 
 // ---------------- UI object ----------------
 const UI = {
-  dirty: true, slotSig: '', txt: {}, el: {}, frame: 0, inspected: null, healthMode: (() => { try { return localStorage.getItem('igp-health2') || 'hearts'; } catch (e) { return 'hearts'; } })(),
+  dirty: true, slotSig: '', txt: {}, el: {}, frame: 0, inspected: null, 
   bench: { mode: 'shop', sel: null, filter: 'all', hover: null, hoverSlot: null, market: [], confirm: null, rerolls: 0, tab: 'bench', showAttached: true, pending: null },
-  ammoMode: (() => { try { return localStorage.getItem('igp-ammo2') || 'limited'; } catch (e) { return 'limited'; } })(),
 
   init() {
     for (const id of ['shBar', 'hpBar', 'diffBar', 'bossHp', 'bossSh']) this.el[id] = $(id);
@@ -3965,12 +3952,6 @@ const UI = {
       return makeGun({ type: t, brand: b, rarity: i === 0 ? 1 : 0, level: 1, matchChance: .6 });
     });
     $('starterRow').innerHTML = this.starters.map((g, i) => `<div data-i="${i}" tabindex="0">${gunCard(g)}</div>`).join('');
-    const setMode = m => { this.healthMode = m; try { localStorage.setItem('igp-health2', m); } catch (e) {} document.querySelectorAll('.mode').forEach(b => b.classList.toggle('on', b.dataset.mode === m)); };
-    document.querySelectorAll('.mode').forEach(b => b.onclick = () => { AU.click(); setMode(b.dataset.mode); });
-    setMode(this.healthMode);
-    const setAmmo = m => { this.ammoMode = m; try { localStorage.setItem('igp-ammo2', m); } catch (e) {} document.querySelectorAll('.amode').forEach(b => b.classList.toggle('on', b.dataset.ammo === m)); };
-    document.querySelectorAll('.amode').forEach(b => b.onclick = () => { AU.click(); setAmmo(b.dataset.ammo); });
-    setAmmo(this.ammoMode);
     $('starterRow').querySelectorAll('[data-i]').forEach(el => {
       const go = () => { AU.click(); this.startRun(this.starters[+el.dataset.i]); };
       el.querySelector('.card').onclick = go; el.onkeydown = e => { if (e.key === 'Enter') go(); };

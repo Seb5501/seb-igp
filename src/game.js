@@ -54,8 +54,8 @@ function newRun(starter) {
   G.stage = 1; G.runTime = 0; G.gold = 0; G.kills = 0; G.costMult = 1;
   G.stats = { dmg: 0, gold: 0, kills: 0, chests: 0, bosses: 0, parts: 0, guns: 0, bounties: 0 };
   G.won = false; G.endless = false; G.victoryT = 0;
-  G.stashCap = 2; G.binCap = 12; G.stashUp = 0; G.binUp = 0; G.eHold = null; G.hearts = UI.healthMode !== 'classic';
-  G.limitedAmmo = UI.ammoMode === 'limited'; G.ammo = {}; G.ammoMax = {}; G.sdu = {};
+  G.stashCap = 2; G.binCap = 12; G.stashUp = 0; G.binUp = 0; G.eHold = null; G.hearts = true; // every run: Gungeon-style hearts
+  G.limitedAmmo = true; G.ammo = {}; G.ammoMax = {}; G.sdu = {}; // and Borderlands-style ammo pools
   for (const t of TYPE_IDS) { G.sdu[t] = 0; G.ammoMax[t] = AMMO[t].max; G.ammo[t] = Math.round(AMMO[t].max * (t === starter.type ? 1 : .5)); }
   resetGunState(starter);
   G.loadout = [starter, null, null, null]; G.cur = 0; G.stash = [];

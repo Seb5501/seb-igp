@@ -98,12 +98,6 @@ h3 { font-family: var(--stencil); font-weight: 400; font-size: 19px; margin: 18p
 .hearts.hit { animation: hshake .3s; }
 @keyframes hshake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
 .lvl-low { color: #ff7a5a; font-weight: 700; }
-.modes { display: flex; flex-wrap: wrap; gap: 8px; align-items: stretch; margin: 0 0 16px; }
-.modes .ml { align-self: center; color: var(--mute); font-size: 14px; margin-right: 4px; }
-.mode { appearance: none; text-align: left; background: #12151a; color: var(--ink); border: 2px solid #2b3039; border-radius: 6px; padding: 8px 12px; cursor: pointer; max-width: 340px; min-height: 44px; display: flex; flex-direction: column; gap: 2px; }
-.mode span { font-size: 13px; color: var(--mute); }
-.mode.on { border-color: var(--gold); background: #1f1b0c; }
-.mode:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .supply { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 8px; align-items: center; background: #160f12; border: 2px solid #3a2228; border-radius: 5px; padding: 6px 8px; }
 .supply svg { width: 34px; height: 32px; }
 .supply .bn { font-weight: 700; font-size: 14px; } .supply .bs { font-size: 13px; color: var(--mute); }
@@ -392,6 +386,7 @@ body.inshop #toasts { top: auto; bottom: 14px; flex-direction: column-reverse; }
 .market-place .sheet.cmp { font-size: 12.5px; }
 .mk-buy .btn { width: 100%; justify-content: center; text-align: center; min-height: 40px; }
 
+.rules-line { margin: -4px 0 14px; color: var(--mute); }
 .bgroup { display: flex; justify-content: space-between; align-items: center; font-size: 11.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--mute); padding: 4px 2px 1px; border-bottom: 1px solid #262a31; margin-top: 2px; }
 .bgroup.g0 { color: var(--gold); border-color: #5a4a1a; }
 .bgroup span { font-weight: 400; }

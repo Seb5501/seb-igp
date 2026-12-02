@@ -5,6 +5,7 @@ Playable prototype: https://claude.ai/artifact/1egW7J9PwjcB6MADBJkBPg (single HT
 Hosted: https://seb-igp.vercel.app, deployed automatically by Vercel from the `main` branch of GitHub repo `Seb5501/seb-igp` (game in `index.html`, source in `src/`, build with `python3 build.py`). Naming convention for Seb's projects: `seb-<project>`.
 
 ## Changelog
+- **v6.2 (2 Dec 2026)**: the health and ammo options are gone. Every run uses Hearts and Limited ammo; the starter screen just says so in one line. (The Classic health and Unlimited ammo code paths are still in the source but can't be selected.)
 - **v6.1 (2 Dec 2026)**: new players start on Hearts + Limited ammo (the hard mode); Unlimited ammo is now the easier option. Enemy ammo drops are rarer: 30% chance per kill when your current type is full, up to 60% when it's empty (was 50% to 90%).
 - **v6 (playtest notes #5, 2 Dec 2026)**:
   - Fixed: element chips only come from brands that accept them (no more Blastwerk or Gravewood chips). Barrels and accessories only come from brands that make that weapon type.
@@ -85,7 +86,7 @@ Sources:
 | boss | 0 | 0 | 100 | 18 | 0 | boss gun (+5% dedicated legendary) |
 
 ## Health
-- **Hearts (default)**: 3 hearts.
+- **Hearts** (always on): 3 hearts.
   - A normal hit costs ½ heart.
   - A heavy hit costs 1 heart: elite/bruiser lunges, explosions, rockets, sniper shots, boss contact/charges, Blazing.
   - 1.1 s i-frames, hitstop, push-back.
@@ -95,10 +96,9 @@ Sources:
   - The boss bar shows "Flawless so far" / "Hit taken".
   - The Medic also sells one container per shop.
 - Chop Shop arrival heals 1 heart; the Medic sells Bandage (1 heart) and Armor plate.
-- **Classic**: health bar + recharging shield.
 
-## Limited ammo (default, hard)
-- Starter-screen toggle "Ammo: Limited · hard / Unlimited · easier". Limited is the default (and Hearts for health); the choice is remembered in the browser.
+## Limited ammo (always on)
+- Every run uses limited ammo; there is no option to turn it off.
 - **Pools**: Borderlands 2 pools per weapon type, shared by all guns of that type. Source: BL2 wiki (wikiwiki.jp) SDU table.
   - Pistol 200, SMG 360, AR 280, shotgun 80, sniper 48, launcher 12.
   - Capacity upgrades at the Ammo Dump: +100/+180/+140/+20/+12/+3 (BL2/BL3 SDU sizes), max 4 each.

@@ -27,7 +27,6 @@ async def main():
             errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
             await pg.goto(URL); await pg.wait_for_timeout(300)
             await pg.click('#btnStart'); await pg.wait_for_timeout(150)
-            await pg.click('.amode[data-ammo="limited"]'); await pg.click('.mode[data-mode="hearts"]')
             await pg.click('#starterRow [data-i="0"] .card'); await pg.wait_for_timeout(300)
             ev = pg.evaluate
             await ev(SETUP); await pg.wait_for_timeout(500)
