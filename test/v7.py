@@ -1,4 +1,4 @@
-"""v7: the walkable hideout between stages, gems + focus upgrades, lockup, range dummies."""
+"""v7: the walkable hideout between stages, gems + upgrades, lockup, range dummies."""
 import asyncio, pathlib
 from playwright.async_api import async_playwright
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -59,14 +59,14 @@ async def main():
               return { dps: Math.round(d.dps), total: Math.round(d.total), alive: !d.dead, x: d.x, poolSame: G.ammo[g.type] === pool0, kills: G.kills }; }""")
             check('range dummy shows DPS, never dies, ammo pool untouched', r['dps'] > 0 and r['alive'] and r['poolSame'] and r['x'] == 905, r)
             await pg.screenshot(path=str(OUT / 'v7_range.png'))
-            # gems: buy upgrades, focus pricing
+            # gems: buy upgrades, flat rank pricing (no focus tax)
             r = await ev("""() => { const I = IGP, G = I.G; G.gems = 60; const g = G.loadout[G.cur]; const d0 = I.stats(g).dps;
               const c1 = I.upCost('brand', g.brand); I.buyUpgrade('brand', g.brand); const d1 = I.stats(g).dps;
               const others = Object.keys(I.BRANDS).filter(b => b !== g.brand);
-              I.buyUpgrade('brand', others[0]);
-              const offCost = I.upCost('brand', others[1]), focusCost = I.upCost('brand', g.brand);
-              return { c1, dpsUp: d1 > d0, focus: G.focus.brand.slice(), offCost, focusCost, gems: G.gems, offers: G.gemOffers.length }; }""")
-            check('gem upgrade boosts that brand; 3rd brand costs double', r['c1'] == 2 and r['dpsUp'] and len(r['focus']) == 2 and r['offCost'] == 4 and r['focusCost'] == 3 and r['offers'] == 3, r)
+              I.buyUpgrade('brand', others[0]); I.buyUpgrade('brand', others[1]);
+              const fresh = I.upCost('brand', others[2]), second = I.upCost('brand', g.brand);
+              return { c1, dpsUp: d1 > d0, noFocus: G.focus === undefined, fresh, second, gems: G.gems, offers: G.gemOffers.length }; }""")
+            check('gem upgrade boosts that brand; a 4th brand costs the same as the 1st', r['c1'] == 2 and r['dpsUp'] and r['noFocus'] and r['fresh'] == 2 and r['second'] == 3 and r['gems'] == 54 and r['offers'] == 3, r)
             # gem store UI: buy a card with two-step confirm
             await ev("() => { IGP.G.gems = 30; IGP.UI.openStation('gems'); }"); await pg.wait_for_timeout(100)
             g0 = await ev("IGP.G.gems")

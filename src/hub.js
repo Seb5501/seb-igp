@@ -64,9 +64,7 @@ const UP_PERK = {
 };
 function trackName(cat, id) { return cat === 'brand' ? BRANDS[id].name + ' Tuning' : TYPES[id].name + ' Mastery'; }
 function trackRank(cat, id) { return (G.ups && G.ups[cat][id]) || 0; }
-function isFocus(cat, id) { return G.focus[cat].includes(id); }
-// your first 2 brands and first 2 gun types become your focus; anything else costs double
-function upCost(cat, id) { const r = trackRank(cat, id); if (r >= UP_MAX) return null; const off = !isFocus(cat, id) && G.focus[cat].length >= 2; return UP_COST[r] * (off ? 2 : 1); }
+function upCost(cat, id) { const r = trackRank(cat, id); return r >= UP_MAX ? null : UP_COST[r]; }
 function rankText(cat, id, rank) {
   const U = cat === 'brand' ? UP_BRAND[id] : UP_TYPE[id], who = cat === 'brand' ? BRANDS[id].name + ' guns' : TYPES[id].name + 's';
   const lines = [`${who}: +${cat === 'brand' ? 6 : 4}% damage, ${U.txt}`];
@@ -85,7 +83,6 @@ function upgradeMods(g) {
 function buyUpgrade(cat, id) {
   const c = upCost(cat, id); if (c == null || G.gems < c) return false;
   G.gems -= c;
-  if (!isFocus(cat, id) && G.focus[cat].length < 2) G.focus[cat].push(id);
   G.ups[cat][id] = trackRank(cat, id) + 1;
   const r = G.ups[cat][id];
   if (cat === 'type' && r === 3) { G.ammoMax[id] = Math.round(G.ammoMax[id] * 1.25); }
@@ -97,12 +94,12 @@ function genGemOffers() {
   const all = [...BRAND_IDS.map(id => ({ cat: 'brand', id })), ...TYPE_IDS.map(id => ({ cat: 'type', id }))].filter(t => trackRank(t.cat, t.id) < UP_MAX);
   const own = { brand: new Set(), type: new Set() };
   for (const g of [...G.loadout, ...G.stash]) if (g) { own.brand.add(g.brand); own.type.add(g.type); }
-  const w = t => 1 + (isFocus(t.cat, t.id) ? 6 : 0) + (own[t.cat].has(t.id) ? 3 : 0);
+  const w = t => 1 + (trackRank(t.cat, t.id) > 0 ? 6 : 0) + (own[t.cat].has(t.id) ? 3 : 0); // lean toward what you already use
   const out = [];
   const take = list => { list = list.filter(x => !out.some(o => o.cat === x.cat && o.id === x.id)); if (list.length) out.push(list[windex(list.map(w))]); };
   take(all.filter(t => t.cat === 'brand'));
   take(all.filter(t => t.cat === 'type'));
-  const foc = all.filter(t => isFocus(t.cat, t.id) && !out.some(o => o.cat === t.cat && o.id === t.id));
+  const foc = all.filter(t => trackRank(t.cat, t.id) > 0 && !out.some(o => o.cat === t.cat && o.id === t.id));
   take(foc.length ? foc : all);
   while (out.length < 3 && out.length < all.length) take(all);
   G.gemOffers = out;

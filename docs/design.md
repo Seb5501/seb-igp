@@ -1,10 +1,16 @@
-# Illegal Gun Parts — Prototype design reference (v7)
+# Illegal Gun Parts — Prototype design reference (v8)
 
 Playable prototype: https://claude.ai/artifact/1egW7J9PwjcB6MADBJkBPg (single HTML file, keyboard + mouse).
 
 Hosted: https://seb-igp.vercel.app, deployed automatically by Vercel from the `main` branch of GitHub repo `Seb5501/seb-igp` (game in `index.html`, source in `src/`, build with `python3 build.py`). Naming convention for Seb's projects: `seb-<project>`.
 
 ## Changelog
+- **v8 (playtest notes, 3 Dec 2026)**:
+  - Fixed: holding the mouse to shoot no longer selects the page like an image (no text selection, dragging or double-click select on the game).
+  - **No ammo in stages.** Enemies and bosses never drop ammo, and stages have no Ammo Cache crates. Ammo comes only from Boomtown Ammo in the Hideout. The anti-softlock box (when every gun is completely dry) stays.
+  - **No focus tax.** Gem upgrades cost the same whichever brand or gun type you tune. Focusing on one or two is still the smart play because gems are scarce and perks wait at ranks 3 and 5, but nothing punishes spreading out.
+  - Part cards in the inventory, the Chop Shop and the lockup share one clean layout: image, rarity color on the left, name, brand · part type. Stats left the cards; hovering a part previews the change in the gun's stats sheet (green/red) with a one-line note.
+  - Store menus are centered (Doc Stitches, Boomtown Ammo, Madame Violet).
 - **v7 (3 Dec 2026)**:
   - The shop screen between stages is now **the Hideout**, a walkable area with stores, a test range, a lockup and a van.
   - New currency: **gems**, spent on **focus upgrades** for brands and gun types.
@@ -49,7 +55,6 @@ Source: Risk of Rain 2 wiki, "Difficulty" page (riskofrain2.wiki.gg/wiki/Difficu
   - Fence Stall 40
   - Med Vendor 30
   - Black Market Case 180
-  - Ammo Cache 20 (limited ammo only)
   - There is no Parts Box.
 - **Enemy gold** = 2 × coeff × monsterValue × 1.4.
 - **Director**: 0.34 × coeff × (1 + stageTime/300) credits/s, half during the boss, max 60 alive, stops once the portal opens.
@@ -111,16 +116,10 @@ Sources:
   - Start: the starter's type is full, others half.
   - Magazines carry over between stages and when moving guns (no free refills).
   - Reloading draws from the pool; Toss-Co throws lose the rounds left in the magazine.
-- **Enemy drops**:
-  - Chance 30% + 30% × (how empty your current type is).
-  - Type: 70% your current gun, else another loadout type.
-  - Size ≈ 2.6 × rounds that enemy took to kill with your gun of that type (capped).
-  - Bosses drop 3 big boxes. Ammo magnet range 300.
-- **Buying ammo**:
-  - Ammo Cache crates refill 50% of every pool.
-  - Ammo Dump: +25% or Fill (base 60–90g for a full pool × coeff^1.25), and capacity.
+- **No ammo in stages (v8)**: enemies, elites and bosses drop none, and there are no Ammo Cache crates. (The drop code is still in the source, unused.)
+- **Buying ammo**: only at Boomtown Ammo in the Hideout: +25% or Fill (base 60–90g for a full pool × coeff^1.25), and capacity.
 - **Anti-softlock**: if every carried gun is empty with an empty pool, a small box (60% of a magazine) appears every 5 s.
-- **Bot check** (v6.1 drop rate): a bot that sprays at everything, never buys Ammo Caches and never switches guns runs dry for 18–70 s of the first 4 minutes (it was 0–36 s at the old rate). Buying caches and switching guns is now part of the challenge.
+- **Bot check** (v8, no stage ammo): a bot that holds fire at the nearest enemy all the time and never switches guns empties its starting pool in about 1–3 minutes, then lives on the anti-softlock box (dry for 90–140 s of the first 4 minutes). A real player who aims, picks up a second gun type and stocks up at Boomtown lasts much longer, but ammo is now a real budget. Knobs if it's too tight: starting reserve, the safety box size, Boomtown prices.
 
 ## Chop Shop / Workbench (v5 layout, now inside Rusty's Chop Shop)
 - **One screen, no page scroll**, tested at 1920×1080, 1440×900, 1366×768 and 1280×720.
@@ -138,7 +137,7 @@ Sources:
   - Gold, bin-space and fit checks run on the first click, so a blocked action explains itself with a toast instead of opening a confirm.
 - **Gold feedback**: every gold change pops "−Xg" (red) or "+Xg" (green) beside the gold counter, which bumps. This covers the shop, chests and fence stalls in the stage.
 - **Parts bin order**: fits the selected gun and same brand (factory fit) → fits, other brands → doesn't fit, each with a header and count. Within a group: rarity, then loose before bolted.
-- **Parts bin cards** show the name, brand (text), rarity and type, inline mods, and one action button:
+- **Parts bin cards** (v8 clean layout, same as the lockup): image, rarity color bar on the left, name in rarity color, "Brand · part type" (brand highlighted when it matches the gun), "on <gun>" for bolted parts, and one action button. No stat lines: hovering a card previews the change in the stats sheet, with a one-line note (legendary effect, why it doesn't fit, or "green and red show what changes"). Slot tiles show image, name and brand only. Buttons:
   - "Bolt on · free" for an empty slot.
   - "Replace <part> · Ng" when the slot is filled.
   - "Move from <gun> → <selected gun> · Ng" for parts on other guns.
@@ -159,14 +158,14 @@ Between stages the portal leads to a walkable hideout instead of a menu. Time an
   - **Rusty's Chop Shop** (orange; Rusty, gruff mechanic): the Workbench, plus the **Back room** (the old Black Market: 2 parts + 2 guns, reroll, stash/bin expansions).
   - **Boomtown Ammo** (yellow; Big Bertha, loud ammo dealer): ammo refills and capacity upgrades.
   - **Doc Stitches' Clinic** (red and white; dark-humor back-alley medic): bandage, armor plate, heart container (one per visit).
-  - **Madame Violet's Parlor** (purple tent; mystic gem tuner): spend gems on focus upgrades.
+  - **Madame Violet's Parlor** (purple tent; mystic gem tuner): spend gems on brand and gun-type upgrades.
 - **Your lockup** (chest in the middle): stores up to 6 guns and 30 parts that stay at the hideout. Moving things in and out is free. You must keep at least one gun on you.
 - **The range** (fenced lane on the left): three dummies (flesh, armor, shield) that never die. Each shows live DPS over the last 3 s and total damage, so you can test guns and elements. The shield dummy's shield refills after 2 s without hits. Ammo is free in the hideout (reloads don't use your pools).
 - **Rest corner:** couch, fire barrel, string lights. Decoration only.
 - **The van** (Wheels): press E twice to leave for the next stage.
 - Shopkeepers say a random line in a speech bubble when you walk close. The line changes after each visit to their store.
 
-## Gems and focus upgrades (v7)
+## Gems and upgrades (v7, focus tax removed in v8)
 - **Gem sources:**
   - Elites: 25% chance of 1 gem.
   - WANTED bounty: 2 gems.
@@ -195,9 +194,9 @@ Between stages the portal leads to a walkable hideout instead of a menu. Time an
     - Type rank 3: +25% ammo capacity for that type.
     - Type rank 5: +15% damage and 20% faster reloads.
 - **Cost:** 2/3/4/5/6 gems for ranks 1–5 (20 to max a track).
-- **Focus:** the first 2 brands and first 2 gun types you tune become your focus. Every other track costs **double**. That makes 1–2 brands or types the efficient play.
+- **No focus tax (v8):** every track costs the same. The game nudges you toward 1–2 brands or types implicitly: gems are scarce (~40 a run, 20 to max one track), perks sit at ranks 3 and 5, and the cards lean toward what you already use.
 - **Cards:** Madame Violet shows 3 cards: one brand, one gun type and one wildcard.
-  - Cards lean toward your focus and the guns you own. If you have unmaxed focus tracks, one card is always a focus track.
+  - Cards lean toward tracks you've already tuned and the guns you own. If you have tuned tracks that aren't maxed, one card is always one of them.
   - Buying one draws 3 new cards. A redraw costs 1 gem.
   - Buying takes two clicks, like the Workbench.
 - Upgrades apply through the gun's stats, so cards, compare deltas and DPS include them. They never apply to enemies' guns.

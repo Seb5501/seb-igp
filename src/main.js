@@ -25,7 +25,13 @@ function initInput() {
   });
   window.addEventListener('keyup', e => { input.keys[e.code] = false; if (e.code === 'KeyE' || e.code === 'KeyF') interactUp(); });
   cvs.addEventListener('mousemove', e => { input.mx = e.clientX; input.my = e.clientY; });
+  cvs.setAttribute('draggable', 'false');
+  cvs.addEventListener('dragstart', e => e.preventDefault());
+  document.addEventListener('selectstart', e => { if (!e.target.closest || !e.target.closest('input, textarea')) e.preventDefault(); });
+  cvs.addEventListener('dblclick', e => e.preventDefault());
   cvs.addEventListener('mousedown', e => {
+    e.preventDefault(); // holding the trigger must never start a selection or an image drag
+    const sel = window.getSelection && window.getSelection(); if (sel && sel.rangeCount) sel.removeAllRanges();
     AU.init();
     if (e.button === 0) { input.down = true; input.clicked = true; }
     if (e.button === 2) input.rdown = true;

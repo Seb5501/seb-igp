@@ -24,7 +24,8 @@
 :root[data-theme=light], :root[data-theme=dark] { color-scheme: dark; }
 * { box-sizing: border-box; min-width: 0; }
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font: 15px/1.45 var(--font); overflow: hidden; user-select: none; -webkit-user-select: none; }
-canvas#game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: none; }
+canvas#game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: none; -webkit-user-drag: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+*::selection { background: transparent; }
 .hidden { display: none !important; }
 b { font-weight: 700; }
 button { font: inherit; }
@@ -468,6 +469,37 @@ body.inshop #toasts { top: auto; bottom: 14px; flex-direction: column-reverse; }
 .lk-list { flex: 1; min-height: 60px; overflow: auto; display: flex; flex-direction: column; gap: 4px; }
 .lk-row { display: grid; grid-template-columns: 54px minmax(0, 1fr) auto; gap: 8px; align-items: center; background: #181b20; border: 1px solid #2b3039; border-left: 4px solid; border-radius: 6px; padding: 4px 8px; }
 .lk-row img { width: 54px; } .lk-row .rn { font-size: 13.5px; font-weight: 700; } .lk-row .rs { font-size: 12.5px; color: var(--mute); }
+/* ---------- v8: clean part cards (image, name, brand · part) ---------- */
+.bpart { grid-template-columns: 54px minmax(0, 1fr); align-items: center; padding: 5px 8px; border-width: 1px; border-left-width: 4px; background: #181b20; border-color: #2b3039; }
+.bpart img { width: 54px; align-self: center; margin-top: 0; }
+.bpart .bn, .bpart .pbrand { padding-right: 56px; }
+.bpart .bn { font-size: 13.5px; } .bpart .bs { font-size: 12.5px; color: var(--mute); }
+.bpart .bs .fitb { color: var(--gold); font-weight: 700; }
+.bpart .host { font-size: 12px; color: #9fb3c8; }
+.bpart .act { margin-top: 4px; min-height: 26px; }
+.bpart .sc { top: 50%; transform: translateY(-50%); }
+.bpart:has(.act) .sc { top: 6px; transform: none; }
+.ps .pbody { display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 6px; align-items: center; margin-top: 2px; }
+.ps .pbody img { width: 46px; height: auto; max-height: 30px; margin: 0; object-fit: contain; }
+.ps .pbody .pn { margin-top: 0; font-size: 13px; }
+.ps .pbody .pbrand { font-size: 11.5px; color: var(--mute); }
+.ps .pbody .pbrand.fit { color: var(--gold); }
+.pv-note { margin-top: 4px; font-size: 12.5px; line-height: 1.3; color: #cfc8b6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pv-note .why { color: #ff8a70; }
+/* ---------- v8: store menus sit in the middle of the screen ---------- */
+.placebody { display: flex; flex-direction: column; align-items: center; }
+.placebody > * { width: 100%; }
+.medic-place > *, .ammo-place > * { max-width: 680px; }
+.gem-place > *, .lockup-place > * { max-width: 1120px; }
+.market-place > * { max-width: 1320px; }
+.medic-place, .ammo-place { justify-content: safe center; }
+.medic-place .place-intro, .ammo-place .place-intro, .gem-place .place-intro { text-align: center; }
+.medic-place .bighearts { display: flex; justify-content: center; }
+.medic-place .mk-list { max-width: 520px !important; margin: 0 auto; }
+.gem-top { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; gap: 10px; }
+.gem-top .place-intro p { max-width: 720px; margin: 0 auto; }
+.gem-actions { display: flex; align-items: center; gap: 16px; }
+.gem-place .focus-box .frow { justify-content: center; } .gem-place .focus-box h3 { text-align: center; }
 /* small or short windows fall back to scrolling */
 @media (max-width: 1100px), (max-height: 600px) {
   #bench { overflow: auto; }
@@ -573,8 +605,8 @@ body.inshop #toasts { top: auto; bottom: 14px; flex-direction: column-reverse; }
         </ol>
         <h3>The Hideout</h3>
         <p>Between stages you walk around the Hideout. Press E at a counter: <b>Rusty's Chop Shop</b> rebuilds guns and sells odds and ends from the back room, <b>Boomtown Ammo</b> sells ammo and capacity, <b>Doc Stitches</b> sells hearts and armor, and <b>Madame Violet</b> trades gems for upgrades. Shoot the dummies on the range to see your real DPS against flesh, armor and shields (ammo is free there). Your <b>lockup</b> stores guns and parts you don't want to carry. The van takes you to the next stage, and time doesn't pass while you're there.</p>
-        <h3>Gems and focus</h3>
-        <p>Elites sometimes drop a purple <b>gem</b>, bounties drop 2 and bosses drop 3. Madame Violet offers three cards at a time, each tuning one <b>brand</b> or one <b>gun type</b> up to rank 5, with perks at ranks 3 and 5. Your first 2 brands and first 2 gun types become your <b>focus</b>; anything else costs double. Pick a lane.</p>
+        <h3>Gems</h3>
+        <p>Elites sometimes drop a purple <b>gem</b>, bounties drop 2 and bosses drop 3. Madame Violet offers three cards at a time, each tuning one <b>brand</b> or one <b>gun type</b> up to rank 5, with perks at ranks 3 and 5. Gems are scarce, so they go furthest on the one or two brands and gun types you actually use.</p>
         <h3>The goal</h3>
         <p>Fight through <b>6 stages</b>. The stage 6 portal holds <b>the Kingpin</b>, who owns every illegal part in the city. Beat him to win the run, then keep going for as long as you last if you like. Five other bosses guard stages 1 to 5, including <b>the Assembler</b>, which rebuilds its gun mid-fight and drops it when it dies.</p>
         <h3>Wanted</h3>
@@ -590,7 +622,7 @@ body.inshop #toasts { top: auto; bottom: 14px; flex-direction: column-reverse; }
         <h3>Limited space</h3>
         <p>Your stash holds 2 guns and your parts bin 12 parts. Both can be expanded in the back room of Rusty's Chop Shop, and your lockup at the Hideout holds more. When you're full, drop things from the inventory (Tab).</p>
         <h3>Limited ammo</h3>
-        <p>Each weapon type has its own ammo pool (pistol 200, SMG 360, rifle 280, shotgun 80, sniper 48, launcher 12) shared by all guns of that type. Reloading draws from it. Enemies sometimes drop ammo for the guns you carry, a bit more often when you're low, so don't count on it. Ammo Caches on the map refill half of everything, and the Chop Shop's Ammo Dump sells refills and capacity.</p>
+        <p>Each weapon type has its own ammo pool (pistol 200, SMG 360, rifle 280, shotgun 80, sniper 48, launcher 12) shared by all guns of that type. Reloading draws from it. <b>Nothing in a stage gives you ammo</b>: you buy it, and more capacity, at Boomtown Ammo in the Hideout. Plan your shooting. If every gun you carry is completely dry, a small emergency box shows up so you're never stuck.</p>
         <h3>Health</h3>
         <p>You have <b>3 hearts</b>. A hit costs half a heart; elites, bruiser charges, explosions, snipers and bosses cost a whole one. Armor blocks one hit. Beat a boss without taking any damage (armor counts) and you earn a heart container. The Chop Shop patches up 1 heart and its Medic sells more.</p>
         <h3>Parts are locked during a stage</h3>
@@ -1682,7 +1714,7 @@ function newRun(starter) {
   G.stage = 1; G.runTime = 0; G.gold = 0; G.kills = 0; G.costMult = 1;
   G.stats = { dmg: 0, gold: 0, kills: 0, chests: 0, bosses: 0, parts: 0, guns: 0, bounties: 0, gems: 0 };
   G.won = false; G.endless = false; G.victoryT = 0;
-  G.gems = 0; G.ups = { brand: {}, type: {} }; G.focus = { brand: [], type: [] }; G.upVer = (G.upVer || 0) + 1; G.gemOffers = [];
+  G.gems = 0; G.ups = { brand: {}, type: {} }; G.upVer = (G.upVer || 0) + 1; G.gemOffers = [];
   G.lockup = { guns: [], parts: [], gunCap: 6, partCap: 30 }; G.hub = false; G.hubSeen = false; G.walls = []; G.bounds = null; G.stations = [];
   G.stashCap = 2; G.binCap = 12; G.stashUp = 0; G.binUp = 0; G.eHold = null; G.hearts = true; // every run uses hearts
   G.limitedAmmo = true; G.ammo = {}; G.ammoMax = {}; G.capUp = {}; // and per-type ammo pools
@@ -1738,9 +1770,9 @@ function genWorld() {
   G.portal = { x: best.x, y: best.y, state: 'idle', t: 0 };
   const n = 15 + Math.min(6, G.stage);
   const cs = costScale();
-  const wts = Object.fromEntries(Object.entries(CHESTS).filter(([k, v]) => !v.limited || G.limitedAmmo).map(([k, v]) => [k, v.w]));
+  const wts = Object.fromEntries(Object.entries(CHESTS).filter(([k, v]) => !v.limited).map(([k, v]) => [k, v.w])); // no ammo boxes in stages
   for (let i = 0; i < n; i++) {
-    const kind = i === 0 ? 'med' : i === 1 ? 'fence' : i === 2 ? 'brand' : (i === 3 && G.limitedAmmo) ? 'ammo' : wkey(wts);
+    const kind = i === 0 ? 'med' : i === 1 ? 'fence' : i === 2 ? 'brand' : wkey(wts);
     const s = freeSpot(30, 230);
     const ch = { x: s.x, y: s.y, kind, cost: Math.round(CHESTS[kind].cost * cs), open: false, t: rnd() * 6 };
     if (kind === 'fence') ch.cost = Math.round(CHESTS.fence.cost * cs);
@@ -1934,7 +1966,6 @@ function killEnemy(e, o = {}) {
     if (rnd() < (e.elite ? .1 : G.hearts ? .006 : .02)) G.pickups.push({ kind: 'heal', v: 12, x: e.x, y: e.y, vx: 0, vy: 0, t: 0 });
     const lootCh = e.elite ? (b && b.fx && b.fx.lucky ? 1 : .3) : .015;
     if (rnd() < lootCh) dropLoot(randomLoot({ gunChance: e.elite ? .6 : .5, pool: e.elite ? 'elite' : 'world' }), e.x, e.y);
-    if (G.limitedAmmo) dropAmmo(e.x, e.y, e.elite ? 2 : 1, 1, false, e.maxHp + e.maxShield);
     if (e.elite && !e.wanted && rnd() < .25) dropGems(e.x, e.y, 1);
   }
   if (e.id === 'boomer' && e.primed && !e.blown) boomerBlast(e);
@@ -2490,7 +2521,6 @@ function bossDied(e) {
   addFx({ kind: 'boom', x: e.x, y: e.y, R: 160, t: 0, life: .6, col: '#ffcf3a' }); G.cam.shake = 16; AU.boom(2);
   const L = luckNow(), lv = itemLevel();
   dropLoot(makeGun({ level: lv, luck: L, pool: 'boss' }), e.x, e.y, 1.6);
-  if (G.limitedAmmo) for (let i = 0; i < 3; i++) dropAmmo(e.x, e.y, 1, 3, true);
   // 5% boss legendary, so stage 1 legendaries stay rare
   if (rnd() < .05) { dropLoot(makeGun({ level: lv, rarity: 4 }), e.x, e.y, 1.6); UI.toast('Something legendary hit the floor...', 'tip', 6000); }
   // a heart container only for a boss fight with no damage taken (armor counts)
@@ -2668,7 +2698,7 @@ function updateFx(dt) {
 const HINTS = [[1.5, 'Kill enemies for gold. Press E at a crate to buy it, then E again to pick up what drops. Hold E on a gun to equip it.'], [75, 'Colored rings mark elites. Each one resists an element, so keep a second gun with a different element.'], [16, 'Hold right mouse to focus: tighter aim and more crits. Space dashes.'], [34, 'Found parts wait in your bin. You can only bolt them on at the Hideout, after the boss.'], [55, 'The purple arrow points to the portal. Press E there when you are ready for the boss.'], [95, 'Enemy level rises with time. Guns drop at the enemy level, and a gun that falls 3+ levels behind shows in red.'], [130, 'Melee enemies flash red before they lunge. Dash through, or step aside.']];
 function hints() {
   if (G.stage !== 1) return;
-  if (G.limitedAmmo && G.stageTime >= 8 && G.stageTime - G.dt0 < 8) UI.toast('Limited ammo: your reserve for each weapon type is next to the magazine count. Enemies drop ammo for the guns you carry, and Ammo Caches refill half of everything.', 'tip', 10000);
+  if (G.limitedAmmo && G.stageTime >= 8 && G.stageTime - G.dt0 < 8) UI.toast('Ammo is limited and nothing in a stage drops it. Each weapon type has its own reserve, shown next to your magazine. Restock at Boomtown Ammo in the Hideout.', 'tip', 10000);
   for (const h of HINTS) if (G.stageTime >= h[0] && G.stageTime - G.dt0 < h[0]) UI.toast(h[1], 'tip', 9000);
 }
 
@@ -3323,9 +3353,7 @@ const UP_PERK = {
 };
 function trackName(cat, id) { return cat === 'brand' ? BRANDS[id].name + ' Tuning' : TYPES[id].name + ' Mastery'; }
 function trackRank(cat, id) { return (G.ups && G.ups[cat][id]) || 0; }
-function isFocus(cat, id) { return G.focus[cat].includes(id); }
-// your first 2 brands and first 2 gun types become your focus; anything else costs double
-function upCost(cat, id) { const r = trackRank(cat, id); if (r >= UP_MAX) return null; const off = !isFocus(cat, id) && G.focus[cat].length >= 2; return UP_COST[r] * (off ? 2 : 1); }
+function upCost(cat, id) { const r = trackRank(cat, id); return r >= UP_MAX ? null : UP_COST[r]; }
 function rankText(cat, id, rank) {
   const U = cat === 'brand' ? UP_BRAND[id] : UP_TYPE[id], who = cat === 'brand' ? BRANDS[id].name + ' guns' : TYPES[id].name + 's';
   const lines = [`${who}: +${cat === 'brand' ? 6 : 4}% damage, ${U.txt}`];
@@ -3344,7 +3372,6 @@ function upgradeMods(g) {
 function buyUpgrade(cat, id) {
   const c = upCost(cat, id); if (c == null || G.gems < c) return false;
   G.gems -= c;
-  if (!isFocus(cat, id) && G.focus[cat].length < 2) G.focus[cat].push(id);
   G.ups[cat][id] = trackRank(cat, id) + 1;
   const r = G.ups[cat][id];
   if (cat === 'type' && r === 3) { G.ammoMax[id] = Math.round(G.ammoMax[id] * 1.25); }
@@ -3356,12 +3383,12 @@ function genGemOffers() {
   const all = [...BRAND_IDS.map(id => ({ cat: 'brand', id })), ...TYPE_IDS.map(id => ({ cat: 'type', id }))].filter(t => trackRank(t.cat, t.id) < UP_MAX);
   const own = { brand: new Set(), type: new Set() };
   for (const g of [...G.loadout, ...G.stash]) if (g) { own.brand.add(g.brand); own.type.add(g.type); }
-  const w = t => 1 + (isFocus(t.cat, t.id) ? 6 : 0) + (own[t.cat].has(t.id) ? 3 : 0);
+  const w = t => 1 + (trackRank(t.cat, t.id) > 0 ? 6 : 0) + (own[t.cat].has(t.id) ? 3 : 0); // lean toward what you already use
   const out = [];
   const take = list => { list = list.filter(x => !out.some(o => o.cat === x.cat && o.id === x.id)); if (list.length) out.push(list[windex(list.map(w))]); };
   take(all.filter(t => t.cat === 'brand'));
   take(all.filter(t => t.cat === 'type'));
-  const foc = all.filter(t => isFocus(t.cat, t.id) && !out.some(o => o.cat === t.cat && o.id === t.id));
+  const foc = all.filter(t => trackRank(t.cat, t.id) > 0 && !out.some(o => o.cat === t.cat && o.id === t.id));
   take(foc.length ? foc : all);
   while (out.length < 3 && out.length < all.length) take(all);
   G.gemOffers = out;
@@ -4800,30 +4827,28 @@ const UI = {
   },
   gemsHTML() {
     const offers = G.gemOffers || [];
-    let h = `<div class="placebody gem-place"><div class="gem-top"><div class="place-intro"><h3>Pick one card</h3><p>Gems drop from elites, bounties and bosses. Each card tunes one brand or one gun type for good. Your first <b>2 brands</b> and first <b>2 gun types</b> become your <b>focus</b>. Tuning anything outside your focus costs <b>double</b>.</p></div>
-      <div class="gem-bank">${GEM_ICON}<b>${G.gems}</b><span>gems</span></div>
-      <button class="btn sm" data-act="gemreroll" ${G.gems < 1 || !offers.length ? 'disabled' : ''}>Draw new cards · ${GEM_ICON}1</button></div>`;
+    let h = `<div class="placebody gem-place"><div class="gem-top"><div class="place-intro"><h3>Pick one card</h3><p>Gems drop from elites, bounties and bosses. Each card tunes one brand or one gun type for good, up to rank 5. Ranks 3 and 5 unlock perks, so the gems go furthest on the one or two brands and gun types you actually use.</p></div>
+      <div class="gem-actions"><div class="gem-bank">${GEM_ICON}<b>${G.gems}</b><span>gems</span></div>
+      <button class="btn sm" data-act="gemreroll" ${G.gems < 1 || !offers.length ? 'disabled' : ''}>Draw new cards · ${GEM_ICON}1</button></div></div>`;
     h += `<div class="gem-offers">${offers.map((o, i) => this.gemCardHTML(o, i)).join('') || '<div class="empty-note">Everything is maxed. Madame Violet is impressed. Slightly.</div>'}</div>`;
     return h + this.focusHTML() + `</div>`;
   },
   gemCardHTML(o, i) {
-    const r = trackRank(o.cat, o.id), c = upCost(o.cat, o.id), foc = isFocus(o.cat, o.id), willFocus = !foc && G.focus[o.cat].length < 2;
+    const r = trackRank(o.cat, o.id), c = upCost(o.cat, o.id);
     const col = o.cat === 'brand' ? BRANDS[o.id].col.main : '#b36bff';
     const mine = [...G.loadout, ...G.stash].filter(g => g && (o.cat === 'brand' ? g.brand === o.id : g.type === o.id)).length;
-    const badge = foc ? '<span class="fbadge on">Your focus</span>' : willFocus ? '<span class="fbadge new">Becomes a focus</span>' : '<span class="fbadge off">Off-focus · double price</span>';
     const pips = Array.from({ length: UP_MAX }, (_, k) => `<i class="${k < r ? 'f' : k === r ? 'n' : ''}"></i>`).join('');
-    return `<div class="gcard ${foc ? 'focus' : ''} ${!foc && !willFocus ? 'off' : ''}" style="--gc:${col}">
+    return `<div class="gcard ${r > 0 ? 'focus' : ''}" style="--gc:${col}">
       <div class="gc-kind">${o.cat === 'brand' ? 'Brand' : 'Gun type'}</div><div class="gc-name">${esc(trackName(o.cat, o.id))}</div>
-      <div class="gc-rank"><span class="upips">${pips}</span> Rank ${r + 1} of ${UP_MAX}</div>${badge}
+      <div class="gc-rank"><span class="upips">${pips}</span> Rank ${r + 1} of ${UP_MAX}</div>
       <ul>${rankText(o.cat, o.id, r + 1).map(l => `<li class="${l.startsWith('Perk') ? 'perk' : ''}">${esc(l)}</li>`).join('')}</ul>
       <div class="gc-own">${mine ? `Helps ${mine} of your guns` : 'None of your guns use this yet'}</div>
       <button class="btn gold" data-act="gembuy" data-i="${i}" ${G.gems < c ? 'disabled' : ''}>Tune · ${GEM_ICON}${c}</button>${this.pendHTML('gem:' + i)}</div>`;
   },
   focusHTML() {
     const chip = (cat, id) => { const r = trackRank(cat, id); return `<span class="fchip">${esc(cat === 'brand' ? BRANDS[id].name : TYPES[id].name)} <span class="upips">${Array.from({ length: UP_MAX }, (_, k) => `<i class="${k < r ? 'f' : ''}"></i>`).join('')}</span></span>`; };
-    const row = (cat, label) => `<div class="frow"><span class="fl">${label}</span>${[0, 1].map(k => G.focus[cat][k] ? chip(cat, G.focus[cat][k]) : '<span class="fchip empty">open focus slot</span>').join('')}</div>`;
-    const others = ['brand', 'type'].flatMap(cat => Object.keys(G.ups[cat]).filter(id => G.ups[cat][id] > 0 && !isFocus(cat, id)).map(id => chip(cat, id)));
-    return `<div class="focus-box"><h3>Your focus</h3>${row('brand', 'Brands')}${row('type', 'Gun types')}${others.length ? `<div class="frow"><span class="fl">Off-focus</span>${others.join('')}</div>` : ''}<p class="small">Rank 3 and rank 5 unlock perks. Two specialties you max out beat six you dabble in.</p></div>`;
+    const row = (cat, label) => { const ids = Object.keys(G.ups[cat]).filter(id => G.ups[cat][id] > 0).sort((x, y) => G.ups[cat][y] - G.ups[cat][x]); return `<div class="frow"><span class="fl">${label}</span>${ids.length ? ids.map(id => chip(cat, id)).join('') : '<span class="fchip empty">nothing tuned yet</span>'}</div>`; };
+    return `<div class="focus-box"><h3>Your upgrades</h3>${row('brand', 'Brands')}${row('type', 'Gun types')}</div>`;
   },
   lockupHTML() {
     const L = G.lockup;
@@ -4888,8 +4913,7 @@ const UI = {
     let inner = `<div class="pl"><span>${SLOT_NAMES[s].replace(' Chip', '')}</span>${p && shop ? `<button class="btn xs rm ${binFull ? 'warn' : ''}" data-act="remove" data-slot="${s}" title="${binFull ? 'Parts bin is full' : 'Take this part off (it goes to your bin)'}">${binFull ? 'Bin full' : 'Unbolt ' + unboltFee(p) + 'g'}</button>` : ''}</div>`;
     if (!allowed) inner += `<div class="pm" style="color:var(--mute)">${esc(s === 'stock' ? "Pistols don't take stocks" : BRANDS[g.brand].name + ' refuses element chips')}</div>`;
     else if (p) {
-      const top = Object.entries(p.mods).filter(([k, v]) => v).slice(0, 2).map(([k, v]) => `<span style="color:${modGood(k, v) ? '#8fe38a' : '#ff8a70'}">${esc(fmtMod(k, v))}</span>`).join(' · ');
-      inner += `<div class="pn" style="color:${RAR[p.rarity].color}">${esc(partName(p))}</div><div class="pbrand ${p.brand === g.brand ? 'fit' : ''}">${esc(BRANDS[p.brand].name)}${p.brand === g.brand ? ' · fit ×1.5' : ''}</div><div class="pm">${top}${p.leg ? ' · <span style="color:#ff7a5a">' + esc(LEG[p.leg].desc) + '</span>' : ''}</div>`;
+      inner += `<div class="pbody"><img src="${partImage(p)}" alt=""><div><div class="pn" style="color:${RAR[p.rarity].color}">${esc(partName(p))}</div><div class="pbrand ${p.brand === g.brand ? 'fit' : ''}">${esc(BRANDS[p.brand].name)}</div></div></div>`;
     } else {
       const innate = s === 'element' && g.innate ? `Innate: <b style="color:${elemCol(g.innate)}">${esc(elemName(g.innate))}</b>` : (shop ? 'Drop or pick a part' : 'Empty');
       inner += `<div class="pn" style="color:var(--mute)">Empty</div><div class="pm" style="color:var(--mute)">${innate}</div>`;
@@ -4900,22 +4924,14 @@ const UI = {
   binPartHTML(p, g, shop, host) {
     const ok = canInstall(g, p), r = p.rarity, v = scrapValue(p);
     const old = ok.ok ? g.parts[p.slot] : null;
-    const short = x => x.length > 22 ? x.slice(0, 21) + '…' : x;
-    let action = '', note = '';
-    if (host) {
-      note = `<div class="host">Bolted to <b>${esc(gunName(host))}</b>${G.stash.includes(host) ? ' (stash)' : ''} · click card to view</div>`;
-      if (ok.ok && shop) { const fee = unboltFee(p) + (old ? unboltFee(old) : 0); action = `<button class="btn xs gold act move" data-act="bolt" data-id="${p.id}" title="Take it off ${esc(gunName(host))} and put it on ${esc(gunName(g))}">Move from ${esc(gunName(host))} → ${esc(gunName(g))} · ${fee}g</button>`; }
-    } else if (ok.ok && shop) {
-      action = old ? `<button class="btn xs gold act" data-act="bolt" data-id="${p.id}">Replace ${esc(short(partName(old)))} · ${unboltFee(old)}g</button>` : `<button class="btn xs gold act" data-act="bolt" data-id="${p.id}">Bolt on · free</button>`;
-    }
-    const side = host ? '' : shop ? `<button class="btn xs sc" data-act="scrap" data-id="${p.id}">Scrap +${v}g</button>` : `<button class="btn xs sc" data-act="droppart" data-id="${p.id}">Drop</button>`;
-    const kind = p.uni ? SLOT_NAMES[p.slot] + ' · fits any gun' : p.type ? TYPES[p.type].name + ' ' + SLOT_NAMES[p.slot].toLowerCase() : SLOT_NAMES[p.slot];
-    const mods = Object.entries(p.mods).filter(([k, val]) => val).map(([k, val]) => `<span class="${modGood(k, val) ? 'good' : 'bad'}">${esc(fmtMod(k, val))}</span>`).join(' · ');
-    const extra = p.leg ? `<div class="c-red">${esc(LEG[p.leg].desc)}</div>` : p.special && SPECIAL_DESC[p.special] ? `<div class="c-red">${esc(SPECIAL_DESC[p.special])}</div>` : p.slot === 'accessory' && p.prefix ? `<div class="bs">Prefix: <b>${esc(p.prefix)}</b></div>` : '';
-    return `<div class="bpart ${ok.ok ? '' : 'no'} ${host ? 'attached' : ''}" data-act="part" data-id="${p.id}" ${shop && ok.ok ? 'draggable="true"' : ''} style="border-left-color:${RAR[r].color}">
+    let action = '';
+    if (host && ok.ok && shop) { const fee = unboltFee(p) + (old ? unboltFee(old) : 0); action = `<button class="btn xs gold act move" data-act="bolt" data-id="${p.id}" title="Take it off ${esc(gunName(host))} and put it on ${esc(gunName(g))}">Move from ${esc(gunName(host))} → ${esc(gunName(g))} · ${fee}g</button>`; }
+    else if (!host && ok.ok && shop) action = `<button class="btn xs gold act" data-act="bolt" data-id="${p.id}">${old ? 'Swap in · ' + unboltFee(old) + 'g' : 'Bolt on · free'}</button>`;
+    const side = host ? '' : shop ? `<button class="btn xs sc" data-act="scrap" data-id="${p.id}" title="Scrap for ${v} gold">Scrap</button>` : `<button class="btn xs sc" data-act="droppart" data-id="${p.id}">Drop</button>`;
+    const kind = p.slot === 'barrel' || p.slot === 'accessory' ? (p.uni ? SLOT_NAMES[p.slot] : TYPES[p.type].name + ' ' + SLOT_NAMES[p.slot].toLowerCase()) : SLOT_NAMES[p.slot];
+    return `<div class="bpart ${ok.ok ? '' : 'no'} ${host ? 'attached' : ''}" data-act="part" data-id="${p.id}" ${shop && ok.ok ? 'draggable="true"' : ''} ${ok.ok ? '' : `title="${esc(ok.why)}"`} style="border-left-color:${RAR[r].color}">
       <img src="${partImage(p)}" alt=""><div class="btx"><div class="bn" style="color:${RAR[r].color}">${esc(partName(p))}</div>
-      <div class="pbrand ${p.brand === g.brand ? 'fit' : ''}">${esc(BRANDS[p.brand].name)}${ok.ok && p.brand === g.brand ? ' · factory fit ×1.5' : ''}</div>
-      <div class="bs">${RAR[r].name} ${esc(kind)}</div><div class="bmods">${mods}</div>${extra}${note}${ok.ok ? '' : `<div class="why">${esc(ok.why)}</div>`}${action}</div>${side}${this.pendHTML('part:' + p.id)}</div>`;
+      <div class="bs"><span class="${ok.ok && p.brand === g.brand ? 'fitb' : ''}">${esc(BRANDS[p.brand].name)}</span> · ${esc(kind)}</div>${host ? `<div class="host">on ${esc(gunName(host))}</div>` : ''}${action}</div>${side}${this.pendHTML('part:' + p.id)}</div>`;
   },
   previewStats() {
     const B = this.bench, g = B.sel, pd = B.pending;
@@ -4931,7 +4947,13 @@ const UI = {
     const rows = statRows(S, N), wide = rows.filter(r => r[0] === 'Element' || r[0] === 'Est. DPS'), core = rows.filter(r => !wide.includes(r)), half = Math.ceil(core.length / 2);
     const row = r => `<span class="k">${r[0]}</span><span class="v">${esc(r[1](N || S))}</span>${(N && deltaSpan(r, S, N)) || '<span class="d"></span>'}`;
     const col = rs => `<div class="sheet">${rs.map(row).join('')}</div>`;
-    $('sheet').innerHTML = `<div class="sheet2">${col(core.slice(0, half))}${col(core.slice(half))}</div><div class="sheet sheetw">${wide.map(row).join('')}</div>`;
+    const hp = this.bench.hover && this.bench.hover.kind === 'part' ? this.bench.hover : null;
+    let note = '';
+    if (hp) {
+      const ok = canInstall(g, hp), eff = hp.leg ? LEG[hp.leg].desc : hp.special && SPECIAL_DESC[hp.special] ? SPECIAL_DESC[hp.special] : hp.slot === 'accessory' && hp.prefix ? 'Prefix: ' + hp.prefix : '';
+      note = `<div class="pv-note"><b style="color:${RAR[hp.rarity].color}">${esc(partName(hp))}</b> ${ok.ok ? (eff ? '· ' + esc(eff) : '· green and red show what changes') : '· <span class="why">' + esc(ok.why) + '</span>'}</div>`;
+    }
+    $('sheet').innerHTML = `<div class="sheet2">${col(core.slice(0, half))}${col(core.slice(half))}</div><div class="sheet sheetw">${wide.map(row).join('')}</div>${note}`;
   },
   renderSyn() {
     const g = this.bench.sel; if (!g || !$('syn')) return;
@@ -5068,7 +5090,7 @@ const UI = {
         const of = G.gemOffers[+a.dataset.i]; if (!of) break; const c = upCost(of.cat, of.id);
         if (c == null) break; if (G.gems < c) { this.toast(`That takes ${c} gems. Elites, bounties and bosses drop them.`, 'bad'); AU.click(); break; }
         const r = trackRank(of.cat, of.id) + 1;
-        B.pending = { type: 'gem', i: +a.dataset.i, anchor: 'gem:' + a.dataset.i, gems: c, text: `Tune ${trackName(of.cat, of.id)} to rank ${r}?`, sub: !isFocus(of.cat, of.id) && G.focus[of.cat].length < 2 ? 'This becomes one of your 2 focus ' + (of.cat === 'brand' ? 'brands.' : 'gun types.') : '' }; AU.click(); break;
+        B.pending = { type: 'gem', i: +a.dataset.i, anchor: 'gem:' + a.dataset.i, gems: c, text: `Tune ${trackName(of.cat, of.id)} to rank ${r}?`, sub: UP_PERK[of.cat][r] ? 'Unlocks: ' + UP_PERK[of.cat][r] : '' }; AU.click(); break;
       }
       case 'gemreroll': { if (G.gems < 1) return; G.gems -= 1; genGemOffers(); AU.click(); this.renderBench(); this.gemFx(-1); return; }
       case 'lockin': this.lockIn(id); break;
@@ -5213,7 +5235,13 @@ function initInput() {
   });
   window.addEventListener('keyup', e => { input.keys[e.code] = false; if (e.code === 'KeyE' || e.code === 'KeyF') interactUp(); });
   cvs.addEventListener('mousemove', e => { input.mx = e.clientX; input.my = e.clientY; });
+  cvs.setAttribute('draggable', 'false');
+  cvs.addEventListener('dragstart', e => e.preventDefault());
+  document.addEventListener('selectstart', e => { if (!e.target.closest || !e.target.closest('input, textarea')) e.preventDefault(); });
+  cvs.addEventListener('dblclick', e => e.preventDefault());
   cvs.addEventListener('mousedown', e => {
+    e.preventDefault(); // holding the trigger must never start a selection or an image drag
+    const sel = window.getSelection && window.getSelection(); if (sel && sel.rangeCount) sel.removeAllRanges();
     AU.init();
     if (e.button === 0) { input.down = true; input.clicked = true; }
     if (e.button === 2) input.rdown = true;

@@ -575,30 +575,28 @@ const UI = {
   },
   gemsHTML() {
     const offers = G.gemOffers || [];
-    let h = `<div class="placebody gem-place"><div class="gem-top"><div class="place-intro"><h3>Pick one card</h3><p>Gems drop from elites, bounties and bosses. Each card tunes one brand or one gun type for good. Your first <b>2 brands</b> and first <b>2 gun types</b> become your <b>focus</b>. Tuning anything outside your focus costs <b>double</b>.</p></div>
-      <div class="gem-bank">${GEM_ICON}<b>${G.gems}</b><span>gems</span></div>
-      <button class="btn sm" data-act="gemreroll" ${G.gems < 1 || !offers.length ? 'disabled' : ''}>Draw new cards · ${GEM_ICON}1</button></div>`;
+    let h = `<div class="placebody gem-place"><div class="gem-top"><div class="place-intro"><h3>Pick one card</h3><p>Gems drop from elites, bounties and bosses. Each card tunes one brand or one gun type for good, up to rank 5. Ranks 3 and 5 unlock perks, so the gems go furthest on the one or two brands and gun types you actually use.</p></div>
+      <div class="gem-actions"><div class="gem-bank">${GEM_ICON}<b>${G.gems}</b><span>gems</span></div>
+      <button class="btn sm" data-act="gemreroll" ${G.gems < 1 || !offers.length ? 'disabled' : ''}>Draw new cards · ${GEM_ICON}1</button></div></div>`;
     h += `<div class="gem-offers">${offers.map((o, i) => this.gemCardHTML(o, i)).join('') || '<div class="empty-note">Everything is maxed. Madame Violet is impressed. Slightly.</div>'}</div>`;
     return h + this.focusHTML() + `</div>`;
   },
   gemCardHTML(o, i) {
-    const r = trackRank(o.cat, o.id), c = upCost(o.cat, o.id), foc = isFocus(o.cat, o.id), willFocus = !foc && G.focus[o.cat].length < 2;
+    const r = trackRank(o.cat, o.id), c = upCost(o.cat, o.id);
     const col = o.cat === 'brand' ? BRANDS[o.id].col.main : '#b36bff';
     const mine = [...G.loadout, ...G.stash].filter(g => g && (o.cat === 'brand' ? g.brand === o.id : g.type === o.id)).length;
-    const badge = foc ? '<span class="fbadge on">Your focus</span>' : willFocus ? '<span class="fbadge new">Becomes a focus</span>' : '<span class="fbadge off">Off-focus · double price</span>';
     const pips = Array.from({ length: UP_MAX }, (_, k) => `<i class="${k < r ? 'f' : k === r ? 'n' : ''}"></i>`).join('');
-    return `<div class="gcard ${foc ? 'focus' : ''} ${!foc && !willFocus ? 'off' : ''}" style="--gc:${col}">
+    return `<div class="gcard ${r > 0 ? 'focus' : ''}" style="--gc:${col}">
       <div class="gc-kind">${o.cat === 'brand' ? 'Brand' : 'Gun type'}</div><div class="gc-name">${esc(trackName(o.cat, o.id))}</div>
-      <div class="gc-rank"><span class="upips">${pips}</span> Rank ${r + 1} of ${UP_MAX}</div>${badge}
+      <div class="gc-rank"><span class="upips">${pips}</span> Rank ${r + 1} of ${UP_MAX}</div>
       <ul>${rankText(o.cat, o.id, r + 1).map(l => `<li class="${l.startsWith('Perk') ? 'perk' : ''}">${esc(l)}</li>`).join('')}</ul>
       <div class="gc-own">${mine ? `Helps ${mine} of your guns` : 'None of your guns use this yet'}</div>
       <button class="btn gold" data-act="gembuy" data-i="${i}" ${G.gems < c ? 'disabled' : ''}>Tune · ${GEM_ICON}${c}</button>${this.pendHTML('gem:' + i)}</div>`;
   },
   focusHTML() {
     const chip = (cat, id) => { const r = trackRank(cat, id); return `<span class="fchip">${esc(cat === 'brand' ? BRANDS[id].name : TYPES[id].name)} <span class="upips">${Array.from({ length: UP_MAX }, (_, k) => `<i class="${k < r ? 'f' : ''}"></i>`).join('')}</span></span>`; };
-    const row = (cat, label) => `<div class="frow"><span class="fl">${label}</span>${[0, 1].map(k => G.focus[cat][k] ? chip(cat, G.focus[cat][k]) : '<span class="fchip empty">open focus slot</span>').join('')}</div>`;
-    const others = ['brand', 'type'].flatMap(cat => Object.keys(G.ups[cat]).filter(id => G.ups[cat][id] > 0 && !isFocus(cat, id)).map(id => chip(cat, id)));
-    return `<div class="focus-box"><h3>Your focus</h3>${row('brand', 'Brands')}${row('type', 'Gun types')}${others.length ? `<div class="frow"><span class="fl">Off-focus</span>${others.join('')}</div>` : ''}<p class="small">Rank 3 and rank 5 unlock perks. Two specialties you max out beat six you dabble in.</p></div>`;
+    const row = (cat, label) => { const ids = Object.keys(G.ups[cat]).filter(id => G.ups[cat][id] > 0).sort((x, y) => G.ups[cat][y] - G.ups[cat][x]); return `<div class="frow"><span class="fl">${label}</span>${ids.length ? ids.map(id => chip(cat, id)).join('') : '<span class="fchip empty">nothing tuned yet</span>'}</div>`; };
+    return `<div class="focus-box"><h3>Your upgrades</h3>${row('brand', 'Brands')}${row('type', 'Gun types')}</div>`;
   },
   lockupHTML() {
     const L = G.lockup;
@@ -663,8 +661,7 @@ const UI = {
     let inner = `<div class="pl"><span>${SLOT_NAMES[s].replace(' Chip', '')}</span>${p && shop ? `<button class="btn xs rm ${binFull ? 'warn' : ''}" data-act="remove" data-slot="${s}" title="${binFull ? 'Parts bin is full' : 'Take this part off (it goes to your bin)'}">${binFull ? 'Bin full' : 'Unbolt ' + unboltFee(p) + 'g'}</button>` : ''}</div>`;
     if (!allowed) inner += `<div class="pm" style="color:var(--mute)">${esc(s === 'stock' ? "Pistols don't take stocks" : BRANDS[g.brand].name + ' refuses element chips')}</div>`;
     else if (p) {
-      const top = Object.entries(p.mods).filter(([k, v]) => v).slice(0, 2).map(([k, v]) => `<span style="color:${modGood(k, v) ? '#8fe38a' : '#ff8a70'}">${esc(fmtMod(k, v))}</span>`).join(' · ');
-      inner += `<div class="pn" style="color:${RAR[p.rarity].color}">${esc(partName(p))}</div><div class="pbrand ${p.brand === g.brand ? 'fit' : ''}">${esc(BRANDS[p.brand].name)}${p.brand === g.brand ? ' · fit ×1.5' : ''}</div><div class="pm">${top}${p.leg ? ' · <span style="color:#ff7a5a">' + esc(LEG[p.leg].desc) + '</span>' : ''}</div>`;
+      inner += `<div class="pbody"><img src="${partImage(p)}" alt=""><div><div class="pn" style="color:${RAR[p.rarity].color}">${esc(partName(p))}</div><div class="pbrand ${p.brand === g.brand ? 'fit' : ''}">${esc(BRANDS[p.brand].name)}</div></div></div>`;
     } else {
       const innate = s === 'element' && g.innate ? `Innate: <b style="color:${elemCol(g.innate)}">${esc(elemName(g.innate))}</b>` : (shop ? 'Drop or pick a part' : 'Empty');
       inner += `<div class="pn" style="color:var(--mute)">Empty</div><div class="pm" style="color:var(--mute)">${innate}</div>`;
@@ -675,22 +672,14 @@ const UI = {
   binPartHTML(p, g, shop, host) {
     const ok = canInstall(g, p), r = p.rarity, v = scrapValue(p);
     const old = ok.ok ? g.parts[p.slot] : null;
-    const short = x => x.length > 22 ? x.slice(0, 21) + '…' : x;
-    let action = '', note = '';
-    if (host) {
-      note = `<div class="host">Bolted to <b>${esc(gunName(host))}</b>${G.stash.includes(host) ? ' (stash)' : ''} · click card to view</div>`;
-      if (ok.ok && shop) { const fee = unboltFee(p) + (old ? unboltFee(old) : 0); action = `<button class="btn xs gold act move" data-act="bolt" data-id="${p.id}" title="Take it off ${esc(gunName(host))} and put it on ${esc(gunName(g))}">Move from ${esc(gunName(host))} → ${esc(gunName(g))} · ${fee}g</button>`; }
-    } else if (ok.ok && shop) {
-      action = old ? `<button class="btn xs gold act" data-act="bolt" data-id="${p.id}">Replace ${esc(short(partName(old)))} · ${unboltFee(old)}g</button>` : `<button class="btn xs gold act" data-act="bolt" data-id="${p.id}">Bolt on · free</button>`;
-    }
-    const side = host ? '' : shop ? `<button class="btn xs sc" data-act="scrap" data-id="${p.id}">Scrap +${v}g</button>` : `<button class="btn xs sc" data-act="droppart" data-id="${p.id}">Drop</button>`;
-    const kind = p.uni ? SLOT_NAMES[p.slot] + ' · fits any gun' : p.type ? TYPES[p.type].name + ' ' + SLOT_NAMES[p.slot].toLowerCase() : SLOT_NAMES[p.slot];
-    const mods = Object.entries(p.mods).filter(([k, val]) => val).map(([k, val]) => `<span class="${modGood(k, val) ? 'good' : 'bad'}">${esc(fmtMod(k, val))}</span>`).join(' · ');
-    const extra = p.leg ? `<div class="c-red">${esc(LEG[p.leg].desc)}</div>` : p.special && SPECIAL_DESC[p.special] ? `<div class="c-red">${esc(SPECIAL_DESC[p.special])}</div>` : p.slot === 'accessory' && p.prefix ? `<div class="bs">Prefix: <b>${esc(p.prefix)}</b></div>` : '';
-    return `<div class="bpart ${ok.ok ? '' : 'no'} ${host ? 'attached' : ''}" data-act="part" data-id="${p.id}" ${shop && ok.ok ? 'draggable="true"' : ''} style="border-left-color:${RAR[r].color}">
+    let action = '';
+    if (host && ok.ok && shop) { const fee = unboltFee(p) + (old ? unboltFee(old) : 0); action = `<button class="btn xs gold act move" data-act="bolt" data-id="${p.id}" title="Take it off ${esc(gunName(host))} and put it on ${esc(gunName(g))}">Move from ${esc(gunName(host))} → ${esc(gunName(g))} · ${fee}g</button>`; }
+    else if (!host && ok.ok && shop) action = `<button class="btn xs gold act" data-act="bolt" data-id="${p.id}">${old ? 'Swap in · ' + unboltFee(old) + 'g' : 'Bolt on · free'}</button>`;
+    const side = host ? '' : shop ? `<button class="btn xs sc" data-act="scrap" data-id="${p.id}" title="Scrap for ${v} gold">Scrap</button>` : `<button class="btn xs sc" data-act="droppart" data-id="${p.id}">Drop</button>`;
+    const kind = p.slot === 'barrel' || p.slot === 'accessory' ? (p.uni ? SLOT_NAMES[p.slot] : TYPES[p.type].name + ' ' + SLOT_NAMES[p.slot].toLowerCase()) : SLOT_NAMES[p.slot];
+    return `<div class="bpart ${ok.ok ? '' : 'no'} ${host ? 'attached' : ''}" data-act="part" data-id="${p.id}" ${shop && ok.ok ? 'draggable="true"' : ''} ${ok.ok ? '' : `title="${esc(ok.why)}"`} style="border-left-color:${RAR[r].color}">
       <img src="${partImage(p)}" alt=""><div class="btx"><div class="bn" style="color:${RAR[r].color}">${esc(partName(p))}</div>
-      <div class="pbrand ${p.brand === g.brand ? 'fit' : ''}">${esc(BRANDS[p.brand].name)}${ok.ok && p.brand === g.brand ? ' · factory fit ×1.5' : ''}</div>
-      <div class="bs">${RAR[r].name} ${esc(kind)}</div><div class="bmods">${mods}</div>${extra}${note}${ok.ok ? '' : `<div class="why">${esc(ok.why)}</div>`}${action}</div>${side}${this.pendHTML('part:' + p.id)}</div>`;
+      <div class="bs"><span class="${ok.ok && p.brand === g.brand ? 'fitb' : ''}">${esc(BRANDS[p.brand].name)}</span> · ${esc(kind)}</div>${host ? `<div class="host">on ${esc(gunName(host))}</div>` : ''}${action}</div>${side}${this.pendHTML('part:' + p.id)}</div>`;
   },
   previewStats() {
     const B = this.bench, g = B.sel, pd = B.pending;
@@ -706,7 +695,13 @@ const UI = {
     const rows = statRows(S, N), wide = rows.filter(r => r[0] === 'Element' || r[0] === 'Est. DPS'), core = rows.filter(r => !wide.includes(r)), half = Math.ceil(core.length / 2);
     const row = r => `<span class="k">${r[0]}</span><span class="v">${esc(r[1](N || S))}</span>${(N && deltaSpan(r, S, N)) || '<span class="d"></span>'}`;
     const col = rs => `<div class="sheet">${rs.map(row).join('')}</div>`;
-    $('sheet').innerHTML = `<div class="sheet2">${col(core.slice(0, half))}${col(core.slice(half))}</div><div class="sheet sheetw">${wide.map(row).join('')}</div>`;
+    const hp = this.bench.hover && this.bench.hover.kind === 'part' ? this.bench.hover : null;
+    let note = '';
+    if (hp) {
+      const ok = canInstall(g, hp), eff = hp.leg ? LEG[hp.leg].desc : hp.special && SPECIAL_DESC[hp.special] ? SPECIAL_DESC[hp.special] : hp.slot === 'accessory' && hp.prefix ? 'Prefix: ' + hp.prefix : '';
+      note = `<div class="pv-note"><b style="color:${RAR[hp.rarity].color}">${esc(partName(hp))}</b> ${ok.ok ? (eff ? '· ' + esc(eff) : '· green and red show what changes') : '· <span class="why">' + esc(ok.why) + '</span>'}</div>`;
+    }
+    $('sheet').innerHTML = `<div class="sheet2">${col(core.slice(0, half))}${col(core.slice(half))}</div><div class="sheet sheetw">${wide.map(row).join('')}</div>${note}`;
   },
   renderSyn() {
     const g = this.bench.sel; if (!g || !$('syn')) return;
@@ -843,7 +838,7 @@ const UI = {
         const of = G.gemOffers[+a.dataset.i]; if (!of) break; const c = upCost(of.cat, of.id);
         if (c == null) break; if (G.gems < c) { this.toast(`That takes ${c} gems. Elites, bounties and bosses drop them.`, 'bad'); AU.click(); break; }
         const r = trackRank(of.cat, of.id) + 1;
-        B.pending = { type: 'gem', i: +a.dataset.i, anchor: 'gem:' + a.dataset.i, gems: c, text: `Tune ${trackName(of.cat, of.id)} to rank ${r}?`, sub: !isFocus(of.cat, of.id) && G.focus[of.cat].length < 2 ? 'This becomes one of your 2 focus ' + (of.cat === 'brand' ? 'brands.' : 'gun types.') : '' }; AU.click(); break;
+        B.pending = { type: 'gem', i: +a.dataset.i, anchor: 'gem:' + a.dataset.i, gems: c, text: `Tune ${trackName(of.cat, of.id)} to rank ${r}?`, sub: UP_PERK[of.cat][r] ? 'Unlocks: ' + UP_PERK[of.cat][r] : '' }; AU.click(); break;
       }
       case 'gemreroll': { if (G.gems < 1) return; G.gems -= 1; genGemOffers(); AU.click(); this.renderBench(); this.gemFx(-1); return; }
       case 'lockin': this.lockIn(id); break;

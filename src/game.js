@@ -54,7 +54,7 @@ function newRun(starter) {
   G.stage = 1; G.runTime = 0; G.gold = 0; G.kills = 0; G.costMult = 1;
   G.stats = { dmg: 0, gold: 0, kills: 0, chests: 0, bosses: 0, parts: 0, guns: 0, bounties: 0, gems: 0 };
   G.won = false; G.endless = false; G.victoryT = 0;
-  G.gems = 0; G.ups = { brand: {}, type: {} }; G.focus = { brand: [], type: [] }; G.upVer = (G.upVer || 0) + 1; G.gemOffers = [];
+  G.gems = 0; G.ups = { brand: {}, type: {} }; G.upVer = (G.upVer || 0) + 1; G.gemOffers = [];
   G.lockup = { guns: [], parts: [], gunCap: 6, partCap: 30 }; G.hub = false; G.hubSeen = false; G.walls = []; G.bounds = null; G.stations = [];
   G.stashCap = 2; G.binCap = 12; G.stashUp = 0; G.binUp = 0; G.eHold = null; G.hearts = true; // every run uses hearts
   G.limitedAmmo = true; G.ammo = {}; G.ammoMax = {}; G.capUp = {}; // and per-type ammo pools
@@ -110,9 +110,9 @@ function genWorld() {
   G.portal = { x: best.x, y: best.y, state: 'idle', t: 0 };
   const n = 15 + Math.min(6, G.stage);
   const cs = costScale();
-  const wts = Object.fromEntries(Object.entries(CHESTS).filter(([k, v]) => !v.limited || G.limitedAmmo).map(([k, v]) => [k, v.w]));
+  const wts = Object.fromEntries(Object.entries(CHESTS).filter(([k, v]) => !v.limited).map(([k, v]) => [k, v.w])); // no ammo boxes in stages
   for (let i = 0; i < n; i++) {
-    const kind = i === 0 ? 'med' : i === 1 ? 'fence' : i === 2 ? 'brand' : (i === 3 && G.limitedAmmo) ? 'ammo' : wkey(wts);
+    const kind = i === 0 ? 'med' : i === 1 ? 'fence' : i === 2 ? 'brand' : wkey(wts);
     const s = freeSpot(30, 230);
     const ch = { x: s.x, y: s.y, kind, cost: Math.round(CHESTS[kind].cost * cs), open: false, t: rnd() * 6 };
     if (kind === 'fence') ch.cost = Math.round(CHESTS.fence.cost * cs);
@@ -306,7 +306,6 @@ function killEnemy(e, o = {}) {
     if (rnd() < (e.elite ? .1 : G.hearts ? .006 : .02)) G.pickups.push({ kind: 'heal', v: 12, x: e.x, y: e.y, vx: 0, vy: 0, t: 0 });
     const lootCh = e.elite ? (b && b.fx && b.fx.lucky ? 1 : .3) : .015;
     if (rnd() < lootCh) dropLoot(randomLoot({ gunChance: e.elite ? .6 : .5, pool: e.elite ? 'elite' : 'world' }), e.x, e.y);
-    if (G.limitedAmmo) dropAmmo(e.x, e.y, e.elite ? 2 : 1, 1, false, e.maxHp + e.maxShield);
     if (e.elite && !e.wanted && rnd() < .25) dropGems(e.x, e.y, 1);
   }
   if (e.id === 'boomer' && e.primed && !e.blown) boomerBlast(e);
@@ -862,7 +861,6 @@ function bossDied(e) {
   addFx({ kind: 'boom', x: e.x, y: e.y, R: 160, t: 0, life: .6, col: '#ffcf3a' }); G.cam.shake = 16; AU.boom(2);
   const L = luckNow(), lv = itemLevel();
   dropLoot(makeGun({ level: lv, luck: L, pool: 'boss' }), e.x, e.y, 1.6);
-  if (G.limitedAmmo) for (let i = 0; i < 3; i++) dropAmmo(e.x, e.y, 1, 3, true);
   // 5% boss legendary, so stage 1 legendaries stay rare
   if (rnd() < .05) { dropLoot(makeGun({ level: lv, rarity: 4 }), e.x, e.y, 1.6); UI.toast('Something legendary hit the floor...', 'tip', 6000); }
   // a heart container only for a boss fight with no damage taken (armor counts)
@@ -1040,7 +1038,7 @@ function updateFx(dt) {
 const HINTS = [[1.5, 'Kill enemies for gold. Press E at a crate to buy it, then E again to pick up what drops. Hold E on a gun to equip it.'], [75, 'Colored rings mark elites. Each one resists an element, so keep a second gun with a different element.'], [16, 'Hold right mouse to focus: tighter aim and more crits. Space dashes.'], [34, 'Found parts wait in your bin. You can only bolt them on at the Hideout, after the boss.'], [55, 'The purple arrow points to the portal. Press E there when you are ready for the boss.'], [95, 'Enemy level rises with time. Guns drop at the enemy level, and a gun that falls 3+ levels behind shows in red.'], [130, 'Melee enemies flash red before they lunge. Dash through, or step aside.']];
 function hints() {
   if (G.stage !== 1) return;
-  if (G.limitedAmmo && G.stageTime >= 8 && G.stageTime - G.dt0 < 8) UI.toast('Limited ammo: your reserve for each weapon type is next to the magazine count. Enemies drop ammo for the guns you carry, and Ammo Caches refill half of everything.', 'tip', 10000);
+  if (G.limitedAmmo && G.stageTime >= 8 && G.stageTime - G.dt0 < 8) UI.toast('Ammo is limited and nothing in a stage drops it. Each weapon type has its own reserve, shown next to your magazine. Restock at Boomtown Ammo in the Hideout.', 'tip', 10000);
   for (const h of HINTS) if (G.stageTime >= h[0] && G.stageTime - G.dt0 < h[0]) UI.toast(h[1], 'tip', 9000);
 }
 

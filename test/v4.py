@@ -15,7 +15,10 @@ async def main():
         await pg.click('#starterRow [data-i="0"] .card'); await pg.wait_for_timeout(400)
         ev = pg.evaluate
         r = await ev("({ limited: IGP.G.limitedAmmo, hearts: IGP.G.hearts, parts: IGP.G.chests.filter(c => c.kind === 'parts').length, ammoCaches: IGP.G.chests.filter(c => c.kind === 'ammo').length })")
-        check('modes applied, no parts boxes, ammo cache exists', r['limited'] and r['hearts'] and r['parts'] == 0 and r['ammoCaches'] >= 1, r)
+        check('modes applied, no parts boxes, no ammo caches in stages', r['limited'] and r['hearts'] and r['parts'] == 0 and r['ammoCaches'] == 0, r)
+        r = await ev("""() => { const I = IGP, G = I.G; const n0 = G.pickups.filter(p => p.kind === 'ammo').length; G.ammo[G.loadout[0].type] = 1;
+          const P = I.P; for (let i = 0; i < 40; i++) { const e = I.spawnEnemy(['scav','gunner','bruiser'][i % 3], P.x + 200, P.y, i % 5 === 0) || G.enemies[G.enemies.length - 1]; if (e) I.killEnemy(e); } return { added: G.pickups.filter(p => p.kind === 'ammo').length - n0, kills: G.kills }; }""")
+        check('killing enemies never drops ammo', r['added'] == 0, r)
         # --- limited ammo: empty reserve -> can't reload
         r = await ev("""() => { const I = IGP, G = I.G, g = G.loadout[0]; G.credits = -1e9; G.enemies = [];
           const t = g.type, before = G.ammo[t]; g.ammo = 0; G.ammo[t] = 5;
