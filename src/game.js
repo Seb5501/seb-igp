@@ -350,6 +350,12 @@ function elemVs(elem, layer) { const E = ELEMENTS[elem]; return E ? E.vs[layer] 
 function hurtEnemy(e, amt, elem, o = {}) {
   if (e.dead || amt <= 0 || e.under) return 0;
   if (e.slagT > 0 && elem !== 'slag') amt *= 1.5;
+  const ub = o.b && o.b.up;
+  if (ub && !o.dot) {
+    if (ub.aetherion5 && (!!e.burn + !!e.corr + (e.slowT > 0 && e.slow >= .5) + (e.slagT > 0)) >= 2) amt *= 1.4; // Overload
+    if (ub.smg5) { if (!e.shred || G.time - e.shred.t > 2) e.shred = { n: 0, t: 0 }; amt *= 1 + .04 * e.shred.n; e.shred.n = Math.min(10, e.shred.n + 1); e.shred.t = G.time; } // Shredder
+    if (ub.ar5 && e.hpType === 'armor' && e.shield <= 0) amt *= 1.3; // Armor Piercing
+  }
   const resist = e.immune && elem === e.immune;
   if (resist) amt *= .25;
   if (e.id === 'boomer' && (elem === 'fire' || elem === 'explosive')) e.primed = true;
@@ -385,12 +391,13 @@ function applyElem(e, elem, base, b, cascade = false) {
   if (e.dead && elem !== 'shock') return;
   if (e.immune === elem) return;
   const ed = b ? b.elemDmg : 1, dotM = b && b.brand === 'aetherion' && b.tier >= 2 ? 1.5 : 1;
-  e.statusT = 4;
+  const dur = b && b.up && b.up.aetherion3 ? 2 : 1; // Lingering Charge
+  e.statusT = 4 * dur;
   switch (elem) {
-    case 'fire': e.burn = { dps: base * .45 * ed * dotM, t: 3 }; break;
-    case 'corrosive': e.corr = { dps: base * .45 * ed * dotM, t: 3 }; break;
-    case 'cryo': e.slowT = 2.5; e.slow = .5; hurtEnemy(e, base * .25 * ed, 'cryo', { noText: true, b }); break;
-    case 'slag': e.slagT = 5; break;
+    case 'fire': e.burn = { dps: base * .45 * ed * dotM, t: 3 * dur }; break;
+    case 'corrosive': e.corr = { dps: base * .45 * ed * dotM, t: 3 * dur }; break;
+    case 'cryo': e.slowT = 2.5 * dur; e.slow = .5; hurtEnemy(e, base * .25 * ed, 'cryo', { noText: true, b }); break;
+    case 'slag': e.slagT = 5 * dur; break;
     case 'shock': {
       hurtEnemy(e, base * .35 * ed, 'shock', { noText: true, b });
       const hit = [e];
@@ -421,6 +428,10 @@ function explode(x, y, R, dmg, elem, b, o = {}) {
     if (b && b.elemChance && b.elemResolved && b.elemResolved !== 'explosive' && rnd() < b.elemChance) applyElem(e, b.elemResolved, dmg * f, b);
   });
   for (const o of G.obstacles) if (o.breakable && !o.dead && dist2(o.x, o.y, x, y) < (R + o.r) ** 2) breakCrate(o);
+  if (b && b.up && b.up.blastwerk5 && !b.bomblet && !b.clustered) { // Cluster Munitions
+    b.clustered = true;
+    for (let i = 0; i < 3; i++) { const a = rnd() * Math.PI * 2, s = 220 + rnd() * 120; G.bullets.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, spd: s, dmg: dmg * .35, crit: 0, critDmg: 2, elem: 'explosive', elemResolved: null, elemChance: 0, elemDmg: 1, pierce: 0, hit: [], splash: Math.max(40, R * .5), life: .3 + rnd() * .2, kind: 'nade', r: 4, fx: {}, brand: b.brand, tier: 0, gun: b.gun, homing: 0, bounce: 0, bomblet: true, fuse: true }); }
+  }
 }
 
 // ---------------- firing ----------------
@@ -432,6 +443,7 @@ function fireGun(g, S, extraBurst = false, off = false) {
   if (B.converge) spreadDeg *= lerp(2.1, .18, g.conv);
   const sp = spreadDeg * Math.PI / 180;
   let dmg = S.dmg * P.dmgMult;
+  const up = S.up || {};
   if (g.brand === 'dravek' && S.tier >= 2 && P.focus) dmg *= 1.2;
   let elem = S.elem, elemChance = S.elemChance;
   if (elem === 'prism') { elem = ELEM_IDS[g.prism % 5]; g.prism++; }
@@ -442,7 +454,9 @@ function fireGun(g, S, extraBurst = false, off = false) {
   const fullSpin = B.spin && g.spin > .97;
   let n = S.pellets + (fullSpin && S.tier >= 3 ? 1 : 0);
   const conv = B.converge && g.conv > .95;
-  let crit = S.crit + (P.focus ? .1 : 0) + (conv && S.tier >= 2 ? .25 : 0);
+  let crit = S.crit + (P.focus ? .1 : 0) + (conv && S.tier >= 2 ? .25 : 0) + (P.focus && up.dravek5 ? .2 : 0);
+  if (conv && up.helix5) dmg *= 1.3;
+  const bolt = up.scrapjaw5 && (g.shots + 1) % 8 === 0; // Scrap Bolt
   // the off-hand gun (Akimbo Bracket) fires from your other hand
   const side = off ? 11 : 0;
   const hx = P.x + Math.cos(P.aim) * 26 + Math.sin(P.aim) * side, hy = P.y + Math.sin(P.aim) * 26 - Math.cos(P.aim) * side;
@@ -462,7 +476,15 @@ function fireGun(g, S, extraBurst = false, off = false) {
       r: g.type === 'launcher' ? 6 : 3,
     };
     if (fx.homing && g.type === 'launcher') b.homing = 2;
+    b.up = up; b.burst = extraBurst;
+    if (bolt) { b.dmg *= 3; b.pierce += 2; b.kind = 'slug'; b.r = 5; }
     G.bullets.push(b); made.push(b);
+  }
+  // Double Tap (pistols) and Twin Tubes (launchers): a second shot right behind the first
+  if (made.length && ((up.pistol3 && rnd() < .25) || (up.launcher5 && g.type === 'launcher' && rnd() < 1 / 3))) {
+    const c = { ...made[0], hit: [] }; c.a += (rnd() < .5 ? -1 : 1) * (g.type === 'launcher' ? .14 : .05);
+    c.vx = Math.cos(c.a) * c.spd; c.vy = Math.sin(c.a) * c.spd; c.x -= Math.cos(c.a) * 12; c.y -= Math.sin(c.a) * 12;
+    G.bullets.push(c); made.push(c);
   }
   legOnShot(g, S, made, dmg, elem);
   if (fx.grenadier) { g.nade = (g.nade || 0) + 1; if (g.nade >= 6) { g.nade = 0; G.bullets.push({ x: hx, y: hy, vx: Math.cos(P.aim) * 520, vy: Math.sin(P.aim) * 520, spd: 520, dmg: dmg * 3 * S.pellets, crit: 0, critDmg: 2, elem: 'explosive', elemResolved: elem, elemChance: S.elemChance, elemDmg: S.elemDmg, pierce: 0, hit: [], splash: 70, life: .9, kind: 'nade', r: 5, fx: {}, brand: g.brand, tier: 0, gun: g, homing: 0, bounce: 0 }); } }
@@ -475,6 +497,7 @@ function fireGun(g, S, extraBurst = false, off = false) {
   let use = 1;
   if (fx.infinite) use = 0;
   if (g.brand === 'scrapjaw' && S.tier >= 2 && rnd() < .15) use = 0;
+  if (up.zavod5 && fullSpin && rnd() < 1 / 3) use = 0;
   if (fx.starving && use) use = 2;
   g.ammo = Math.max(0, g.ammo - use);
   if (fx.jinxed && g.ammo > 0 && rnd() < 1 / 14) { g.ammo = 0; g.burstLeft = 0; addText(P.x, P.y - 40, 'JAMMED', '#ff2e63', 1.1); AU.click(); }
@@ -490,7 +513,7 @@ function startReload(g, S) {
     for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; G.bullets.push(mkSimpleBullet(P.x, P.y, a, 700, S.dmg * P.dmgMult * .8, 'b', g, S)); }
     addFx({ kind: 'ring', x: P.x, y: P.y, r: 10, R: 80, t: 0, life: .3, col: BRANDS.scrapjaw.col.acc });
   }
-  g.reloadT = S.reload; g.reloadMax = S.reload; g.spin *= .3; g.burstLeft = 0;
+  g.reloadT = S.reload; g.reloadMax = S.reload; g.spin = Math.max(S.up && S.up.zavod3 ? .5 : 0, g.spin * .3); g.burstLeft = 0;
   if (S.fx.rewind && g.echo && g.echo.length) { G.leg.echoes.push({ list: g.echo, i: 0, t: 0 }); g.echo = []; }
   AU.reload();
 }
@@ -501,7 +524,7 @@ function throwGun(g, S, x = P.x, y = P.y, a = P.aim, scale = 1, depth = 0) {
   const left = Math.max(0, g.ammo);
   const tier = S.tier;
   const dmg = S.dmg * S.pellets * P.dmgMult * (1.6 + .55 * left) * (tier >= 1 ? 1.5 : 1) * scale;
-  G.bullets.push({ x, y, vx: Math.cos(a) * 560, vy: Math.sin(a) * 560, spd: 560, dmg, crit: 0, critDmg: 2, elem: S.elem === 'prism' ? 'fire' : (S.elem || null), elemResolved: S.elem === 'prism' ? 'fire' : S.elem, elemChance: Math.min(1, S.elemChance * 2), elemDmg: S.elemDmg, pierce: 0, hit: [], splash: 70 * Math.sqrt(scale) + left * 1.5, life: .75, kind: 'toss', r: 8, spin: 0, fx: {}, brand: g.brand, tier, gun: g, toss: g, homing: tier >= 2 ? 3 : 0, bounce: 0, family: tier >= 3 && depth === 0, scale });
+  G.bullets.push({ x, y, vx: Math.cos(a) * 560, vy: Math.sin(a) * 560, spd: 560, dmg, crit: 0, critDmg: 2, elem: S.elem === 'prism' ? 'fire' : (S.elem || null), elemResolved: S.elem === 'prism' ? 'fire' : S.elem, elemChance: Math.min(1, S.elemChance * 2), elemDmg: S.elemDmg, pierce: 0, hit: [], splash: 70 * Math.sqrt(scale) + left * 1.5, life: .75, kind: 'toss', r: 8, spin: 0, fx: {}, brand: g.brand, tier, gun: g, toss: g, homing: tier >= 2 ? 3 : 0, bounce: 0, family: tier >= 3 && depth === 0, scale, up: depth === 0 ? S.up : null });
 }
 
 function finishReload(g, S) {
@@ -533,10 +556,11 @@ function updateMainGun(dt) {
   if (g.rush > 0) g.rush -= dt;
   const held = input.down && G.state === 'play';
   // spin & convergence
-  if (B.spin) { const up = S.tier >= 1 ? 1.4 : .7; g.spin = held && g.reloadT <= 0 ? Math.min(1, g.spin + dt * up) : Math.max(0, g.spin - dt * 1.2); }
+  const floor = S.up && S.up.zavod3 ? .5 : 0; // Warm Barrels
+  if (B.spin) { const up = S.tier >= 1 ? 1.4 : .7; g.spin = held && g.reloadT <= 0 ? Math.min(1, Math.max(floor, g.spin) + dt * up) : Math.max(floor, g.spin - dt * 1.2); }
   if (B.converge) {
     if (held && g.reloadT <= 0) { g.conv = Math.min(1, g.conv + dt * (S.tier >= 1 ? 1.8 : .9)); g.idle = 0; }
-    else { g.idle += dt; if (g.idle > .35) g.conv = Math.max(0, g.conv - dt * 2); }
+    else { g.idle += dt; if (g.idle > (S.up && S.up.helix3 ? 1.5 : .35)) g.conv = Math.max(0, g.conv - dt * 2); } // Steady State
   }
   if (g.reloadT > 0) {
     g.reloadT -= dt; g.cool = Math.max(g.cool, 0); // holding the trigger during a reload doesn't bank shots
@@ -599,7 +623,7 @@ function updateBullets(dt) {
     for (const o of G.obstacles) if (!o.dead && dist2(b.x, b.y, o.x, o.y) < o.r * o.r) { if (o.breakable) breakCrate(o); bulletEnd(b); break; }
     if (!b.dead && G.walls.length && hitWall(b.x, b.y)) bulletEnd(b);
     if (G.hub && !b.dead && (b.x < HUB.x0 || b.x > HUB.x1 || b.y < HUB.y0 || b.y > HUB.y1)) bulletEnd(b);
-    if (b.dead) continue;
+    if (b.dead || b.fuse) continue; // fused bombs only go off when their timer runs out
     near(b.x, b.y, b.r + 40, e => {
       if (b.hit.includes(e) || e.under) return;
       if (dist2(b.x, b.y, e.x, e.y) > (e.r + b.r) ** 2) return;
@@ -615,13 +639,18 @@ function bulletEnd(b) {
   if (b.splash > 0 && (b.kind === 'rocket' || b.kind === 'gyro' || b.kind === 'nade' || b.kind === 'toss')) {
     explode(b.x, b.y, b.splash, b.dmg * (b.kind === 'gyro' ? .6 : 1), b.kind === 'toss' ? (b.elemResolved || 'explosive') : 'explosive', b);
     if (b.family) for (let i = 0; i < 3; i++) throwGun(b.gun, stats(b.gun), b.x, b.y, i / 3 * Math.PI * 2 + rnd(), .4, 1);
+    if (b.kind === 'toss' && b.up && b.up.tossco5 && !b.after) G.bullets.push({ ...b, dead: false, hit: [], vx: 0, vy: 0, life: .45, after: true, fuse: true, family: false, dmg: b.dmg * .7 }); // Aftershock
   }
 }
 function bulletHit(b, e) {
   b.hit.push(e);
-  const crit = rnd() < b.crit;
+  const crit = rnd() < b.crit, up = b.up || {};
   let dmg = b.dmg * (crit ? b.critDmg : 1);
   if (b.kind === 'toss' || b.kind === 'nade' || b.kind === 'rocket' || b.kind === 'hole') { bulletEnd(b); return; }
+  if (crit && up.gravewood5 && e.hp < e.maxHp * .5) dmg *= 2; // Undertaker
+  if (up.shotgun5 && dist2(e.x, e.y, P.x, P.y) < 190 * 190) dmg *= 1.6; // Point Blank
+  if (up.blastwerk3 && b.kind === 'gyro') dmg *= 1.5; // Shaped Charge
+  if (crit && up.pistol5) b.bounce = Math.max(b.bounce, 1); // Trick Shot
   const elem = b.elemResolved;
   hurtEnemy(e, dmg, elem, { crit, b });
   if (crit) AU.crit();
@@ -629,6 +658,7 @@ function bulletHit(b, e) {
   e.kx += b.vx / (b.spd || 1) * (b.kind === 'slug' ? 140 : 40) / (e.boss ? 8 : 1);
   e.ky += b.vy / (b.spd || 1) * (b.kind === 'slug' ? 140 : 40) / (e.boss ? 8 : 1);
   if (elem && elem !== 'explosive' && rnd() < b.elemChance) applyElem(e, elem, dmg, b);
+  if (up.dravek3 && b.burst && !e.dead) { e.slowT = Math.max(e.slowT, 1); e.slow = Math.max(e.slow || 0, .3); } // Covering Fire
   if (b.kind === 'gyro' && b.splash > 0) explode(b.x, b.y, b.splash, dmg * .6, 'explosive', b);
   addFx({ kind: 'spark', x: b.x, y: b.y, t: 0, life: .15, col: crit ? '#ffe14a' : '#fff', a: Math.atan2(b.vy, b.vx) });
   if (b.bounce > 0) {

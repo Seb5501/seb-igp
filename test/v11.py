@@ -85,7 +85,7 @@ async def main():
                 await ev(f"() => IGP.UI.openStation('{k}')"); await pg.wait_for_timeout(150)
                 r = await ev("""() => { const L = document.querySelector('.f-inv'), R = document.querySelector('.f-shop'); const lr = L.getBoundingClientRect(), rr = R.getBoundingClientRect();
                   const offers = [...document.querySelectorAll('.offer')].map(o => ({ r: [...o.classList].find(c => /^r\\d$/.test(c)), bc: getComputedStyle(o).borderTopColor }));
-                  const sb = document.getElementById('bench'); return { leftFirst: lr.right <= rr.left + 1, guns: document.querySelectorAll('.mgun').length, slots: document.querySelectorAll('.pslots.mini .ps').length, sheet: !!document.querySelector('#sheet .sheet'), offers, fits: sb.scrollHeight <= sb.clientHeight + 1 }; }""")
+                  const sb = document.getElementById('bench'); return { leftFirst: lr.right <= rr.left + 1, guns: document.querySelectorAll('.mgun').length, slots: document.querySelectorAll('.fence2 .pslots .ps').length, sheet: !!document.querySelector('#sheet .sheet'), offers, fits: sb.scrollHeight <= sb.clientHeight + 1 }; }""")
                 check(f'{W}: {k}: your guns on the left, stock on the right, fits the screen', r['leftFirst'] and r['guns'] >= 3 and r['slots'] == 7 and r['sheet'] and len(r['offers']) >= 3 and r['fits'], r)
                 check(f'{W}: {k}: every offer is framed in its rarity color', all(o['r'] for o in r['offers']) and len(set(o['bc'] for o in r['offers'])) >= 1, r['offers'])
                 if k == 'fparts':
@@ -100,11 +100,11 @@ async def main():
 
             # ---- Madame Violet: every upgrade at once, no cards to reroll
             await ev("() => IGP.UI.openStation('gems')"); await pg.wait_for_timeout(150)
-            r = await ev("""() => { const sb = document.getElementById('bench'); return { tracks: document.querySelectorAll('.gtrack').length, reroll: !!document.querySelector('[data-act="gemreroll"]'), cards: document.querySelectorAll('.gcard').length, fits: sb.scrollHeight <= sb.clientHeight + 1 }; }""")
-            check(f'{W}: Violet shows all 14 upgrades on one board, no rerolling', r['tracks'] == 14 and not r['reroll'] and r['cards'] == 0 and r['fits'], r)
+            r = await ev("""() => { const sb = document.getElementById('bench'); return { tracks: document.querySelectorAll('.grow').length, reroll: !!document.querySelector('[data-act="gemreroll"]'), cards: document.querySelectorAll('.gcard').length, fits: sb.scrollHeight <= sb.clientHeight + 1 }; }""")
+            check(f'{W}: Violet lists every upgrade (brands tab), no rerolling', r['tracks'] == 8 and not r['reroll'] and r['cards'] == 0 and r['fits'], r)
             if W == 1440:
-                r = await ev("""() => { const I = IGP, G = I.G; const b = [...document.querySelectorAll('[data-act="gembuy"]')].find(x => x.dataset.cat === 'type' && x.dataset.id2 === 'sniper'); b.click();
-                  const pend = !!document.querySelector('.gtrack .pend'); const g0 = G.gems; document.querySelector('.pend [data-act="confirm"]').click();
+                r = await ev("""() => { const I = IGP, G = I.G; document.querySelector('[data-act="gemtab"][data-t="type"]').click(); const b = [...document.querySelectorAll('[data-act="gembuy"]')].find(x => x.dataset.cat === 'type' && x.dataset.id2 === 'sniper'); b.click();
+                  const pend = !!document.querySelector('.grow .pend'); const g0 = G.gems; document.querySelector('.pend [data-act="confirm"]').click();
                   return { pend, spent: g0 - G.gems, rank: I.trackRank('type', 'sniper') }; }""")
                 check('pick any track: confirm tunes exactly that one', r['pend'] and r['spent'] == 2 and r['rank'] == 1, r)
             await ev("() => IGP.UI.closeStation()")

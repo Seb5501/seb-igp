@@ -95,7 +95,7 @@ async def main():
         r = await ev("""() => { const I = IGP, G = I.G, P = I.P; G.enemies = []; G.ebullets = []; const b = G.blds.find(q => q.doors.length === 1) || G.blds[0];
           P.x = b.x + b.w / 2; P.y = b.y + b.h / 2; const d = b.doors[0];
           const opp = { n: [b.x + b.w / 2, b.y + b.h + 160], s: [b.x + b.w / 2, b.y - 160], w: [b.x + b.w + 160, b.y + b.h / 2], e: [b.x - 160, b.y + b.h / 2] }[d.side];
-          const e = I.spawnEnemy('scav', opp[0], opp[1]); e.berserk = false; const d0 = Math.hypot(e.x - P.x, e.y - P.y);
+          const e = I.spawnEnemy('scav', opp[0], opp[1]); e.berserk = false; e.ai = 'melee'; e.gun = null; e.cover = false; const d0 = Math.hypot(e.x - P.x, e.y - P.y);
           let minD = d0; for (let f = 0; f < 60 * 14; f++) { P.x = b.x + b.w / 2; P.y = b.y + b.h / 2; I.update(1/60); if (e.dead) break; minD = Math.min(minD, Math.hypot(e.x - P.x, e.y - P.y)); }
           return { d0: Math.round(d0), minD: Math.round(minD), side: d.side }; }""")
         check('enemies find the door to reach you inside a building', r['minD'] < 120, r)

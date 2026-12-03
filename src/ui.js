@@ -430,7 +430,7 @@ const UI = {
     if (store) {
       h += `<div class="storehead"><img class="sh-p" src="${npcPortrait(store)}" alt=""><div class="sh-t"><h2>${esc(S.name)}</h2><div class="sh-o">${S.owner ? esc(S.owner) + ' · ' + S.role : 'Stays at the hideout'}</div></div>${G.quips && G.quips[store] ? `<div class="sh-q">“${esc(G.quips[store])}”</div>` : ''}</div>`;
       if (S.tabs.length > 1) h += `<nav class="places" role="tablist">${S.tabs.map(([k, n]) => `<button role="tab" aria-selected="${B.tab === k}" class="place ${B.tab === k ? 'on' : ''}" data-act="tab" data-t="${k}">${n}</button>`).join('')}</nav>`;
-    } else h += `<div class="btitle"><h2>Inventory</h2><span class="sub">${G.hub ? 'The Hideout · rebuild your guns' : 'Stage ' + G.stage + ' · paused'}</span></div><div class="lockbar">${G.hub ? 'Bolt, swap and unbolt parts here. Your lockup’s guns and parts are in here too.' : 'Parts stay bolted on during a stage. Rebuild your guns at the Hideout (Tab there). Swap or drop guns here.'}</div>`;
+    } else h += `<div class="btitle"><h2>Inventory</h2><span class="sub">${G.hub ? 'The Hideout' : 'Stage ' + G.stage + ' · paused'}</span></div>${G.hub ? '' : '<div class="lockbar">Parts are locked until the Hideout.</div>'}`;
     h += `<div class="spacer"></div><span class="goldtag" id="goldTag">${G.gold}g</span><span class="gemtag" id="gemTag">${GEM_ICON}${G.gems}</span>`;
     h += store ? `<button class="btn big" data-act="continue">Back to the hideout <kbd>Tab</kbd></button>` : `<button class="btn big" data-act="closeinv">${G.hub ? 'Back to the hideout' : 'Back to the fight'} <kbd>Tab</kbd></button>`;
     h += `</div>`;
@@ -448,17 +448,17 @@ const UI = {
     this.applyFitFx();
   },
   rackHTML(shop) {
-    let h = `<div class="pane rack"><h3>Loadout <small>drag to rearrange</small></h3><div class="rack-list">`;
-    G.loadout.forEach((x, i) => { h += x ? this.rgunHTML(x, i) : `<div class="rgun empty" data-lslot="${i}">Slot ${i + 1} empty · drag a gun here</div>`; });
+    let h = `<div class="pane rack"><h3>Loadout</h3><div class="rack-list">`;
+    G.loadout.forEach((x, i) => { h += x ? this.rgunHTML(x, i) : `<div class="rgun empty" data-lslot="${i}">Empty</div>`; });
     const full = G.stash.length >= G.stashCap;
     h += `</div><h3 class="sp">Stash <small class="${full ? 'capfull' : ''}">${G.stash.length} / ${G.stashCap}${full ? ' · full' : ''}</small></h3>`;
     h += `<div class="rack-list stashzone" id="stashList">`;
-    h += G.stash.length ? G.stash.map(x => this.rgunHTML(x, -1)).join('') : `<div class="empty-note">Spare guns land here. Drag one here to unequip it.</div>`;
+    h += G.stash.length ? G.stash.map(x => this.rgunHTML(x, -1)).join('') : `<div class="empty-note">Empty</div>`;
     h += `</div>`;
     if (G.hub && G.lockup) {
       const L = G.lockup;
-      h += `<h3 class="sp">Lockup <small>${L.guns.length} / ${L.gunCap} · stays at the hideout</small></h3><div class="rack-list lockzone" id="lockList">`;
-      h += L.guns.length ? L.guns.map(x => this.rgunHTML(x, -2)).join('') : `<div class="empty-note">Guns stored here stay at the hideout. Drag one here to store it.</div>`;
+      h += `<h3 class="sp">Lockup <small>${L.guns.length} / ${L.gunCap}</small></h3><div class="rack-list lockzone" id="lockList">`;
+      h += L.guns.length ? L.guns.map(x => this.rgunHTML(x, -2)).join('') : `<div class="empty-note">Empty</div>`;
       h += `</div>`;
     }
     return h + `</div>`;
@@ -474,7 +474,7 @@ const UI = {
       <div class="gtitle"><div class="c-name" style="color:${RAR[r].color}">${esc(gunName(g))}</div><div class="c-sub">${lvlTag(g)} · ${RAR[r].name} ${esc(Br.name)} ${esc(TYPES[g.type].name)}</div></div>
       <div class="gimmick">${esc(Br.gimmick)}</div><div class="actions">${stripBtn}</div>${this.pendHTML('strip')}</div>`;
     h += `<div class="slotzone">${shop && binFull ? `<div class="warnbar">Parts bin full (${G.bin.length}/${G.binCap}): you can't unbolt right now. Swapping still works. Scrap a loose part, or expand the bin at Nico’s parts stall.</div>` : ''}<div class="pslots">${SLOTS.map(s => this.slotTile(g, s, shop)).join('')}</div></div>`;
-    h += `<div class="tbottom"><div class="pane"><h3>Stats <small>hover a part or gun to compare</small></h3><div id="sheet"></div></div><div class="pane syn" id="syn"></div></div></div>`;
+    h += `<div class="tbottom"><div class="pane"><h3>Stats</h3><div id="sheet"></div></div><div class="pane syn" id="syn"></div></div></div>`;
     const entries = this.binEntries(g);
     const counts = {}; for (const e of entries) counts[e.p.slot] = (counts[e.p.slot] || 0) + 1;
     h += `<div class="pane bin"><h3>Parts bin <small class="${G.bin.length >= G.binCap ? 'capfull' : ''}">${G.bin.length} / ${G.binCap} loose${G.hub && G.lockup ? ` · lockup ${G.lockup.parts.length}/${G.lockup.partCap}` : ''}</small></h3>`;
@@ -491,8 +491,8 @@ const UI = {
     list.sort((a, b) => (a.grp - b.grp) || (b.p.rarity - a.p.rarity) || (!!a.host - !!b.host) || (SLOTS.indexOf(a.p.slot) - SLOTS.indexOf(b.p.slot)));
     const heads = [`${esc(BRANDS[g.brand].name)} parts · factory fit ×1.5`, 'Other brands', "Doesn't fit this gun"];
     let lastG = -1;
-    h += list.length ? list.map(e => { let hd = ''; if (e.grp !== lastG) { lastG = e.grp; hd = `<div class="bgroup g${e.grp}">${heads[e.grp]}<span>${list.filter(x => x.grp === e.grp).length}</span></div>`; } return hd + this.binPartHTML(e.p, g, shop, e.host, e.lock); }).join('') : `<div class="empty-note ${!B.filter ? 'pick' : ''}">${!B.filter ? (entries.length ? `Pick a part type above, or click a slot on the gun, to see your parts.<span>${G.bin.length} loose${G.hub && G.lockup ? ' · ' + G.lockup.parts.length + ' in the lockup' : ''}${B.showAttached ? ' · ' + entries.filter(e => e.host).length + ' on your other guns' : ''}</span>` : 'No loose parts yet. Strip a spare gun, or buy from Nico’s parts stall.') : entries.length ? 'Nothing here for this filter.' : 'No loose parts yet. Strip a spare gun, or buy from Nico’s parts stall.'}</div>`;
-    h += `</div>${shop ? `<p class="feenote">Bolting into an empty slot is free. Taking a part off a gun costs gold.</p>` : ''}</div></div>`;
+    h += list.length ? list.map(e => { let hd = ''; if (e.grp !== lastG) { lastG = e.grp; hd = `<div class="bgroup g${e.grp}">${heads[e.grp]}<span>${list.filter(x => x.grp === e.grp).length}</span></div>`; } return hd + this.binPartHTML(e.p, g, shop, e.host, e.lock); }).join('') : `<div class="empty-note ${!B.filter ? 'pick' : ''}">${!B.filter ? (entries.length ? `Pick a part type.<span>${G.bin.length} loose${G.hub && G.lockup ? ' · ' + G.lockup.parts.length + ' in the lockup' : ''}${B.showAttached ? ' · ' + entries.filter(e => e.host).length + ' on your other guns' : ''}</span>` : 'No loose parts yet. Strip a spare gun, or buy from Nico’s parts stall.') : entries.length ? 'Nothing here for this filter.' : 'No loose parts yet. Strip a spare gun, or buy from Nico’s parts stall.'}</div>`;
+    h += `</div></div></div>`;
     return h;
   },
   binEntries(g) {
@@ -518,24 +518,21 @@ const UI = {
       <div class="of-b">${m.sold ? '<span class="small">Sold</span>' : `<button class="btn xs gold" data-act="buy" data-k="${k}" data-i="${i}" ${G.gold < m.price ? 'disabled' : ''}>Buy · ${m.price}g</button>`}</div></div>`;
   },
   fenceHTML(k) {
-    const B = this.bench, g = B.sel, parts = k === 'fparts', list = B[k] || [];
-    const mine = this.ownedGuns();
-    let h = `<div class="placebody fence2 ${k}"><div class="pane f-inv"><h3>Your guns <small>pick one to compare against</small></h3><div class="mguns" id="fenceGuns">${mine.map(x => this.miniGunHTML(x)).join('')}</div>`;
-    const r = gunRarity(g);
-    h += `<div class="f-gun"><div class="c-name" style="color:${RAR[r].color}">${esc(gunName(g))}</div><div class="c-sub">${lvlTag(g)} · ${RAR[r].name} ${esc(BRANDS[g.brand].name)} ${esc(TYPES[g.type].name)}</div></div>`;
-    h += `<div class="pslots mini">${SLOTS.map(s => this.slotTile(g, s, false)).join('')}</div>`;
-    h += `<div class="f-stats"><h3>Stats <small>${parts ? 'hover a part to see what it would change' : 'hover a gun to compare'}</small></h3><div id="sheet"></div></div>`;
+    const B = this.bench, g = B.sel, parts = k === 'fparts', list = B[k] || [], r = gunRarity(g);
+    let h = `<div class="placebody fence2 ${k}"><div class="pane f-inv"><h3>Your guns</h3><div class="mguns" id="fenceGuns">${this.ownedGuns().map(x => this.miniGunHTML(x)).join('')}</div>`;
+    h += `<div class="f-sel"><img class="f-gimg" src="${gunImage(g, 360, 180)}" alt=""><div><div class="c-name" style="color:${RAR[r].color}">${esc(gunName(g))}</div><div class="c-sub">${lvlTag(g)} · ${RAR[r].name} ${esc(BRANDS[g.brand].name)} ${esc(TYPES[g.type].name)}</div></div></div>`;
+    h += `<div class="pslots">${SLOTS.map(s => this.slotTile(g, s, false)).join('')}</div>`;
+    h += `<div class="f-stats"><h3>Stats</h3><div id="sheet"></div></div>`;
     h += `<div class="f-cap">${parts ? `Parts bin <b>${G.bin.length} / ${G.binCap}</b>${G.hub && G.lockup ? ` · lockup ${G.lockup.parts.length}/${G.lockup.partCap}` : ''}` : `Stash <b>${G.stash.length} / ${G.stashCap}</b>`}</div></div>`;
-    h += `<div class="pane f-shop"><div class="f-top"><div class="place-intro"><h3>${parts ? 'Parts on the table' : 'Guns on the rack'}</h3><p>${parts ? '"Fell off a truck. Several trucks." New stock every visit.' : '"Clean, quiet, and absolutely not stolen. Ish." New stock every visit.'}</p></div>`;
-    h += `<div class="f-acts"><button class="btn sm" data-act="reroll" data-k="${k}" ${G.gold < this.rerollCost(k) ? 'disabled' : ''}>New stock · ${this.rerollCost(k)}g</button>`;
-    h += parts ? (G.binUp < 4 ? `<button class="btn sm gold" data-act="upbin" ${G.gold < binUpCost() ? 'disabled' : ''}>Bin +4 slots · ${binUpCost()}g</button>` : '<span class="small">Bin fully expanded</span>')
-      : (G.stashUp < 4 ? `<button class="btn sm gold" data-act="upstash" ${G.gold < stashUpCost() ? 'disabled' : ''}>Stash +1 slot · ${stashUpCost()}g</button>` : '<span class="small">Stash fully expanded</span>');
-    h += `</div></div><div class="offers">${list.map((m, i) => this.offerHTML(m, i, k)).join('')}</div><p class="feenote">Rebuild your guns from your inventory (Tab).</p></div></div>`;
+    h += `<div class="pane f-shop"><div class="f-top"><h3>${parts ? 'Parts on the table' : 'Guns on the rack'}</h3><div class="f-acts"><button class="btn sm" data-act="reroll" data-k="${k}" ${G.gold < this.rerollCost(k) ? 'disabled' : ''}>New stock · ${this.rerollCost(k)}g</button>`;
+    h += parts ? (G.binUp < 4 ? `<button class="btn sm gold" data-act="upbin" ${G.gold < binUpCost() ? 'disabled' : ''}>Bin +4 slots · ${binUpCost()}g</button>` : '')
+      : (G.stashUp < 4 ? `<button class="btn sm gold" data-act="upstash" ${G.gold < stashUpCost() ? 'disabled' : ''}>Stash +1 slot · ${stashUpCost()}g</button>` : '');
+    h += `</div></div><div class="offers">${list.map((m, i) => this.offerHTML(m, i, k)).join('')}</div></div></div>`;
     return h;
   },
   medicHTML() {
     const B = this.bench;
-    let h = `<div class="placebody medic-place"><div class="place-intro"><h3>Patch-ups</h3><p>"Nothing in life is free. Especially stitches." Beat a boss without taking a hit (armor counts) to earn a heart container for free.</p></div>`;
+    let h = `<div class="placebody medic-place"><div class="place-intro"><p>Beat a boss without taking a hit to earn a free heart container.</p></div>`;
     h += `<div class="bighearts">${heartsHTML()}</div><div class="mk-list" style="max-width:560px">`;
     h += B.supplies.map(s => `<div class="supply ${s.sold ? 'sold' : ''}">${heartIcon(s.icon)}<div><div class="bn">${esc(s.name)}</div><div class="bs">${esc(s.desc)}</div></div>${s.sold ? '<span class="small">Sold</span>' : `<button class="btn xs gold" data-act="supply" data-k="${s.k}" ${G.gold < s.price || (s.k === 'heart' && P.hearts >= P.maxHearts) ? 'disabled' : ''}>${s.price}g</button>`}</div>`).join('');
     h += `</div></div>`;
@@ -543,7 +540,7 @@ const UI = {
   },
   ammoHTML() {
     const used = new Set(ammoTypes());
-    let h = `<div class="placebody ammo-place"><div class="place-intro"><h3>Ammo by the crate</h3><p>"Every gun type eats its own ammo, sweetie." Each weapon type has its own ammo pool, shared by every gun of that type. Reloading draws from it. You can also buy more capacity for each type.</p></div><div class="ammo-list">`;
+    let h = `<div class="placebody ammo-place"><div class="ammo-list">`;
     for (const t of TYPE_IDS) {
       const A = AMMO[t], cur = G.ammo[t], max = G.ammoMax[t], miss = max - cur;
       const fillP = this.ammoPrice(t, miss), qtr = Math.min(miss, Math.ceil(max * .25)), qP = this.ammoPrice(t, qtr), capP = this.capPrice(t);
@@ -592,7 +589,7 @@ const UI = {
     if (pd.type === 'install' || pd.type === 'move') { const p = this.findItem(pd.id); if (p) this.install(p); }
     else if (pd.type === 'gem') {
       const g0 = G.gems, rk = buyUpgrade(pd.cat, pd.tid);
-      if (rk) { AU.lvl(); this.toast(`${trackName(pd.cat, pd.tid)} is now rank ${rk}.` + (UP_PERK[pd.cat][rk] ? ' Perk unlocked: ' + UP_PERK[pd.cat][rk] + '.' : ''), 'tip', 6000); }
+      if (rk) { const pk = upPerk(pd.cat, pd.tid, rk); AU.lvl(); this.toast(`${trackName(pd.cat, pd.tid)} is now rank ${rk}.` + (pk ? ` Unlocked ${pk[0]}: ${pk[1]}.` : ''), 'tip', 6000); }
       this.renderBench(); if (G.gems !== g0) this.gemFx(G.gems - g0); return;
     }
     else if (pd.type === 'remove') this.doRemove(pd.slot);
@@ -639,33 +636,31 @@ const UI = {
     tgt.classList.remove('bump'); void tgt.offsetWidth; tgt.classList.add('bump');
   },
   gemsHTML() {
-    const own = { brand: new Set(), type: new Set() }; for (const g of this.ownedGuns()) { own.brand.add(g.brand); own.type.add(g.type); }
-    let h = `<div class="placebody gem-place"><div class="gem-top"><div class="place-intro"><h3>Pick any upgrade</h3><p>Every brand and gun type can be tuned up to rank 5, for good. Ranks 3 and 5 unlock perks. Gems drop from elites, bosses and missions, or buy them here.</p></div>
+    const B = this.bench, cat = B.gemTab || 'brand', own = new Set(this.ownedGuns().map(g => cat === 'brand' ? g.brand : g.type));
+    const ids = cat === 'brand' ? BRAND_IDS : Object.keys(TYPES);
+    let h = `<div class="placebody gem-place"><div class="gem-top"><div class="gem-tabs" role="tablist">
+      <button role="tab" class="gtab ${cat === 'brand' ? 'on' : ''}" data-act="gemtab" data-t="brand">Brands</button><button role="tab" class="gtab ${cat === 'type' ? 'on' : ''}" data-act="gemtab" data-t="type">Gun types</button></div>
       <div class="gem-actions"><div class="gem-bank">${GEM_ICON}<b>${G.gems}</b><span>gems</span></div>
       <button class="btn sm gold" data-act="gemgold" ${G.gold < gemGoldPrice() ? 'disabled' : ''} title="Each gem you buy this visit costs more">Buy a gem · ${gemGoldPrice()}g</button></div></div>`;
-    const sec = (cat, title, ids) => `<div class="gsec ${cat}"><h4>${title}</h4><div class="gtracks">${ids.map(id => this.trackHTML(cat, id, own[cat].has(id))).join('')}</div></div>`;
-    h += `<div class="gem-board">${sec('brand', 'Brands', BRAND_IDS)}${sec('type', 'Gun types', Object.keys(TYPES))}</div>`;
+    h += `<div class="glist">${ids.map(id => this.trackHTML(cat, id, own.has(id))).join('')}</div>`;
     return h + `</div>`;
   },
   trackHTML(cat, id, used) {
     const r = trackRank(cat, id), c = upCost(cat, id), U = cat === 'brand' ? UP_BRAND[id] : UP_TYPE[id];
     const col = cat === 'brand' ? brandUiCol(id) : '#c69bff', dmg = cat === 'brand' ? 6 : 4;
     const pips = Array.from({ length: UP_MAX }, (_, k) => `<i class="${k < r ? 'f' : ''}"></i>`).join('');
-    const perk = n => `<li class="${r >= n ? 'got' : ''}"><b>R${n}</b> ${esc(UP_PERK[cat][n])}</li>`;
-    const key = cat + ':' + id;
-    return `<div class="gtrack ${r ? 'tuned' : ''} ${used ? 'used' : ''}" style="--gc:${col}">
-      <div class="gt-h"><span class="gt-n">${esc(cat === 'brand' ? BRANDS[id].name : TYPES[id].name)}</span>${used ? '<span class="gt-u" title="You own a gun this helps">in use</span>' : ''}</div>
-      <div class="gt-p"><span class="upips">${pips}</span> <span>${r}/${UP_MAX}</span></div>
-      <div class="gt-e">Each rank: +${dmg}% damage, ${esc(U.txt)}</div>
-      <ul class="gt-k">${perk(3)}${perk(5)}</ul>
-      ${c == null ? '<div class="gt-max">Maxed</div>' : `<button class="btn xs gold" data-act="gembuy" data-cat="${cat}" data-id2="${id}" ${G.gems < c ? 'disabled' : ''}>Rank ${r + 1} · ${GEM_ICON}${c}</button>`}${this.pendHTML('gem:' + key)}</div>`;
+    const perk = n => { const [nm, d] = upPerk(cat, id, n); return `<div class="gr-k ${r >= n ? 'got' : ''}"><b>Rank ${n} · ${esc(nm)}</b><span>${esc(d)}</span></div>`; };
+    return `<div class="grow ${r ? 'tuned' : ''}" style="--gc:${col}">
+      <div class="gr-n"><div class="gr-t"><b>${esc(cat === 'brand' ? BRANDS[id].name : TYPES[id].name)}</b>${used ? '<span class="gt-u" title="You own a gun this helps">in use</span>' : ''}</div><div class="gr-p"><span class="upips">${pips}</span> ${r}/${UP_MAX}</div></div>
+      <div class="gr-e"><span>Every rank</span>+${dmg}% damage, ${esc(U.txt)}</div>${perk(3)}${perk(5)}
+      <div class="gr-b">${c == null ? '<span class="gt-max">Maxed</span>' : `<button class="btn sm gold" data-act="gembuy" data-cat="${cat}" data-id2="${id}" ${G.gems < c ? 'disabled' : ''}>Rank ${r + 1} · ${GEM_ICON}${c}</button>`}</div>${this.pendHTML('gem:' + cat + ':' + id)}</div>`;
   },
   lockupHTML() {
     const L = G.lockup;
     const gunRow = (g, act, where) => `<div class="lk-row" style="border-left-color:${RAR[gunRarity(g)].color}" data-tip="${g.id}"><img src="${gunImage(g, 120, 60)}" alt=""><div class="lk-t"><div class="rn" style="color:${RAR[gunRarity(g)].color}">${esc(gunName(g))}</div><div class="rs">${lvlTag(g)} ${esc(TYPES[g.type].name)} · ${fmtNum(stats(g).dps)} DPS${where ? ' · ' + where : ''}</div></div><button class="btn xs" data-act="${act}" data-id="${g.id}">${act === 'lockin' ? 'Store →' : '← Take'}</button></div>`;
     const partRow = (p, act) => `<div class="lk-row" style="border-left-color:${RAR[p.rarity].color}"><img src="${partImage(p)}" alt=""><div class="lk-t"><div class="rn" style="color:${RAR[p.rarity].color}">${esc(partName(p))}</div><div class="rs">${esc(BRANDS[p.brand].name)} · ${esc(SLOT_NAMES[p.slot])}</div></div><button class="btn xs" data-act="${act}" data-id="${p.id}">${act === 'lockin' ? 'Store →' : '← Take'}</button></div>`;
     const mine = [...G.loadout.filter(Boolean).map(g => gunRow(g, 'lockin', 'in hand')), ...G.stash.map(g => gunRow(g, 'lockin', 'stash'))].join('');
-    let h = `<div class="placebody lockup-place"><div class="place-intro"><h3>Your lockup</h3><p>Things you leave here stay at the hideout: they don't take space on you, but you can't use them in a stage. Moving things in and out is free.</p></div><div class="lk-cols">`;
+    let h = `<div class="placebody lockup-place"><div class="place-intro"><p>Stored things stay at the hideout and can't be used in a stage.</p></div><div class="lk-cols">`;
     h += `<div class="lk-col"><h4>On you</h4><div class="lk-sub">Guns <small>${G.loadout.filter(Boolean).length} in hand · stash ${G.stash.length}/${G.stashCap}</small></div><div class="lk-list">${mine}</div>
       <div class="lk-sub">Parts bin <small>${G.bin.length}/${G.binCap}</small></div><div class="lk-list">${G.bin.map(p => partRow(p, 'lockin')).join('') || '<div class="empty-note">No loose parts.</div>'}</div></div>`;
     h += `<div class="lk-col"><h4>In the lockup</h4><div class="lk-sub">Guns <small>${L.guns.length}/${L.gunCap}</small></div><div class="lk-list">${L.guns.map(g => gunRow(g, 'lockout')).join('') || '<div class="empty-note">Empty.</div>'}</div>
@@ -727,7 +722,7 @@ const UI = {
     else if (p) {
       inner += `<div class="pbody"><img src="${partImage(p)}" alt=""><div><div class="pn" style="color:${RAR[p.rarity].color}">${esc(partName(p))}</div><div class="pbrand ${p.brand === g.brand ? 'fit' : ''}">${esc(BRANDS[p.brand].name)}</div></div></div>`;
     } else {
-      const innate = s === 'element' && g.innate ? `Innate: <b style="color:${elemCol(g.innate)}">${esc(elemName(g.innate))}</b>` : (shop ? 'Drop or pick a part' : 'Empty');
+      const innate = s === 'element' && g.innate ? `Innate: <b style="color:${elemCol(g.innate)}">${esc(elemName(g.innate))}</b>` : '';
       inner += `<div class="pn" style="color:var(--mute)">Empty</div><div class="pm" style="color:var(--mute)">${innate}</div>`;
     }
     const style = p ? `style="border-left-color:${RAR[p.rarity].color}"` : '';
@@ -774,7 +769,7 @@ const UI = {
     const need = [2, 4, S.t3];
     const m = N ? N.matched : S.matched, tier = N ? N.tier : S.tier;
     let h = `<h3>Factory fit <small>${esc(B.name)}</small></h3><div class="sline">${m} of ${S.nslots} parts are ${esc(B.name)}${pipsHTML(m, S.nslots)}${N && N.matched !== S.matched ? ` <span class="d ${N.matched > S.matched ? 'up' : 'down'}">${N.matched > S.matched ? '+1' : '−1'}</span>` : ''}</div>
-      <div class="sline small">Same-brand parts get ×1.5 bonuses and count toward the set.</div>`;
+      <div class="sline small">Same-brand parts get ×1.5.</div>`;
     h += B.tiers.map((t, i) => `<div class="tier ${tier > i ? 'on' : ''}"><div class="tn">${need[i] === S.nslots && i === 2 ? 'ALL' : need[i]}</div><div><b>${esc(t[0])}</b><span>${esc(t[1])}</span></div></div>`).join('');
     $('syn').innerHTML = h;
   },
@@ -938,7 +933,7 @@ const UI = {
         const cat = a.dataset.cat, tid = a.dataset.id2, c = upCost(cat, tid);
         if (c == null) break; if (G.gems < c) { this.toast(`That takes ${c} gems. Elites, missions and bosses drop them, or buy them here.`, 'bad'); AU.click(); break; }
         const rk = trackRank(cat, tid) + 1;
-        B.pending = { type: 'gem', cat, tid, anchor: 'gem:' + cat + ':' + tid, gems: c, text: `Tune ${trackName(cat, tid)} to rank ${rk}?`, sub: UP_PERK[cat][rk] ? 'Unlocks: ' + UP_PERK[cat][rk] : '' }; AU.click(); break;
+        B.pending = { type: 'gem', cat, tid, anchor: 'gem:' + cat + ':' + tid, gems: c, text: `Tune ${trackName(cat, tid)} to rank ${rk}?`, sub: upPerk(cat, tid, rk) ? 'Unlocks ' + upPerk(cat, tid, rk).join(': ') : '' }; AU.click(); break;
       }
       case 'lockin': { const x = this.findItem(id); if (x && x.kind === 'gun' && G.state === 'inv') this.moveGun(x, { lock: true }); else this.lockIn(id); break; }
       case 'lockout': this.lockOut(id); break;
@@ -946,6 +941,7 @@ const UI = {
       case 'filter': B.filter = B.filter === a.dataset.f ? null : a.dataset.f; break;
       case 'attached': B.showAttached = !B.showAttached; break;
       case 'tab': B.tab = a.dataset.t; B.hover = null; break;
+      case 'gemtab': B.gemTab = a.dataset.t; break;
       case 'ammo': { const t = a.dataset.t, n = Math.min(+a.dataset.n, G.ammoMax[t] - G.ammo[t]), c = this.ammoPrice(t, n); if (n <= 0 || G.gold < c) return; G.gold -= c; G.ammo[t] += n; AU.reload(); this.renderBench(); this.goldFx(-c); return; }
       case 'capUp': { const t = a.dataset.t, c = this.capPrice(t); if (G.gold < c || G.capUp[t] >= 4) return; G.gold -= c; G.capUp[t]++; G.ammoMax[t] += AMMO[t].capUp; AU.install(); this.renderBench(); this.goldFx(-c); return; }
       case 'buy': {

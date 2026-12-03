@@ -142,14 +142,14 @@ function computeStats(g) {
   for (const s of slots) {
     const p = g.parts[s]; if (!p) continue;
     const fit = p.brand === g.brand; if (fit) matched++;
-    const k = fit ? (U ? U.fit : FIT) : 1;
+    const k = fit ? FIT : 1;
     for (const m in p.mods) { const v = p.mods[m]; sum[m] += (m === 'pellets' || m === 'pierce') ? v : v * k; }
     if (p.special) fx[p.special] = true;
     if (p.leg) fx[p.leg] = true;
     if (p.cursed) { fx.cursed = true; fx[p.curse] = true; }
   }
   const t3 = Math.min(6, slots.length);
-  const mt = matched + (U ? U.tierPlus : 0);
+  const mt = matched;
   const tier = mt >= t3 ? 3 : mt >= 4 ? 2 : mt >= 2 ? 1 : 0;
   const br = g.brand;
   if (br === 'scrapjaw' && tier >= 1) sum.mag += .25;
@@ -166,7 +166,7 @@ function computeStats(g) {
   if (U) S.dmg *= U.dmg;
   S.rate = T.rate * (bm.rate || 1) * Math.max(.3, 1 + sum.rate);
   S.mag = Math.max(1, Math.round(T.mag * (bm.mag || 1) * Math.max(.2, 1 + sum.mag)));
-  S.reload = T.reload * (bm.reload || 1) / Math.max(.3, 1 + sum.reload) * (U ? U.reload : 1);
+  S.reload = T.reload * (bm.reload || 1) / Math.max(.3, 1 + sum.reload);
   S.spread = T.spread * (bm.spread || 1) * Math.max(.1, 1 + sum.spread);
   S.recoil = T.recoil * (bm.recoil || 1) * Math.max(0, 1 + sum.recoil);
   S.crit = clamp(.05 + T.crit + (bm.crit || 0) + sum.crit, 0, .9);
@@ -187,12 +187,14 @@ function computeStats(g) {
   S.elem = elem;
   S.elemChance = elem && elem !== 'explosive' ? clamp(T.proc * (bm.elem || 1) * Math.max(0, 1 + sum.elem), 0, 1) : 0;
   S.elemDmg = (bm.elemDmg || 1) * Math.max(.2, 1 + sum.elemDmg);
-  S.fx = fx; S.tier = tier; S.matched = matched; S.nslots = slots.length; S.t3 = t3;
+  S.fx = fx; S.up = U ? U.up : {}; S.tier = tier; S.matched = matched; S.nslots = slots.length; S.t3 = t3;
   // DPS estimate (for comparing)
   // rough value of legendary effects, so the compare cards rank them sensibly
   const LEG_DPS = { boomerang: 1.5, halo: 1.25, wormhole: 1.1, rewind: 1.6, blackhole: 1.25, thrall: 1.1, mirror: 1.45, execute: 1.2, eye: 1.45, trail: 1.15, decoy: 1.05, fractal: 1.35, plague: 1.3 };
   let legK = 1; for (const k in LEG_DPS) if (fx[k]) legK *= LEG_DPS[k];
   if (fx.cursed) for (const k in CURSES) if (fx[k]) legK *= CURSES[k].dps;
+  const UP_DPS = { scrapjaw5: 1.15, dravek5: 1.05, helix5: 1.15, gravewood5: 1.1, aetherion5: 1.12, tossco5: 1.1, blastwerk3: 1.12, blastwerk5: 1.15, zavod5: 1.08, pistol3: 1.25, pistol5: 1.1, smg5: 1.15, shotgun5: 1.2, launcher5: 1.33 };
+  for (const k in UP_DPS) if (S.up[k]) legK *= UP_DPS[k];
   const perShot = S.dmg * S.pellets * (1 + S.crit * (S.critDmg - 1)) * legK;
   const effRate = S.rate * (B.spin ? 1.15 : 1);
   const cycle = fx.infinite ? S.mag / effRate : S.mag / effRate + S.reload;

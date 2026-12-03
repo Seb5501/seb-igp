@@ -1,10 +1,17 @@
-# Illegal Gun Parts — Prototype design reference (v11)
+# Illegal Gun Parts — Prototype design reference (v12)
 
 Playable prototype: https://claude.ai/artifact/1egW7J9PwjcB6MADBJkBPg (single HTML file, keyboard + mouse).
 
 Hosted: https://seb-igp.vercel.app, deployed automatically by Vercel from the `main` branch of GitHub repo `Seb5501/seb-igp` (game in `index.html`, source in `src/`, build with `python3 build.py`). Naming convention for Seb's projects: `seb-<project>`.
 
 ## Changelog
+- **v12 (playtest notes, 3 Dec 2026)**:
+  - **Unique perks**: every brand and gun type unlocks its own perk at rank 3 and rank 5 (28 in total, see Gems and upgrades), replacing the generic ones.
+  - **Madame Violet**: two tabs (Brands, Gun types), each a list: name and rank, the per-rank bonus, both perks, the buy button.
+  - **Stalls** use the whole width and stay centered; the selected gun is shown big when the screen is tall enough; stock cards grow on big screens and sit in a grid.
+  - **Less hand-holding text**: no "drag to rearrange", "drag a gun here", "hover to compare", fee notes or long store intros. Empty slots just say Empty.
+  - **Pathing fix**: melee enemies inside a room walk around tables and shelves instead of pushing into them.
+  - **Fix**: the Assembler always rebuilds into a different gun type.
 - **v11 (playtest notes, 3 Dec 2026)**:
   - **Bosses have twice the health** (and twice the shield).
   - **Tab closes any menu** (stores, inventory, pause, How it works); Esc still works too.
@@ -229,14 +236,29 @@ Between stages the portal leads to a walkable hideout instead of a menu. Time an
     - Shotgun: 6% tighter spread
     - Sniper: +15% crit damage
     - Launcher: +8% blast radius
-  - **Perks:**
-    - Brand rank 3: factory-fit tiers need one fewer matching part.
-    - Brand rank 5: matching parts boost ×1.75 instead of ×1.5.
-    - Type rank 3: +25% ammo capacity for that type.
-    - Type rank 5: +15% damage and 20% faster reloads.
+  - **Perks (v12, unique per track):**
+
+    | Track | Rank 3 | Rank 5 |
+    |---|---|---|
+    | Scrapjaw | Quick Feed: reloads 30% faster | Scrap Bolt: every 8th shot is a heavy bolt (×3 damage, pierces 2) |
+    | Dravek Military | Covering Fire: burst hits slow enemies 30% for 1 s | Kill Order: +20% crit chance while focusing |
+    | Helix Corp | Steady State: accuracy holds 1.5 s after you stop firing | Perfect Lock: +30% damage at full accuracy |
+    | Gravewood & Sons | Quick Hands: reloads 40% faster | Undertaker: crits on enemies under half health deal double |
+    | Aetherion | Lingering Charge: element effects last twice as long | Overload: +40% damage to enemies with 2+ elements on them |
+    | Toss-Co | Fast Hands: reloads (the new gun) 35% faster | Aftershock: thrown guns blow up again 0.45 s later (70% damage) |
+    | BLASTWERK | Shaped Charge: direct hits +50% | Cluster Munitions: explosions scatter 3 bomblets (35% damage) |
+    | Zavod | Warm Barrels: spin never drops below half | Endless Belt: at full spin, 1 in 3 shots costs no ammo |
+    | Pistol | Double Tap: 1 in 4 shots fires a second bullet | Trick Shot: crits ricochet to the nearest enemy |
+    | SMG | Lead Storm: +20% fire rate | Shredder: each hit adds +4% damage taken from you on that enemy (max +40%, resets after 2 s) |
+    | Assault Rifle | Trained Eye: 35% tighter spread | Armor Piercing: +1 pierce, +30% vs armor |
+    | Shotgun | Buckshot: +2 pellets | Point Blank: +60% damage within 190 px |
+    | Sniper | Marksman: +12% crit chance | Overpenetration: shots go through every enemy |
+    | Launcher | Big Payload: +35% blast radius | Twin Tubes: 1 in 3 shots fires a second rocket |
+
+    The old generic perks (one fewer part for factory-fit tiers, ×1.75 matching parts, +25% ammo capacity, +15% damage / faster reloads) are gone. Each rank still gives +6% (brand) or +4% (type) damage plus its stat.
 - **Cost:** 2/3/4/5/6 gems for ranks 1–5 (20 to max a track).
 - **No focus tax (v8):** every track costs the same. The game nudges you toward 1–2 brands or types implicitly: gems are scarce (~40 a run, 20 to max one track), perks sit at ranks 3 and 5, and the cards lean toward what you already use.
-- **The board (v11):** all 14 tracks at once (brands 4×2, gun types 3×2): rank pips, the per-rank bonus, both perks (lit once unlocked), an "in use" tag when you own a gun it helps, and a "Rank N · gems" button. Buying takes two clicks. (v7–v10 used 3 random cards with a 1-gem redraw.)
+- **The list (v12):** two tabs, Brands (8 rows) and Gun types (6 rows). Each row: name, "in use" tag, rank pips; the per-rank bonus; Rank 3 and Rank 5 perks (lit once unlocked); "Rank N · gems" button. Buying takes two clicks. (v11 showed all 14 as tiles on one board; v7–v10 used 3 random cards with a 1-gem redraw.)
 - Upgrades apply through the gun's stats, so cards, compare deltas and DPS include them. They never apply to enemies' guns.
 - The HUD shows gems under gold. Picking up a gem shows "+1 GEM"; spending pops "−N" by the gem counter.
 
@@ -307,6 +329,7 @@ Removed in v6 (they overlapped with brands or plain stats): Twin Fang, Railspike
 
 ## Enemies
 - Surround and telegraphed lunges; rat hit-and-run; burst-firing gunners and shieldbots; armed scavs fight like their gun; elemental elites; boomer chain reactions.
+- **Furniture (v12)**: inside a room, an enemy whose way is blocked by a table or shelf walks around its corners.
 - **Line of sight and pathing (v9)**: every ~0.25 s each enemy checks for walls between it and you. If a building is in the way it walks around the corners (shortest path over the 4 corners) or through the nearest door. Shooters only fire with a clear line.
 - **Personalities (v9)**:
   - Berserker scavs (22% + 3%/stage, red headband): +25% speed, longer reach, faster wind-ups, half the cooldown, charge straight in.

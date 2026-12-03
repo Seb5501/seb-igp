@@ -67,17 +67,35 @@ const UP_TYPE = {
   sniper: { k: 'critDmg', v: .15, txt: '+15% crit damage' },
   launcher: { k: 'splash', v: .08, txt: '+8% blast radius' },
 };
-const UP_PERK = {
-  brand: { 3: 'Factory fit bonuses need one fewer matching part', 5: 'Matching parts boost ×1.75 instead of ×1.5' },
-  type: { 3: '+25% ammo capacity', 5: '+15% damage and 20% faster reloads' },
+// every brand and gun type unlocks its own perk at ranks 3 and 5, built around what that brand or type does
+const UP_PERKS = {
+  brand: {
+    scrapjaw:  { 3: ['Quick Feed', 'Reloads 30% faster'], 5: ['Scrap Bolt', 'Every 8th shot is a heavy bolt: triple damage, pierces 2 enemies'] },
+    dravek:    { 3: ['Covering Fire', 'Burst hits slow enemies by 30%'], 5: ['Kill Order', '+20% crit chance while focusing'] },
+    helix:     { 3: ['Steady State', 'Accuracy stays locked for 1.5 s after you stop firing'], 5: ['Perfect Lock', '+30% damage at full accuracy'] },
+    gravewood: { 3: ['Quick Hands', 'Reloads 40% faster'], 5: ['Undertaker', 'Crits on enemies under half health deal double damage'] },
+    aetherion: { 3: ['Lingering Charge', 'Element effects last twice as long'], 5: ['Overload', 'Enemies suffering 2+ elements take +40% damage from you'] },
+    tossco:    { 3: ['Fast Hands', 'Your next gun appears 35% faster after a throw'], 5: ['Aftershock', 'Thrown guns blow up a second time'] },
+    blastwerk: { 3: ['Shaped Charge', 'Direct hits deal +50% damage'], 5: ['Cluster Munitions', 'Explosions scatter 3 bomblets'] },
+    zavod:     { 3: ['Warm Barrels', 'Spin never drops below half'], 5: ['Endless Belt', 'At full spin, 1 in 3 shots costs no ammo'] },
+  },
+  type: {
+    pistol:   { 3: ['Double Tap', '1 in 4 shots fires a second bullet'], 5: ['Trick Shot', 'Crits ricochet to the nearest enemy'] },
+    smg:      { 3: ['Lead Storm', '+20% fire rate'], 5: ['Shredder', 'Each hit makes that enemy take +4% more from you, up to +40%'] },
+    ar:       { 3: ['Trained Eye', '35% tighter spread'], 5: ['Armor Piercing', 'Bullets pierce one more enemy and deal +30% to armor'] },
+    shotgun:  { 3: ['Buckshot', '+2 pellets per shot'], 5: ['Point Blank', '+60% damage to enemies right next to you'] },
+    sniper:   { 3: ['Marksman', '+12% crit chance'], 5: ['Overpenetration', 'Shots go through every enemy in a line'] },
+    launcher: { 3: ['Big Payload', '+35% blast radius'], 5: ['Twin Tubes', '1 in 3 shots fires a second rocket'] },
+  },
 };
+function upPerk(cat, id, rank) { const t = UP_PERKS[cat][id]; return t && t[rank] ? t[rank] : null; }
 function trackName(cat, id) { return cat === 'brand' ? BRANDS[id].name + ' Tuning' : TYPES[id].name + ' Mastery'; }
 function trackRank(cat, id) { return (G.ups && G.ups[cat][id]) || 0; }
 function upCost(cat, id) { const r = trackRank(cat, id); return r >= UP_MAX ? null : UP_COST[r]; }
 function rankText(cat, id, rank) {
   const U = cat === 'brand' ? UP_BRAND[id] : UP_TYPE[id], who = cat === 'brand' ? BRANDS[id].name + ' guns' : TYPES[id].name + 's';
   const lines = [`${who}: +${cat === 'brand' ? 6 : 4}% damage, ${U.txt}`];
-  if (UP_PERK[cat][rank]) lines.push('Perk: ' + UP_PERK[cat][rank]);
+  const pk = upPerk(cat, id, rank); if (pk) lines.push('Perk: ' + pk.join(': '));
   return lines;
 }
 function upgradeMods(g) {
@@ -87,14 +105,21 @@ function upgradeMods(g) {
   const sum = {};
   if (rb) { const u = UP_BRAND[g.brand]; sum[u.k] = (sum[u.k] || 0) + u.v * rb; }
   if (rt) { const u = UP_TYPE[g.type]; sum[u.k] = (sum[u.k] || 0) + u.v * rt; }
-  return { sum, dmg: (1 + .06 * rb) * (1 + .04 * rt) * (rt >= 5 ? 1.15 : 1), reload: rt >= 5 ? .8 : 1, fit: rb >= 5 ? 1.75 : FIT, tierPlus: rb >= 3 ? 1 : 0, rb, rt };
+  // perks: flags like up.zavod3, up.sniper5 (the stat ones are added straight into the sum here)
+  const up = {};
+  if (rb >= 3) up[g.brand + '3'] = true; if (rb >= 5) up[g.brand + '5'] = true;
+  if (rt >= 3) up[g.type + '3'] = true; if (rt >= 5) up[g.type + '5'] = true;
+  const add = (k, v) => { sum[k] = (sum[k] || 0) + v; };
+  if (up.scrapjaw3) add('reload', .3); if (up.gravewood3) add('reload', .4); if (up.tossco3) add('reload', .35);
+  if (up.smg3) add('rate', .2); if (up.ar3) add('spread', -.35); if (up.ar5) add('pierce', 1);
+  if (up.shotgun3) add('pellets', 2); if (up.sniper3) add('crit', .12); if (up.sniper5) add('pierce', 99); if (up.launcher3) add('splash', .35);
+  return { sum, dmg: (1 + .06 * rb) * (1 + .04 * rt), up, rb, rt };
 }
 function buyUpgrade(cat, id) {
   const c = upCost(cat, id); if (c == null || G.gems < c) return false;
   G.gems -= c;
   G.ups[cat][id] = trackRank(cat, id) + 1;
   const r = G.ups[cat][id];
-  if (cat === 'type' && r === 3) { G.ammoMax[id] = Math.round(G.ammoMax[id] * 1.25); }
   G.upVer++;
   return r;
 }
@@ -131,7 +156,7 @@ function startHub() {
   UI.hubRefresh();
   makeGroundPattern();
   UI.banner('THE HIDEOUT', 'Stage ' + G.stage + ' cleared · rest up, rebuild, restock');
-  if (!G.hubSeen) { G.hubSeen = true; UI.toast('Press Tab to rebuild your guns: everything in your lockup is right there too. Walk up to a shop and press E. Shoot the dummies on the range to test your guns; ammo is free in here. Take the van when you\'re ready.', 'tip', 12000); }
+  if (!G.hubSeen) { G.hubSeen = true; UI.toast('Tab: rebuild your guns. E at a shop. Ammo is free on the range. The van leaves when you\'re ready.', 'tip', 9000); }
 }
 function genHub() {
   G.biome = HUB_BIOME; G.obstacles = []; G.walls = []; G.stations = []; G.bounds = HUB;

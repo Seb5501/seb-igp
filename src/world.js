@@ -73,16 +73,17 @@ function bestDoor(b, x, y, tx, ty) {
   return best;
 }
 // where an enemy should walk to get at (tx, ty), or null if it can just go straight
-function navTarget(e, tx, ty) {
-  const be = bldAt(e.x, e.y), bt = bldAt(tx, ty);
-  let gx = tx, gy = ty;
-  if (be && be !== bt) { const [o, i] = bestDoor(be, e.x, e.y, tx, ty); return wallBetween(e.x, e.y, o.x, o.y) ? i : o; } // inside: walk to the door, then out
-  if (bt && bt !== be) { const [o, i] = bestDoor(bt, e.x, e.y, tx, ty); if (!wallBetween(e.x, e.y, i.x, i.y)) return i; gx = o.x; gy = o.y; } // outside: head for the door
-  const b = wallBetween(e.x, e.y, gx, gy);
-  if (!b || b === be) return gx === tx && gy === ty ? null : { x: gx, y: gy };
-  // a building is in the way: shortest walk around its corners (tiny graph: you, 4 corners, the goal)
-  const m = e.r + 28, sx = b.x + 3, sy = b.y + 3, sw = b.w - 6, sh = b.h - 6;
-  const N = [{ x: e.x, y: e.y }, { x: b.x - m, y: b.y - m }, { x: b.x + b.w + m, y: b.y - m }, { x: b.x - m, y: b.y + b.h + m }, { x: b.x + b.w + m, y: b.y + b.h + m }, { x: gx, y: gy }];
+function wallHit(x1, y1, x2, y2) {
+  for (const b of G.blds) {
+    if (!segRect(x1, y1, x2, y2, b.x, b.y, b.w, b.h)) continue;
+    for (const w of b.walls) if (segRect(x1, y1, x2, y2, w.x, w.y, w.w, w.h)) return { b, w };
+  }
+  return null;
+}
+// shortest walk around one rectangle (a building from outside, or a table/shelf inside): you, its 4 corners, the goal
+function aroundRect(e, rx, ry, rw, rh, gx, gy, m) {
+  const sx = rx + 3, sy = ry + 3, sw = rw - 6, sh = rh - 6;
+  const N = [{ x: e.x, y: e.y }, { x: rx - m, y: ry - m }, { x: rx + rw + m, y: ry - m }, { x: rx - m, y: ry + rh + m }, { x: rx + rw + m, y: ry + rh + m }, { x: gx, y: gy }];
   const clear = (a, c) => !segRect(a.x, a.y, c.x, c.y, sx, sy, sw, sh);
   const D = [0, 1e18, 1e18, 1e18, 1e18, 1e18], prev = [-1, -1, -1, -1, -1, -1], done = [];
   for (let k = 0; k < 6; k++) {
@@ -93,7 +94,23 @@ function navTarget(e, tx, ty) {
   let v = 5; if (prev[v] < 0) return null;
   while (prev[v] > 0) v = prev[v];
   if (v !== 5 && Math.hypot(N[v].x - e.x, N[v].y - e.y) < 10) { let w = 5; while (prev[w] > 0 && prev[w] !== v) w = prev[w]; return N[w]; }
-  return v === 5 && gx === tx && gy === ty ? null : N[v];
+  return N[v];
+}
+// where an enemy should walk to get at (tx, ty), or null if it can just go straight
+function navTarget(e, tx, ty) {
+  const be = bldAt(e.x, e.y), bt = bldAt(tx, ty);
+  let gx = tx, gy = ty;
+  if (be && be !== bt) { const [o, i] = bestDoor(be, e.x, e.y, tx, ty); return wallBetween(e.x, e.y, o.x, o.y) ? i : o; } // inside: walk to the door, then out
+  if (bt && bt !== be) { const [o, i] = bestDoor(bt, e.x, e.y, tx, ty); if (!wallBetween(e.x, e.y, i.x, i.y)) return i; gx = o.x; gy = o.y; } // outside: head for the door
+  const hit = wallHit(e.x, e.y, gx, gy);
+  const goal = gx === tx && gy === ty ? null : { x: gx, y: gy };
+  if (!hit) return goal;
+  if (hit.b === be) { // same room: step around the table or shelf in the way
+    if (hit.w.kind === 'wall') return goal;
+    const w = hit.w; return aroundRect(e, w.x, w.y, w.w, w.h, gx, gy, e.r + 10) || goal;
+  }
+  const b = hit.b; const wp = aroundRect(e, b.x, b.y, b.w, b.h, gx, gy, e.r + 28); // a building is in the way: walk around it
+  return wp && (wp.x !== gx || wp.y !== gy) ? wp : goal;
 }
 
 // ---------------- buildings ----------------

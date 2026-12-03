@@ -85,7 +85,8 @@ function bossSetup(e) {
 }
 function asmNewGun(e, oldType) {
   const types = TYPE_IDS.filter(t => t !== oldType);
-  e.gun = makeGun({ level: itemLevel(), rarity: 3, type: pick(types), luck: luckNow() }); e.gun.enemyGun = true;
+  for (let k = 0; k < 20; k++) { e.gun = makeGun({ level: itemLevel(), rarity: 3, type: pick(types), luck: luckNow() }); if (e.gun.type !== oldType) break; } // the brand picked might not make that type; reroll until it really changes
+  e.gun.enemyGun = true;
   const el = stats(e.gun).elem;
   e.gunCol = el && ELEMENTS[el] && el !== 'explosive' ? ELEMENTS[el].color : '#ffb070';
   e.gunAff = el === 'fire' ? 'blazing' : el === 'cryo' ? 'glacial' : null;
