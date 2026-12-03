@@ -38,7 +38,7 @@ async def main():
         check('flawless boss -> +1 container; hit -> none', r['m1'] == r['m0'] + 2 and r['m2'] == r['m1'], r)
         # --- shop
         await ev("""() => { const I = IGP, G = I.G; G.enemies = []; G.boss = null; G.portal.state = 'open'; G.gold = 800;
-          G.stash.push(I.makeGun({ rarity: 3, level: 1, type: G.loadout[0].type })); G.loot = []; I.enterPortal(); }""")
+          G.stash.push(I.makeGun({ rarity: 3, level: 1, type: G.loadout[0].type })); G.loot = []; I.enterPortal(); I.UI.openStation('chop'); }""")
         await pg.wait_for_timeout(500)
         await pg.screenshot(path=str(OUT / 'v4_02_workbench.png'))
         n_att = await ev("document.querySelectorAll('.bpart.attached').length")
@@ -56,14 +56,14 @@ async def main():
         check('unbolt with full bin explains why (visible toast)', 'Bin full' in (lbl or '') and 'full' in toast and vis, (lbl, toast[:90], vis))
         await pg.screenshot(path=str(OUT / 'v4_03_binfull.png'))
         await ev("() => { IGP.G.bin = IGP.G.bin.slice(0, 5); IGP.UI.renderBench(); }")
-        for t, name in [('market', 'v4_04_market'), ('medic', 'v4_05_medic'), ('ammo', 'v4_06_ammo')]:
-            await pg.click(f'[data-act="tab"][data-t="{t}"]'); await pg.wait_for_timeout(300)
+        await pg.click('[data-act="tab"][data-t="market"]'); await pg.wait_for_timeout(300); await pg.screenshot(path=str(OUT / 'v4_04_market.png'))
+        for st, name in [('medic', 'v4_05_medic'), ('ammo', 'v4_06_ammo')]:
+            await ev(f"() => {{ IGP.UI.closeStation(); IGP.UI.openStation('{st}'); }}"); await pg.wait_for_timeout(300)
             await pg.screenshot(path=str(OUT / f'{name}.png'))
         # buy ammo fill
         r = await ev("""() => { const t = IGP.G.loadout[0] ? IGP.G.loadout.find(Boolean).type : 'pistol'; const before = IGP.G.ammo[t]; const btn = document.querySelector(`[data-act="ammo"][data-t="${t}"]`); if (btn) btn.click(); return { before, after: IGP.G.ammo[t] }; }""")
         check('ammo dump sells ammo', r['after'] > r['before'], r)
-        await pg.click('[data-act="tab"][data-t="bench"]'); await pg.wait_for_timeout(200)
-        await pg.click('[data-act="continue"]'); await pg.wait_for_timeout(1500)
+        await pg.click('[data-act="continue"]'); await pg.wait_for_timeout(200); await ev("() => IGP.leaveHub()"); await pg.wait_for_timeout(1300)
         await pg.mouse.move(900, 300); await pg.mouse.down(); await pg.wait_for_timeout(1200); await pg.mouse.up()
         await pg.screenshot(path=str(OUT / 'v4_07_stage2.png'))
         print('errors', errs)

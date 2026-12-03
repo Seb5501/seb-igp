@@ -34,6 +34,7 @@
   </div>
   <div class="hud-tr">
     <div class="gold"><b id="goldTxt">0</b><span>gold</span></div>
+    <div class="gems"><b id="gemTxt">0</b><span>gems</span></div>
     <div class="caps" id="capsTxt"></div>
     <canvas id="mini" width="150" height="150"></canvas>
   </div>
@@ -90,8 +91,12 @@
           <li>Enemies come to you. Every kill drops <b class="g">gold</b>, and the longer you take, the harder it gets.</li>
           <li>Spend gold on crates around the map: gun crates, brand lockers, fence stalls (pick 1 of 3 parts), black-market cases. Press <b>E</b> to pick up what drops. Hold <b>E</b> on a gun to equip it on the spot. Most parts come from stripping guns you find.</li>
           <li>When you're ready, find the <b class="p">portal</b> and press <b>E</b> to summon the boss.</li>
-          <li>Kill the boss and the portal opens. <b>No new enemies spawn after that</b>, so loot up and step through to the <b>Chop Shop</b>.</li>
+          <li>Kill the boss and the portal opens. <b>No new enemies spawn after that</b>, so loot up and step through to <b>the Hideout</b>.</li>
         </ol>
+        <h3>The Hideout</h3>
+        <p>Between stages you walk around the Hideout. Press E at a counter: <b>Rusty's Chop Shop</b> rebuilds guns and sells odds and ends from the back room, <b>Boomtown Ammo</b> sells ammo and capacity, <b>Doc Stitches</b> sells hearts and armor, and <b>Madame Violet</b> trades gems for upgrades. Shoot the dummies on the range to see your real DPS against flesh, armor and shields (ammo is free there). Your <b>lockup</b> stores guns and parts you don't want to carry. The van takes you to the next stage, and time doesn't pass while you're there.</p>
+        <h3>Gems and focus</h3>
+        <p>Elites sometimes drop a purple <b>gem</b>, bounties drop 2 and bosses drop 3. Madame Violet offers three cards at a time, each tuning one <b>brand</b> or one <b>gun type</b> up to rank 5, with perks at ranks 3 and 5. Your first 2 brands and first 2 gun types become your <b>focus</b>; anything else costs double. Pick a lane.</p>
         <h3>The goal</h3>
         <p>Fight through <b>6 stages</b>. The stage 6 portal holds <b>the Kingpin</b>, who owns every illegal part in the city. Beat him to win the run, then keep going for as long as you last if you like. Five other bosses guard stages 1 to 5, including <b>the Assembler</b>, which rebuilds its gun mid-fight and drops it when it dies.</p>
         <h3>Wanted</h3>
@@ -105,13 +110,13 @@
         <h3>Loot is rare</h3>
         <p>Enemy drops are stingy: about 90% common, 9% uncommon, 0.9% rare, 0.09% epic and 0.009% legendary. Crates roll better, black-market cases are rare or better, and each boss has a 5% chance at a legendary.</p>
         <h3>Limited space</h3>
-        <p>Your stash holds 2 guns and your parts bin 12 parts. Both can be expanded at the Chop Shop. When you're full, drop things from the inventory (Tab).</p>
+        <p>Your stash holds 2 guns and your parts bin 12 parts. Both can be expanded in the back room of Rusty's Chop Shop, and your lockup at the Hideout holds more. When you're full, drop things from the inventory (Tab).</p>
         <h3>Limited ammo</h3>
         <p>Each weapon type has its own ammo pool (pistol 200, SMG 360, rifle 280, shotgun 80, sniper 48, launcher 12) shared by all guns of that type. Reloading draws from it. Enemies sometimes drop ammo for the guns you carry, a bit more often when you're low, so don't count on it. Ammo Caches on the map refill half of everything, and the Chop Shop's Ammo Dump sells refills and capacity.</p>
         <h3>Health</h3>
         <p>You have <b>3 hearts</b>. A hit costs half a heart; elites, bruiser charges, explosions, snipers and bosses cost a whole one. Armor blocks one hit. Beat a boss without taking any damage (armor counts) and you earn a heart container. The Chop Shop patches up 1 heart and its Medic sells more.</p>
         <h3>Parts are locked during a stage</h3>
-        <p>You can only rebuild guns between stages. During a stage you can swap whole guns (Tab), but every part stays bolted in until the Chop Shop. Installing a part into an empty slot is free. <b>Unbolting a part costs gold</b>, so choose what to take apart.</p>
+        <p>You can only rebuild guns between stages. During a stage you can swap whole guns (Tab), but every part stays bolted in until you reach Rusty's Chop Shop at the Hideout. Installing a part into an empty slot is free. <b>Unbolting a part costs gold</b>, so choose what to take apart.</p>
         <h3>How a gun is built</h3>
         <p>The <b>body</b> sets the brand, the weapon type and the brand's gimmick. Seven slots bolt onto it: <b>barrel</b>, <b>magazine</b>, <b>grip</b>, <b>sight</b>, <b>stock</b>, <b>accessory</b> and <b>element chip</b>. Barrels and accessories only fit their own weapon type. The accessory sets the gun's prefix (Ferocious, Feral, Stabby…).</p>
         <h3>Factory fit</h3>
@@ -143,7 +148,8 @@
         <button class="btn sm" data-dev="legend">Drop a legendary</button>
         <button class="btn sm" data-dev="boss">Summon boss now</button>
         <button class="btn sm" data-dev="kill">Kill all enemies</button>
-        <button class="btn sm" data-dev="shop">Skip to Chop Shop</button>
+        <button class="btn sm" data-dev="shop">Skip to the Hideout</button>
+        <button class="btn sm" data-dev="gems">+10 gems</button>
         <button class="btn sm" data-dev="god">Toggle god mode</button>
         <button class="btn sm" data-dev="wanted">Spawn the WANTED target</button>
         <button class="btn sm" data-dev="stage">Skip to next stage</button>

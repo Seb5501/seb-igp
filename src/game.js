@@ -52,8 +52,10 @@ function nearestEnemy(x, y, r, skip) {
 // ---------------- run / stage ----------------
 function newRun(starter) {
   G.stage = 1; G.runTime = 0; G.gold = 0; G.kills = 0; G.costMult = 1;
-  G.stats = { dmg: 0, gold: 0, kills: 0, chests: 0, bosses: 0, parts: 0, guns: 0, bounties: 0 };
+  G.stats = { dmg: 0, gold: 0, kills: 0, chests: 0, bosses: 0, parts: 0, guns: 0, bounties: 0, gems: 0 };
   G.won = false; G.endless = false; G.victoryT = 0;
+  G.gems = 0; G.ups = { brand: {}, type: {} }; G.focus = { brand: [], type: [] }; G.upVer = (G.upVer || 0) + 1; G.gemOffers = [];
+  G.lockup = { guns: [], parts: [], gunCap: 6, partCap: 30 }; G.hub = false; G.hubSeen = false; G.walls = []; G.bounds = null; G.stations = [];
   G.stashCap = 2; G.binCap = 12; G.stashUp = 0; G.binUp = 0; G.eHold = null; G.hearts = true; // every run uses hearts
   G.limitedAmmo = true; G.ammo = {}; G.ammoMax = {}; G.capUp = {}; // and per-type ammo pools
   for (const t of TYPE_IDS) { G.capUp[t] = 0; G.ammoMax[t] = AMMO[t].max; G.ammo[t] = Math.round(AMMO[t].max * (t === starter.type ? 1 : .5)); }
@@ -65,6 +67,7 @@ function newRun(starter) {
 }
 
 function startStage() {
+  G.hub = false; G.walls = []; G.bounds = null; G.stations = [];
   G.biome = biomeForStage();
   G.costMult = Math.pow(diffNow(), 1.25);
   G.feeMult = Math.pow(diffNow(), .5); // unbolting scales gentler than crates
@@ -147,7 +150,7 @@ function collectLoot(L) {
     UI.lootToast(it, free >= 0 ? 'Equipped in slot ' + (free + 1) : 'Sent to your stash');
   } else {
     G.bin.push(it); G.stats.parts++;
-    UI.lootToast(it, 'Parts bin · install at the Chop Shop');
+    UI.lootToast(it, 'Parts bin · install at the Hideout');
   }
   AU.loot(it.kind === 'gun' ? gunRarity(it) : it.rarity);
   addFx({ kind: 'ring', x: L.x, y: L.y, r: 6, R: 40, t: 0, life: .35, col: RAR[it.kind === 'gun' ? gunRarity(it) : it.rarity].color });
@@ -187,7 +190,7 @@ function dropAmmo(x, y, n = 1, mult = 1, big = false, hp = 0) {
 }
 // never a hard lock: if every gun you carry is bone dry, a small box turns up every few seconds
 function ammoSafety(dt) {
-  if (!G.limitedAmmo) return;
+  if (!G.limitedAmmo || G.hub) return;
   const dry = G.loadout.every(g => !g || stats(g).fx.infinite ? !g : g.ammo <= 0 && G.ammo[g.type] <= 0);
   if (!dry) { G.dryT = 0; return; }
   G.dryT = (G.dryT || 0) + dt;
@@ -251,7 +254,7 @@ function spawnEnemy(id, x, y, elite = false) {
     gold: 2 * GOLD_K * d * D.cost * (elite ? 3 : 1), lvl: Math.floor(lv),
   };
   if (id === 'scav' && (G.stage > 1 || G.stageTime > 45) && rnd() < Math.min(.35, .18 + .05 * (G.stage - 1))) {
-    e.gun = makeGun({ level: Math.max(1, Math.floor(lv)), pool: 'world' }); e.ai = 'armed'; e.gold *= 1.5;
+    e.gun = makeGun({ level: Math.max(1, Math.floor(lv)), pool: 'world' }); e.gun.enemyGun = true; e.ai = 'armed'; e.gold *= 1.5;
     e.ag = ARMED[e.gun.type]; e.shootCd = .8 + rnd() * 1.2;
     const el = stats(e.gun).elem; e.bcol = el && ELEMENTS[el] && el !== 'explosive' ? ELEMENTS[el].color : null;
   }
@@ -266,6 +269,7 @@ function spawnEnemy(id, x, y, elite = false) {
 }
 
 function spawnTick(dt) {
+  if (G.hub) return;
   if (G.portal && G.portal.state === 'open') return; // once the boss is dead: no new spawns
   const d = diffNow();
   const bossOn = G.boss && !G.boss.dead;
@@ -303,6 +307,7 @@ function killEnemy(e, o = {}) {
     const lootCh = e.elite ? (b && b.fx && b.fx.lucky ? 1 : .3) : .015;
     if (rnd() < lootCh) dropLoot(randomLoot({ gunChance: e.elite ? .6 : .5, pool: e.elite ? 'elite' : 'world' }), e.x, e.y);
     if (G.limitedAmmo) dropAmmo(e.x, e.y, e.elite ? 2 : 1, 1, false, e.maxHp + e.maxShield);
+    if (e.elite && !e.wanted && rnd() < .25) dropGems(e.x, e.y, 1);
   }
   if (e.id === 'boomer' && e.primed && !e.blown) boomerBlast(e);
   addFx({ kind: 'burst', x: e.x, y: e.y, t: 0, life: .35, col: e.D ? e.D.col : '#fff', n: e.elite ? 14 : 7, r: e.r });
@@ -341,6 +346,7 @@ function hurtEnemy(e, amt, elem, o = {}) {
     if (resist || eff < 1) { col = '#8f8a7e'; size *= .85; } else if (eff >= 1.5) size *= 1.2;
     addText(e.x + (rnd() - .5) * 16, e.y - e.r - 4, fmtNum(dealt) + (o.crit ? '!' : ''), col, size);
   }
+  if (e.dummy) { dummyHit(e, dealt); return dealt; }
   // Reaper Sight: low enemies die outright
   if (e.hp > 0 && !o.dot && o.b && o.b.fx && o.b.fx.execute && (e.hp + Math.max(0, e.shield)) <= (e.maxHp + e.maxShield) * (e.boss ? .08 : .25)) {
     G.stats.dmg += e.hp; e.hp = 0; e.shield = 0;
@@ -445,7 +451,7 @@ function fireGun(g, S, extraBurst = false, off = false) {
 function startReload(g, S) {
   if (g.reloadT > 0 || S.fx.infinite) return;
   if (g.ammo >= S.mag) return;
-  if (G.limitedAmmo && G.ammo[g.type] <= 0) { noAmmo(); return; }
+  if (G.limitedAmmo && !G.hub && G.ammo[g.type] <= 0) { noAmmo(); return; }
   const B = BRANDS[g.brand];
   if (B.toss) { throwGun(g, S); if (G.limitedAmmo) g.ammo = 0; } // the thrown gun takes its rounds with it
   if (g.brand === 'scrapjaw' && S.tier >= 3 && g.ammo <= 0) {
@@ -468,7 +474,7 @@ function throwGun(g, S, x = P.x, y = P.y, a = P.aim, scale = 1, depth = 0) {
 
 function finishReload(g, S) {
   g.reloadT = 0;
-  if (G.limitedAmmo && !S.fx.infinite) { const take = Math.min(S.mag - g.ammo, G.ammo[g.type]); g.ammo += take; G.ammo[g.type] -= take; }
+  if (G.limitedAmmo && !G.hub && !S.fx.infinite) { const take = Math.min(S.mag - g.ammo, G.ammo[g.type]); g.ammo += take; G.ammo[g.type] -= take; }
   else g.ammo = S.mag;
 }
 function updateGun(dt) { updateMainGun(dt); updateOffhand(dt); }
@@ -559,6 +565,7 @@ function updateBullets(dt) {
     if (b.life <= 0) { bulletEnd(b); continue; }
     if (b.x < 0 || b.y < 0 || b.x > WORLD || b.y > WORLD) { b.dead = true; continue; }
     for (const o of G.obstacles) if (dist2(b.x, b.y, o.x, o.y) < o.r * o.r) { bulletEnd(b); break; }
+    if (G.hub && !b.dead && (inWall(b.x, b.y) || b.x < HUB.x0 || b.x > HUB.x1 || b.y < HUB.y0 || b.y > HUB.y1)) bulletEnd(b);
     if (b.dead) continue;
     near(b.x, b.y, b.r + 40, e => {
       if (b.hit.includes(e) || e.under) return;
@@ -617,6 +624,7 @@ function updateEnemies(dt) {
       if (e.dead) continue;
     }
     if (e.maxShield > 0 && e.shield < e.maxShield) { e.shT -= dt; if (e.shT <= 0) e.shield = Math.min(e.maxShield, e.shield + e.maxShield * .25 * dt); }
+    if (e.dummy) continue;
     if (e.boss) { updateBoss(e, dt); continue; }
     const dec = G.leg.decoys.length ? legDecoyFor(e) : null;
     if (dec) { // Smoke & Mirrors: this enemy goes after the decoy instead of you
@@ -747,7 +755,10 @@ function pushOut(e) {
     const dx = e.x - o.x, dy = e.y - o.y, rr = o.r + e.r, dd = dx * dx + dy * dy;
     if (dd < rr * rr) { const d = Math.sqrt(dd) || 1; e.x = o.x + dx / d * rr; e.y = o.y + dy / d * rr; }
   }
-  e.x = clamp(e.x, e.r, WORLD - e.r); e.y = clamp(e.y, e.r, WORLD - e.r);
+  if (G.walls && G.walls.length) for (const w of G.walls) pushOutRect(e, w);
+  const Bd = G.bounds;
+  if (Bd) { e.x = clamp(e.x, Bd.x0 + e.r, Bd.x1 - e.r); e.y = clamp(e.y, Bd.y0 + e.r, Bd.y1 - e.r); }
+  else { e.x = clamp(e.x, e.r, WORLD - e.r); e.y = clamp(e.y, e.r, WORLD - e.r); }
 }
 function eBullet(x, y, a, spd, dmg, r, extra = {}) {
   G.ebullets.push({ x, y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, dmg, r, life: 3.2, ...extra });
@@ -846,6 +857,7 @@ function updateBoss(e, dt) {
 function bossDied(e) {
   G.stats.bosses++;
   bossDrops(e);
+  dropGems(e.x, e.y, e.D.final ? 5 : 3);
   G.portal.state = 'open';
   addFx({ kind: 'boom', x: e.x, y: e.y, R: 160, t: 0, life: .6, col: '#ffcf3a' }); G.cam.shake = 16; AU.boom(2);
   const L = luckNow(), lv = itemLevel();
@@ -930,7 +942,7 @@ function updatePickups(dt) {
     p.t += dt;
     const d = Math.hypot(P.x - p.x, P.y - p.y) || 1;
     const full = p.kind === 'ammo' && G.ammo[p.at] >= G.ammoMax[p.at];
-    const mag = p.kind === 'ammo' ? 300 : 170;
+    const mag = p.kind === 'ammo' ? 300 : p.kind === 'gem' ? 260 : 170;
     if (p.t > .3 && d < mag && !full) { const s = 650 * Math.max(0, 1 - d / (mag + 30)) + 220; p.vx = (P.x - p.x) / d * s; p.vy = (P.y - p.y) / d * s; }
     else { p.vx *= Math.pow(.05, dt); p.vy *= Math.pow(.05, dt); }
     p.x += p.vx * dt; p.y += p.vy * dt;
@@ -938,6 +950,7 @@ function updatePickups(dt) {
       p.dead = true;
       if (p.kind === 'ammo') { G.ammo[p.at] = Math.min(G.ammoMax[p.at], G.ammo[p.at] + p.v); addText(P.x, P.y - 22, '+' + p.v + ' ' + AMMO[p.at].label, AMMO[p.at].col, .9); AU.coin(); }
       if (p.kind === 'gold') { G.gold += p.v; G.stats.gold += p.v; AU.coin(); }
+      else if (p.kind === 'gem') { G.gems += p.v; G.stats.gems += p.v; addText(P.x, P.y - 26, '+' + p.v + ' GEM', '#c991ff', 1.1); AU.loot(3); UI.gemFx(p.v); }
       else if (p.kind === 'heal') { if (G.hearts) { if (P.hearts < P.maxHearts) P.hearts++; else G.gold += Math.round(10 * costScale()); addText(P.x, P.y - 24, '+½ HEART', '#ff6a7a'); } else { P.hp = Math.min(P.maxHp, P.hp + P.maxHp * .1); addText(P.x, P.y - 24, '+HP', '#6dff8a'); } }
     }
   }
@@ -955,6 +968,7 @@ function updatePickups(dt) {
 function findInteract() {
   let best = null, bd = 1e12;
   const consider = (d, max, obj) => { if (d < max * max && d < bd) { bd = d; best = obj; } };
+  if (G.hub) { for (const s of G.stations) consider(dist2(s.x, s.y, P.x, P.y), s.r, { kind: 'station', s }); return best; }
   for (const L of G.loot) if (!L.dead && L.t > .35) consider(dist2(L.x, L.y, P.x, P.y), 58, { kind: 'loot', L });
   for (const ch of G.chests) {
     if (ch.open) continue;
@@ -968,6 +982,7 @@ function findInteract() {
 function interactDown() {
   const it = findInteract(); if (!it) return;
   if (it.kind === 'loot') { G.eHold = { L: it.L, t: 0, done: false }; return; }
+  if (it.kind === 'station') { if (it.s.kind === 'exit') tryLeaveHub(); else UI.openStation(it.s.kind); return; }
   if (it.kind === 'chest') openChest(it.ch);
   else if (it.kind === 'offer') buyOffer(it.ch, it.o);
   else if (it.kind === 'portal') {
@@ -1001,9 +1016,7 @@ function enterPortal() {
   G.loot = []; G.eHold = null;
   AU.portal();
   P.hp = P.maxHp; P.shield = P.maxShield;
-  if (G.hearts) P.hearts = Math.min(P.maxHearts, P.hearts + 2); // the fence patches you up: +1 heart
-  G.state = 'shop';
-  UI.openShop();
+  startHub(); // walk around the hideout between stages
 }
 function nextStage() { G.stage++; startStage(); }
 
@@ -1024,7 +1037,7 @@ function updateFx(dt) {
 }
 
 // ---------------- first-stage hints ----------------
-const HINTS = [[1.5, 'Kill enemies for gold. Press E at a crate to buy it, then E again to pick up what drops. Hold E on a gun to equip it.'], [75, 'Colored rings mark elites. Each one resists an element, so keep a second gun with a different element.'], [16, 'Hold right mouse to focus: tighter aim and more crits. Space dashes.'], [34, 'Found parts wait in your bin. You can only bolt them on at the Chop Shop, after the boss.'], [55, 'The purple arrow points to the portal. Press E there when you are ready for the boss.'], [95, 'Enemy level rises with time. Guns drop at the enemy level, and a gun that falls 3+ levels behind shows in red.'], [130, 'Melee enemies flash red before they lunge. Dash through, or step aside.']];
+const HINTS = [[1.5, 'Kill enemies for gold. Press E at a crate to buy it, then E again to pick up what drops. Hold E on a gun to equip it.'], [75, 'Colored rings mark elites. Each one resists an element, so keep a second gun with a different element.'], [16, 'Hold right mouse to focus: tighter aim and more crits. Space dashes.'], [34, 'Found parts wait in your bin. You can only bolt them on at the Hideout, after the boss.'], [55, 'The purple arrow points to the portal. Press E there when you are ready for the boss.'], [95, 'Enemy level rises with time. Guns drop at the enemy level, and a gun that falls 3+ levels behind shows in red.'], [130, 'Melee enemies flash red before they lunge. Dash through, or step aside.']];
 function hints() {
   if (G.stage !== 1) return;
   if (G.limitedAmmo && G.stageTime >= 8 && G.stageTime - G.dt0 < 8) UI.toast('Limited ammo: your reserve for each weapon type is next to the magazine count. Enemies drop ammo for the guns you carry, and Ammo Caches refill half of everything.', 'tip', 10000);
@@ -1036,7 +1049,7 @@ function update(dt) {
   G.time += dt;
   if (G.state !== 'play') return;
   if (G.hitstop > 0) { G.hitstop -= dt; updateFx(dt * .2); return; }
-  G.runTime += dt; G.stageTime += dt; G.dt0 = dt; hints();
+  if (!G.hub) { G.runTime += dt; G.stageTime += dt; G.dt0 = dt; hints(); }
   input.wx = G.cam.x + (input.mx - VW / 2) / ZOOM; input.wy = G.cam.y + (input.my - VH / 2) / ZOOM;
   gridBuild();
   updatePlayer(dt);
@@ -1053,6 +1066,7 @@ function update(dt) {
   updateWanted();
   updateHazards(dt * G.slow);
   updateVictory(dt);
+  if (G.hub) hubUpdate(dt);
   updatePickups(dt);
   ammoSafety(dt);
   updateFx(dt);

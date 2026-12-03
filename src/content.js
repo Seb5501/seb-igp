@@ -10,7 +10,7 @@ function bossForStage(st = G.stage) {
 function biomeForStage(st = G.stage) { return isFinalStage(st) ? FINAL_BIOME : BIOMES[((st - 1) % FINAL_STAGE) % BIOMES.length]; }
 
 function armScav(e, type) {
-  e.gun = makeGun({ level: Math.max(1, e.lvl || 1), pool: 'world', type }); e.ai = 'armed';
+  e.gun = makeGun({ level: Math.max(1, e.lvl || 1), pool: 'world', type }); e.gun.enemyGun = true; e.ai = 'armed';
   e.ag = ARMED[e.gun.type]; e.shootCd = .8 + rnd() * 1.2;
   const el = stats(e.gun).elem; e.bcol = el && ELEMENTS[el] && el !== 'explosive' ? ELEMENTS[el].color : null;
 }
@@ -47,6 +47,7 @@ function wantedRoam(e, dt) {
 function wantedKilled(e) {
   const W = G.wanted; if (!W || W.done) return;
   W.done = true; W.e = null; G.stats.bounties = (G.stats.bounties || 0) + 1;
+  dropGems(e.x, e.y, 2);
   dropLoot(makeGun({ level: itemLevel(), luck: luckNow() + .1, floor: 2, pool: 'elite' }), e.x, e.y, 1.3);
   dropLoot(makePart({ luck: luckNow(), pool: 'market' }), e.x, e.y, 1.3);
   for (let i = 0; i < 8; i++) G.pickups.push({ kind: 'gold', v: Math.round(W.bounty / 8), x: e.x, y: e.y, vx: (rnd() - .5) * 360, vy: (rnd() - .5) * 360, t: 0 });
@@ -80,7 +81,7 @@ function bossSetup(e) {
 }
 function asmNewGun(e, oldType) {
   const types = TYPE_IDS.filter(t => t !== oldType);
-  e.gun = makeGun({ level: itemLevel(), rarity: 3, type: pick(types), luck: luckNow() });
+  e.gun = makeGun({ level: itemLevel(), rarity: 3, type: pick(types), luck: luckNow() }); e.gun.enemyGun = true;
   const el = stats(e.gun).elem;
   e.gunCol = el && ELEMENTS[el] && el !== 'explosive' ? ELEMENTS[el].color : '#ffb070';
   e.gunAff = el === 'fire' ? 'blazing' : el === 'cryo' ? 'glacial' : null;
@@ -191,7 +192,7 @@ function bossAttack(e, dt, dx, dy, d) {
 }
 function bossDrops(e) {
   if (e.id === 'assembler' && e.gun) {
-    const g = e.gun; g.level = itemLevel(); resetGunState(g); touch(g);
+    const g = e.gun; g.enemyGun = false; g.level = itemLevel(); resetGunState(g); touch(g);
     dropLoot(g, e.x, e.y, 1.4);
     UI.toast('The Assembler dropped the gun it was using: ' + gunName(g), 'tip', 6000);
   }

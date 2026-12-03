@@ -1,10 +1,14 @@
-# Illegal Gun Parts — Prototype design reference (v6)
+# Illegal Gun Parts — Prototype design reference (v7)
 
 Playable prototype: https://claude.ai/artifact/1egW7J9PwjcB6MADBJkBPg (single HTML file, keyboard + mouse).
 
 Hosted: https://seb-igp.vercel.app, deployed automatically by Vercel from the `main` branch of GitHub repo `Seb5501/seb-igp` (game in `index.html`, source in `src/`, build with `python3 build.py`). Naming convention for Seb's projects: `seb-<project>`.
 
 ## Changelog
+- **v7 (3 Dec 2026)**:
+  - The shop screen between stages is now **the Hideout**, a walkable area with stores, a test range, a lockup and a van.
+  - New currency: **gems**, spent on **focus upgrades** for brands and gun types.
+  - Each store has an owner, look, voice and color.
 - **v6.3 (2 Dec 2026)**: removed every mention of other games from the game's text (starter screen, How it works, Ammo Dump), the code comments and the README. Inspirations and sources stay in this design doc only.
 - **v6.2 (2 Dec 2026)**: the health and ammo options are gone. Every run uses Hearts and Limited ammo; the starter screen just says so in one line. (The Classic health and Unlimited ammo code paths are still in the source but can't be selected.)
 - **v6.1 (2 Dec 2026)**: new players start on Hearts + Limited ammo (the hard mode); Unlimited ammo is now the easier option. Enemy ammo drops are rarer: 30% chance per kill when your current type is full, up to 60% when it's empty (was 50% to 90%).
@@ -118,7 +122,7 @@ Sources:
 - **Anti-softlock**: if every carried gun is empty with an empty pool, a small box (60% of a magazine) appears every 5 s.
 - **Bot check** (v6.1 drop rate): a bot that sprays at everything, never buys Ammo Caches and never switches guns runs dry for 18–70 s of the first 4 minutes (it was 0–36 s at the old rate). Buying caches and switching guns is now part of the challenge.
 
-## Chop Shop (v5 layout)
+## Chop Shop / Workbench (v5 layout, now inside Rusty's Chop Shop)
 - **One screen, no page scroll**, tested at 1920×1080, 1440×900, 1366×768 and 1280×720.
   - A header row holds the title, the place tabs, gold and the Enter-stage button.
   - Only the stash list and the parts bin scroll, inside their own panels, when they hold more than fits.
@@ -147,6 +151,57 @@ Sources:
 - **Full bin**: red warning bar, Unbolt buttons read "Bin full", and a toast explains why (swapping still works).
 - **Black Market**: one top row (intro, reroll, stash/bin expansions) and 4 cards (2 parts + 2 guns) compared against the selected gun.
 - **Medic** (Hearts only; its tab shows current hearts) and **Ammo Dump** (Limited ammo only).
+
+## The Hideout (v7)
+Between stages the portal leads to a walkable hideout instead of a menu. Time and difficulty don't advance there.
+- **Arrival:** Doc Stitches heals 1 heart. Stock, gem cards and prices refresh once per visit.
+- **Stores** (walk up and press E; each opens its own screen with the owner's portrait, a quip and its color; Esc or "Back to the hideout" closes it):
+  - **Rusty's Chop Shop** (orange; Rusty, gruff mechanic): the Workbench, plus the **Back room** (the old Black Market: 2 parts + 2 guns, reroll, stash/bin expansions).
+  - **Boomtown Ammo** (yellow; Big Bertha, loud ammo dealer): ammo refills and capacity upgrades.
+  - **Doc Stitches' Clinic** (red and white; dark-humor back-alley medic): bandage, armor plate, heart container (one per visit).
+  - **Madame Violet's Parlor** (purple tent; mystic gem tuner): spend gems on focus upgrades.
+- **Your lockup** (chest in the middle): stores up to 6 guns and 30 parts that stay at the hideout. Moving things in and out is free. You must keep at least one gun on you.
+- **The range** (fenced lane on the left): three dummies (flesh, armor, shield) that never die. Each shows live DPS over the last 3 s and total damage, so you can test guns and elements. The shield dummy's shield refills after 2 s without hits. Ammo is free in the hideout (reloads don't use your pools).
+- **Rest corner:** couch, fire barrel, string lights. Decoration only.
+- **The van** (Wheels): press E twice to leave for the next stage.
+- Shopkeepers say a random line in a speech bubble when you walk close. The line changes after each visit to their store.
+
+## Gems and focus upgrades (v7)
+- **Gem sources:**
+  - Elites: 25% chance of 1 gem.
+  - WANTED bounty: 2 gems.
+  - Bosses: 3 gems (the Kingpin drops 5).
+  - Estimate: about 6 gems on stage 1, rising with the elite rate to about 10 on stages 3 to 5, so about 40 a run.
+- **Tracks:** 8 brands + 6 gun types, each with ranks 1–5.
+  - Every brand rank gives that brand's guns +6% damage plus one secondary stat:
+    - Scrapjaw: +8% magazine
+    - Dravek: +2% crit chance
+    - Helix: 6% tighter spread
+    - Gravewood: +12% crit damage
+    - Aetherion: +8% element damage
+    - Toss-Co: 6% faster reload
+    - BLASTWERK: +8% blast radius
+    - Zavod: +5% fire rate
+  - Every gun-type rank gives +4% damage plus one secondary stat:
+    - Pistol: +2% crit chance
+    - SMG: +8% magazine
+    - AR: +4% fire rate
+    - Shotgun: 6% tighter spread
+    - Sniper: +15% crit damage
+    - Launcher: +8% blast radius
+  - **Perks:**
+    - Brand rank 3: factory-fit tiers need one fewer matching part.
+    - Brand rank 5: matching parts boost ×1.75 instead of ×1.5.
+    - Type rank 3: +25% ammo capacity for that type.
+    - Type rank 5: +15% damage and 20% faster reloads.
+- **Cost:** 2/3/4/5/6 gems for ranks 1–5 (20 to max a track).
+- **Focus:** the first 2 brands and first 2 gun types you tune become your focus. Every other track costs **double**. That makes 1–2 brands or types the efficient play.
+- **Cards:** Madame Violet shows 3 cards: one brand, one gun type and one wildcard.
+  - Cards lean toward your focus and the guns you own. If you have unmaxed focus tracks, one card is always a focus track.
+  - Buying one draws 3 new cards. A redraw costs 1 gem.
+  - Buying takes two clicks, like the Workbench.
+- Upgrades apply through the gun's stats, so cards, compare deltas and DPS include them. They never apply to enemies' guns.
+- The HUD shows gems under gold. Picking up a gem shows "+1 GEM"; spending pops "−N" by the gem counter.
 
 ## Legendary parts (v6)
 Each one fits any gun and does something no brand, prefix or normal part can do.

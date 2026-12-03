@@ -13,10 +13,10 @@ SETUP = """() => { const I = IGP, G = I.G; G.enemies = []; G.boss = null; G.port
   G.stash.push(I.makeGun({ rarity: 3, level: 1, type: t }));
   if (!G.loadout[1]) G.loadout[1] = I.makeGun({ rarity: 2, level: 1, type: t === 'sniper' ? 'ar' : 'sniper' });
   for (let i = 0; i < 7; i++) G.bin.push(I.makePart({ level: 1, type: i % 2 ? t : undefined }));
-  I.enterPortal(); }"""
+  I.enterPortal(); I.UI.openStation('chop'); }"""
 
 NOSCROLL = """() => { const b = document.getElementById('bench'), w = document.querySelector('.bwrap').getBoundingClientRect();
-  const offs = [...document.querySelectorAll('#bench button, #bench .ps, #bench .pane')].filter(e => !e.closest('.bin-list, #stashList')).filter(e => { const r = e.getBoundingClientRect(); return r.height > 0 && (r.bottom > innerHeight + 1 || r.right > innerWidth + 1); }).length;
+  const offs = [...document.querySelectorAll('#bench button, #bench .ps, #bench .pane')].filter(e => !e.closest('.bin-list, #stashList, .lk-list')).filter(e => { const r = e.getBoundingClientRect(); return r.height > 0 && (r.bottom > innerHeight + 1 || r.right > innerWidth + 1); }).length;
   return { sh: b.scrollHeight, ch: b.clientHeight, sw: b.scrollWidth, cw: b.clientWidth, bottom: Math.round(w.bottom), h: innerHeight, offs }; }"""
 
 async def main():
@@ -30,7 +30,7 @@ async def main():
             await pg.click('#starterRow [data-i="0"] .card'); await pg.wait_for_timeout(300)
             ev = pg.evaluate
             await ev(SETUP); await pg.wait_for_timeout(500)
-            for tab in ['bench', 'market', 'medic', 'ammo']:
+            for tab in ['bench', 'market', 'medic', 'ammo', 'gems', 'lockup']:
                 await ev(f"() => {{ IGP.UI.bench.tab = '{tab}'; IGP.UI.renderBench(); }}"); await pg.wait_for_timeout(150)
                 r = await ev(NOSCROLL)
                 check(f'{W}x{H} {tab}: fits, no page scroll', r['sh'] <= r['ch'] + 1 and r['sw'] <= r['cw'] + 1 and r['offs'] == 0, r)
@@ -116,7 +116,7 @@ async def main():
                 check('market buy pops -Xg', r['d'] > 0 and f"−{r['d']}g" in r['pop'], r)
             # 9) chest in stage pops gold on HUD
             await ev("() => { IGP.UI.bench.tab = 'bench'; IGP.UI.renderBench(); }")
-            await pg.click('[data-act="continue"]'); await pg.wait_for_timeout(300)
+            await pg.click('[data-act="continue"]'); await pg.wait_for_timeout(100); await ev("() => IGP.leaveHub()"); await pg.wait_for_timeout(200)
             r = await ev("""() => { const G = IGP.G, P = IGP.P; G.gold = 5000; const ch = G.chests.find(c => !c.open && c.kind !== 'black'); P.x = ch.x; P.y = ch.y + 30; G.enemies = []; IGP.update(1/60);
               const it = IGP.findInteract(); IGP.doInteract(); return { opened: ch.open, pop: [...document.querySelectorAll('.goldpop')].map(e => e.textContent), cost: ch.cost }; }""")
             check('opening a chest pops -Xg at the HUD gold', r['opened'] and f"−{r['cost']}g" in r['pop'], r)

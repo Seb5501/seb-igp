@@ -83,6 +83,7 @@ async def main():
         await pg.wait_for_timeout(200)
         await pg.keyboard.press('KeyE'); await pg.wait_for_timeout(200); await pg.keyboard.press('KeyE')
         await pg.wait_for_timeout(1200)
+        await pg.evaluate("() => IGP.UI.openStation('chop')"); await pg.wait_for_timeout(300)
         await pg.screenshot(path=str(OUT / '08_shop.png'), full_page=True)
         st = await pg.evaluate("IGP.G.state"); print('state', st)
         # hover a compatible part, then click it
@@ -97,7 +98,7 @@ async def main():
         if tile:
             await tile.hover(); await pg.wait_for_timeout(600)
             await pg.screenshot(path=str(OUT / '11_slot_hover.png'))
-        await pg.click('[data-act="continue"]'); await pg.evaluate(BOT); await pg.wait_for_timeout(2500)
+        await pg.click('[data-act="continue"]'); await pg.evaluate("() => IGP.leaveHub()"); await pg.evaluate(BOT); await pg.wait_for_timeout(2500)
         await pg.screenshot(path=str(OUT / '12_stage2.png'))
         await pg.keyboard.press('Tab'); await pg.wait_for_timeout(400)
         await pg.screenshot(path=str(OUT / '13_inventory.png'))

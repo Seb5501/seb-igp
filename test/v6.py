@@ -61,7 +61,7 @@ async def main():
         # 3) parts bin lists the selected gun's brand first
         r = await ev("""() => { const I = IGP, G = I.G; const g = I.makeGun({ brand: 'aetherion', type: 'smg', rarity: 1, level: 1 }); I.newRun(g); G.state = 'play';
           G.bin = []; for (let i = 0; i < 6; i++) G.bin.push(I.makePart({ slot: 'sight', brand: ['zavod', 'helix', 'aetherion', 'tossco', 'aetherion', 'dravek'][i], rarity: i % 3 }));
-          G.enemies = []; G.portal.state = 'open'; I.enterPortal(); I.UI.bench.filter = 'sight'; I.UI.renderBench();
+          G.enemies = []; G.portal.state = 'open'; I.enterPortal(); I.UI.openStation('chop'); I.UI.bench.filter = 'sight'; I.UI.renderBench();
           const cards = [...document.querySelectorAll('#binList .bpart')].map(e => I.UI.findItem(+e.dataset.id).brand);
           const heads = [...document.querySelectorAll('#binList .bgroup')].map(h => h.textContent);
           return { cards, heads }; }""")

@@ -417,6 +417,57 @@ body.inshop #toasts { top: auto; bottom: 14px; flex-direction: column-reverse; }
 .goldtag.bump, #hud .gold.bump { animation: gbump .4s ease-out; }
 @keyframes gbump { 0% { transform: scale(1); } 30% { transform: scale(1.18); filter: brightness(1.6); } 100% { transform: scale(1); } }
 
+/* ---------- v7: the hideout's stores ---------- */
+.bwrap { --sc: #e2b13c; }
+.bhead { border-bottom: 2px solid color-mix(in srgb, var(--sc) 45%, transparent); padding-bottom: 8px; }
+.storehead { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.storehead .sh-p { width: 56px; height: 56px; border-radius: 8px; border: 2px solid var(--sc); flex: none; image-rendering: auto; }
+.storehead h2 { margin: 0; font-size: 24px; color: var(--sc); white-space: nowrap; line-height: 1.1; }
+.storehead .sh-o { color: var(--mute); font-size: 13px; white-space: nowrap; }
+.storehead .sh-q { font-style: italic; color: #d8d2c2; font-size: 14px; max-width: 360px; line-height: 1.3; padding-left: 12px; border-left: 2px solid color-mix(in srgb, var(--sc) 50%, transparent); }
+.bhead .place.on { background: var(--sc); border-color: var(--sc); }
+.gemtag { display: inline-flex; align-items: center; gap: 4px; font-family: var(--stencil); font-size: 24px; color: #d9b8ff; white-space: nowrap; }
+.gemi { width: 1em; height: 1em; vertical-align: -0.12em; flex: none; }
+.gems { background: #000a; border: 2px solid #6b3aa8; border-radius: 4px; padding: 2px 12px; display: flex; align-items: baseline; gap: 6px; }
+.gems b { color: #d9b8ff; font-family: var(--stencil); font-size: 20px; } .gems span { color: #a88fc9; font-size: 13px; }
+.goldtag.bump, .gemtag.bump, #hud .gems.bump { animation: gbump .4s ease-out; }
+.goldpop.gem { color: #d9b8ff; display: flex; align-items: center; gap: 3px; }
+.goldpop.gem.minus { color: #c991ff; }
+/* gem parlor */
+.gem-place { display: flex; flex-direction: column; gap: 12px; background: radial-gradient(ellipse at 50% 0%, #2a1640 0%, transparent 70%); }
+.gem-top { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 14px; align-items: center; }
+.gem-top .place-intro p { margin: 0; }
+.gem-bank { display: flex; align-items: center; gap: 6px; font-size: 30px; color: #d9b8ff; font-family: var(--stencil); } .gem-bank span { font-size: 14px; color: #a88fc9; font-family: var(--font); }
+.gem-offers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.gcard { --gc: #b36bff; position: relative; background: linear-gradient(180deg, color-mix(in srgb, var(--gc) 22%, #15121b) 0%, #121016 60%); border: 2px solid color-mix(in srgb, var(--gc) 60%, #333); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; min-height: 0; }
+.gcard.focus { box-shadow: 0 0 0 2px #ffcf3a55, 0 0 24px #b36bff44; }
+.gcard.off { opacity: .92; }
+.gc-kind { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--mute); }
+.gc-name { font-family: var(--stencil); font-size: 24px; line-height: 1.05; color: #f2eee0; }
+.gc-rank { font-size: 13px; color: #d9b8ff; display: flex; align-items: center; gap: 8px; }
+.upips { display: inline-flex; gap: 3px; } .upips i { width: 10px; height: 10px; border-radius: 2px; transform: rotate(45deg); background: #2a2333; border: 1px solid #5b4a75; display: inline-block; }
+.upips i.f { background: #b36bff; border-color: #e3c8ff; } .upips i.n { background: #5b2a8f; border-color: #d9b8ff; animation: pulse 1s infinite alternate; }
+@keyframes pulse { to { background: #8a4ad0; } }
+.fbadge { align-self: flex-start; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 10px; }
+.fbadge.on { background: #ffcf3a; color: #1a1405; } .fbadge.new { background: #2a5a2a; color: #b8f5b0; } .fbadge.off { background: #4a1e1e; color: #ffb0a0; }
+.gcard ul { margin: 4px 0; padding-left: 18px; font-size: 14px; line-height: 1.35; } .gcard li.perk { color: #ffcf3a; }
+.gc-own { font-size: 12.5px; color: var(--mute); margin-top: auto; }
+.gcard .btn { width: 100%; justify-content: center; min-height: 40px; }
+.focus-box { background: #14121a; border: 1px solid #3a2f4d; border-radius: 10px; padding: 10px 14px; }
+.focus-box h3 { margin: 0 0 6px; font-size: 16px; color: #d9b8ff; }
+.frow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 4px 0; } .fl { width: 80px; color: var(--mute); font-size: 13px; }
+.fchip { display: inline-flex; align-items: center; gap: 8px; background: #221c2c; border: 1px solid #5b4a75; border-radius: 16px; padding: 3px 10px; font-size: 13px; }
+.fchip.empty { color: var(--mute); border-style: dashed; background: transparent; }
+.focus-box .small { margin: 6px 0 0; }
+/* lockup */
+.lockup-place { display: flex; flex-direction: column; }
+.lk-cols { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.lk-col { display: flex; flex-direction: column; min-height: 0; background: #121418; border: 1px solid #2b3039; border-radius: 10px; padding: 10px 12px; }
+.lk-col h4 { margin: 0 0 6px; font-size: 16px; }
+.lk-sub { font-size: 13px; color: var(--mute); margin: 6px 0 4px; } .lk-sub small { margin-left: 6px; }
+.lk-list { flex: 1; min-height: 60px; overflow: auto; display: flex; flex-direction: column; gap: 4px; }
+.lk-row { display: grid; grid-template-columns: 54px minmax(0, 1fr) auto; gap: 8px; align-items: center; background: #181b20; border: 1px solid #2b3039; border-left: 4px solid; border-radius: 6px; padding: 4px 8px; }
+.lk-row img { width: 54px; } .lk-row .rn { font-size: 13.5px; font-weight: 700; } .lk-row .rs { font-size: 12.5px; color: var(--mute); }
 /* small or short windows fall back to scrolling */
 @media (max-width: 1100px), (max-height: 600px) {
   #bench { overflow: auto; }
@@ -461,6 +512,7 @@ body.inshop #toasts { top: auto; bottom: 14px; flex-direction: column-reverse; }
   </div>
   <div class="hud-tr">
     <div class="gold"><b id="goldTxt">0</b><span>gold</span></div>
+    <div class="gems"><b id="gemTxt">0</b><span>gems</span></div>
     <div class="caps" id="capsTxt"></div>
     <canvas id="mini" width="150" height="150"></canvas>
   </div>
@@ -517,8 +569,12 @@ body.inshop #toasts { top: auto; bottom: 14px; flex-direction: column-reverse; }
           <li>Enemies come to you. Every kill drops <b class="g">gold</b>, and the longer you take, the harder it gets.</li>
           <li>Spend gold on crates around the map: gun crates, brand lockers, fence stalls (pick 1 of 3 parts), black-market cases. Press <b>E</b> to pick up what drops. Hold <b>E</b> on a gun to equip it on the spot. Most parts come from stripping guns you find.</li>
           <li>When you're ready, find the <b class="p">portal</b> and press <b>E</b> to summon the boss.</li>
-          <li>Kill the boss and the portal opens. <b>No new enemies spawn after that</b>, so loot up and step through to the <b>Chop Shop</b>.</li>
+          <li>Kill the boss and the portal opens. <b>No new enemies spawn after that</b>, so loot up and step through to <b>the Hideout</b>.</li>
         </ol>
+        <h3>The Hideout</h3>
+        <p>Between stages you walk around the Hideout. Press E at a counter: <b>Rusty's Chop Shop</b> rebuilds guns and sells odds and ends from the back room, <b>Boomtown Ammo</b> sells ammo and capacity, <b>Doc Stitches</b> sells hearts and armor, and <b>Madame Violet</b> trades gems for upgrades. Shoot the dummies on the range to see your real DPS against flesh, armor and shields (ammo is free there). Your <b>lockup</b> stores guns and parts you don't want to carry. The van takes you to the next stage, and time doesn't pass while you're there.</p>
+        <h3>Gems and focus</h3>
+        <p>Elites sometimes drop a purple <b>gem</b>, bounties drop 2 and bosses drop 3. Madame Violet offers three cards at a time, each tuning one <b>brand</b> or one <b>gun type</b> up to rank 5, with perks at ranks 3 and 5. Your first 2 brands and first 2 gun types become your <b>focus</b>; anything else costs double. Pick a lane.</p>
         <h3>The goal</h3>
         <p>Fight through <b>6 stages</b>. The stage 6 portal holds <b>the Kingpin</b>, who owns every illegal part in the city. Beat him to win the run, then keep going for as long as you last if you like. Five other bosses guard stages 1 to 5, including <b>the Assembler</b>, which rebuilds its gun mid-fight and drops it when it dies.</p>
         <h3>Wanted</h3>
@@ -532,13 +588,13 @@ body.inshop #toasts { top: auto; bottom: 14px; flex-direction: column-reverse; }
         <h3>Loot is rare</h3>
         <p>Enemy drops are stingy: about 90% common, 9% uncommon, 0.9% rare, 0.09% epic and 0.009% legendary. Crates roll better, black-market cases are rare or better, and each boss has a 5% chance at a legendary.</p>
         <h3>Limited space</h3>
-        <p>Your stash holds 2 guns and your parts bin 12 parts. Both can be expanded at the Chop Shop. When you're full, drop things from the inventory (Tab).</p>
+        <p>Your stash holds 2 guns and your parts bin 12 parts. Both can be expanded in the back room of Rusty's Chop Shop, and your lockup at the Hideout holds more. When you're full, drop things from the inventory (Tab).</p>
         <h3>Limited ammo</h3>
         <p>Each weapon type has its own ammo pool (pistol 200, SMG 360, rifle 280, shotgun 80, sniper 48, launcher 12) shared by all guns of that type. Reloading draws from it. Enemies sometimes drop ammo for the guns you carry, a bit more often when you're low, so don't count on it. Ammo Caches on the map refill half of everything, and the Chop Shop's Ammo Dump sells refills and capacity.</p>
         <h3>Health</h3>
         <p>You have <b>3 hearts</b>. A hit costs half a heart; elites, bruiser charges, explosions, snipers and bosses cost a whole one. Armor blocks one hit. Beat a boss without taking any damage (armor counts) and you earn a heart container. The Chop Shop patches up 1 heart and its Medic sells more.</p>
         <h3>Parts are locked during a stage</h3>
-        <p>You can only rebuild guns between stages. During a stage you can swap whole guns (Tab), but every part stays bolted in until the Chop Shop. Installing a part into an empty slot is free. <b>Unbolting a part costs gold</b>, so choose what to take apart.</p>
+        <p>You can only rebuild guns between stages. During a stage you can swap whole guns (Tab), but every part stays bolted in until you reach Rusty's Chop Shop at the Hideout. Installing a part into an empty slot is free. <b>Unbolting a part costs gold</b>, so choose what to take apart.</p>
         <h3>How a gun is built</h3>
         <p>The <b>body</b> sets the brand, the weapon type and the brand's gimmick. Seven slots bolt onto it: <b>barrel</b>, <b>magazine</b>, <b>grip</b>, <b>sight</b>, <b>stock</b>, <b>accessory</b> and <b>element chip</b>. Barrels and accessories only fit their own weapon type. The accessory sets the gun's prefix (Ferocious, Feral, Stabby…).</p>
         <h3>Factory fit</h3>
@@ -570,7 +626,8 @@ body.inshop #toasts { top: auto; bottom: 14px; flex-direction: column-reverse; }
         <button class="btn sm" data-dev="legend">Drop a legendary</button>
         <button class="btn sm" data-dev="boss">Summon boss now</button>
         <button class="btn sm" data-dev="kill">Kill all enemies</button>
-        <button class="btn sm" data-dev="shop">Skip to Chop Shop</button>
+        <button class="btn sm" data-dev="shop">Skip to the Hideout</button>
+        <button class="btn sm" data-dev="gems">+10 gems</button>
         <button class="btn sm" data-dev="god">Toggle god mode</button>
         <button class="btn sm" data-dev="wanted">Spawn the WANTED target</button>
         <button class="btn sm" data-dev="stage">Skip to next stage</button>
@@ -1057,23 +1114,26 @@ function canInstall(g, p) {
 
 function touch(g) { g.ver = (g.ver || 0) + 1; g._s = null; }
 
-function stats(g) { if (!g._s) g._s = computeStats(g); return g._s; }
+function stats(g) { const v = typeof G !== 'undefined' ? G.upVer : 0; if (!g._s || g._sv !== v) { g._s = computeStats(g); g._sv = v; } return g._s; }
 
 function computeStats(g) {
   const T = TYPES[g.type], B = BRANDS[g.brand], bm = B.body;
   const sum = { dmg: 0, rate: 0, mag: 0, reload: 0, spread: 0, recoil: 0, crit: 0, critDmg: 0, speed: 0, range: 0, elem: 0, elemDmg: 0, splash: 0, pellets: 0, pierce: 0, move: 0 };
   const fx = {}; let matched = 0;
   const slots = gunSlots(g);
+  const U = typeof upgradeMods === 'function' && !g.enemyGun ? upgradeMods(g) : null; // gem upgrades from the hideout
+  if (U) for (const m in U.sum) sum[m] += U.sum[m];
   for (const s of slots) {
     const p = g.parts[s]; if (!p) continue;
     const fit = p.brand === g.brand; if (fit) matched++;
-    const k = fit ? FIT : 1;
+    const k = fit ? (U ? U.fit : FIT) : 1;
     for (const m in p.mods) { const v = p.mods[m]; sum[m] += (m === 'pellets' || m === 'pierce') ? v : v * k; }
     if (p.special) fx[p.special] = true;
     if (p.leg) fx[p.leg] = true;
   }
   const t3 = Math.min(6, slots.length);
-  const tier = matched >= t3 ? 3 : matched >= 4 ? 2 : matched >= 2 ? 1 : 0;
+  const mt = matched + (U ? U.tierPlus : 0);
+  const tier = mt >= t3 ? 3 : mt >= 4 ? 2 : mt >= 2 ? 1 : 0;
   const br = g.brand;
   if (br === 'scrapjaw' && tier >= 1) sum.mag += .25;
   if (br === 'aetherion' && tier >= 1) sum.elem += .3;
@@ -1086,9 +1146,10 @@ function computeStats(g) {
   const S = { sum };
   S.dmg = T.dmg * lvl * (bm.dmg || 1) * Math.max(.2, 1 + sum.dmg);
   if (br === 'blastwerk' && tier >= 2) S.dmg *= 1.3;
+  if (U) S.dmg *= U.dmg;
   S.rate = T.rate * (bm.rate || 1) * Math.max(.3, 1 + sum.rate);
   S.mag = Math.max(1, Math.round(T.mag * (bm.mag || 1) * Math.max(.2, 1 + sum.mag)));
-  S.reload = T.reload * (bm.reload || 1) / Math.max(.3, 1 + sum.reload);
+  S.reload = T.reload * (bm.reload || 1) / Math.max(.3, 1 + sum.reload) * (U ? U.reload : 1);
   S.spread = T.spread * (bm.spread || 1) * Math.max(.1, 1 + sum.spread);
   S.recoil = T.recoil * (bm.recoil || 1) * Math.max(0, 1 + sum.recoil);
   S.crit = clamp(.05 + T.crit + (bm.crit || 0) + sum.crit, 0, .9);
@@ -1619,8 +1680,10 @@ function nearestEnemy(x, y, r, skip) {
 // ---------------- run / stage ----------------
 function newRun(starter) {
   G.stage = 1; G.runTime = 0; G.gold = 0; G.kills = 0; G.costMult = 1;
-  G.stats = { dmg: 0, gold: 0, kills: 0, chests: 0, bosses: 0, parts: 0, guns: 0, bounties: 0 };
+  G.stats = { dmg: 0, gold: 0, kills: 0, chests: 0, bosses: 0, parts: 0, guns: 0, bounties: 0, gems: 0 };
   G.won = false; G.endless = false; G.victoryT = 0;
+  G.gems = 0; G.ups = { brand: {}, type: {} }; G.focus = { brand: [], type: [] }; G.upVer = (G.upVer || 0) + 1; G.gemOffers = [];
+  G.lockup = { guns: [], parts: [], gunCap: 6, partCap: 30 }; G.hub = false; G.hubSeen = false; G.walls = []; G.bounds = null; G.stations = [];
   G.stashCap = 2; G.binCap = 12; G.stashUp = 0; G.binUp = 0; G.eHold = null; G.hearts = true; // every run uses hearts
   G.limitedAmmo = true; G.ammo = {}; G.ammoMax = {}; G.capUp = {}; // and per-type ammo pools
   for (const t of TYPE_IDS) { G.capUp[t] = 0; G.ammoMax[t] = AMMO[t].max; G.ammo[t] = Math.round(AMMO[t].max * (t === starter.type ? 1 : .5)); }
@@ -1632,6 +1695,7 @@ function newRun(starter) {
 }
 
 function startStage() {
+  G.hub = false; G.walls = []; G.bounds = null; G.stations = [];
   G.biome = biomeForStage();
   G.costMult = Math.pow(diffNow(), 1.25);
   G.feeMult = Math.pow(diffNow(), .5); // unbolting scales gentler than crates
@@ -1714,7 +1778,7 @@ function collectLoot(L) {
     UI.lootToast(it, free >= 0 ? 'Equipped in slot ' + (free + 1) : 'Sent to your stash');
   } else {
     G.bin.push(it); G.stats.parts++;
-    UI.lootToast(it, 'Parts bin · install at the Chop Shop');
+    UI.lootToast(it, 'Parts bin · install at the Hideout');
   }
   AU.loot(it.kind === 'gun' ? gunRarity(it) : it.rarity);
   addFx({ kind: 'ring', x: L.x, y: L.y, r: 6, R: 40, t: 0, life: .35, col: RAR[it.kind === 'gun' ? gunRarity(it) : it.rarity].color });
@@ -1754,7 +1818,7 @@ function dropAmmo(x, y, n = 1, mult = 1, big = false, hp = 0) {
 }
 // never a hard lock: if every gun you carry is bone dry, a small box turns up every few seconds
 function ammoSafety(dt) {
-  if (!G.limitedAmmo) return;
+  if (!G.limitedAmmo || G.hub) return;
   const dry = G.loadout.every(g => !g || stats(g).fx.infinite ? !g : g.ammo <= 0 && G.ammo[g.type] <= 0);
   if (!dry) { G.dryT = 0; return; }
   G.dryT = (G.dryT || 0) + dt;
@@ -1818,7 +1882,7 @@ function spawnEnemy(id, x, y, elite = false) {
     gold: 2 * GOLD_K * d * D.cost * (elite ? 3 : 1), lvl: Math.floor(lv),
   };
   if (id === 'scav' && (G.stage > 1 || G.stageTime > 45) && rnd() < Math.min(.35, .18 + .05 * (G.stage - 1))) {
-    e.gun = makeGun({ level: Math.max(1, Math.floor(lv)), pool: 'world' }); e.ai = 'armed'; e.gold *= 1.5;
+    e.gun = makeGun({ level: Math.max(1, Math.floor(lv)), pool: 'world' }); e.gun.enemyGun = true; e.ai = 'armed'; e.gold *= 1.5;
     e.ag = ARMED[e.gun.type]; e.shootCd = .8 + rnd() * 1.2;
     const el = stats(e.gun).elem; e.bcol = el && ELEMENTS[el] && el !== 'explosive' ? ELEMENTS[el].color : null;
   }
@@ -1833,6 +1897,7 @@ function spawnEnemy(id, x, y, elite = false) {
 }
 
 function spawnTick(dt) {
+  if (G.hub) return;
   if (G.portal && G.portal.state === 'open') return; // once the boss is dead: no new spawns
   const d = diffNow();
   const bossOn = G.boss && !G.boss.dead;
@@ -1870,6 +1935,7 @@ function killEnemy(e, o = {}) {
     const lootCh = e.elite ? (b && b.fx && b.fx.lucky ? 1 : .3) : .015;
     if (rnd() < lootCh) dropLoot(randomLoot({ gunChance: e.elite ? .6 : .5, pool: e.elite ? 'elite' : 'world' }), e.x, e.y);
     if (G.limitedAmmo) dropAmmo(e.x, e.y, e.elite ? 2 : 1, 1, false, e.maxHp + e.maxShield);
+    if (e.elite && !e.wanted && rnd() < .25) dropGems(e.x, e.y, 1);
   }
   if (e.id === 'boomer' && e.primed && !e.blown) boomerBlast(e);
   addFx({ kind: 'burst', x: e.x, y: e.y, t: 0, life: .35, col: e.D ? e.D.col : '#fff', n: e.elite ? 14 : 7, r: e.r });
@@ -1908,6 +1974,7 @@ function hurtEnemy(e, amt, elem, o = {}) {
     if (resist || eff < 1) { col = '#8f8a7e'; size *= .85; } else if (eff >= 1.5) size *= 1.2;
     addText(e.x + (rnd() - .5) * 16, e.y - e.r - 4, fmtNum(dealt) + (o.crit ? '!' : ''), col, size);
   }
+  if (e.dummy) { dummyHit(e, dealt); return dealt; }
   // Reaper Sight: low enemies die outright
   if (e.hp > 0 && !o.dot && o.b && o.b.fx && o.b.fx.execute && (e.hp + Math.max(0, e.shield)) <= (e.maxHp + e.maxShield) * (e.boss ? .08 : .25)) {
     G.stats.dmg += e.hp; e.hp = 0; e.shield = 0;
@@ -2012,7 +2079,7 @@ function fireGun(g, S, extraBurst = false, off = false) {
 function startReload(g, S) {
   if (g.reloadT > 0 || S.fx.infinite) return;
   if (g.ammo >= S.mag) return;
-  if (G.limitedAmmo && G.ammo[g.type] <= 0) { noAmmo(); return; }
+  if (G.limitedAmmo && !G.hub && G.ammo[g.type] <= 0) { noAmmo(); return; }
   const B = BRANDS[g.brand];
   if (B.toss) { throwGun(g, S); if (G.limitedAmmo) g.ammo = 0; } // the thrown gun takes its rounds with it
   if (g.brand === 'scrapjaw' && S.tier >= 3 && g.ammo <= 0) {
@@ -2035,7 +2102,7 @@ function throwGun(g, S, x = P.x, y = P.y, a = P.aim, scale = 1, depth = 0) {
 
 function finishReload(g, S) {
   g.reloadT = 0;
-  if (G.limitedAmmo && !S.fx.infinite) { const take = Math.min(S.mag - g.ammo, G.ammo[g.type]); g.ammo += take; G.ammo[g.type] -= take; }
+  if (G.limitedAmmo && !G.hub && !S.fx.infinite) { const take = Math.min(S.mag - g.ammo, G.ammo[g.type]); g.ammo += take; G.ammo[g.type] -= take; }
   else g.ammo = S.mag;
 }
 function updateGun(dt) { updateMainGun(dt); updateOffhand(dt); }
@@ -2126,6 +2193,7 @@ function updateBullets(dt) {
     if (b.life <= 0) { bulletEnd(b); continue; }
     if (b.x < 0 || b.y < 0 || b.x > WORLD || b.y > WORLD) { b.dead = true; continue; }
     for (const o of G.obstacles) if (dist2(b.x, b.y, o.x, o.y) < o.r * o.r) { bulletEnd(b); break; }
+    if (G.hub && !b.dead && (inWall(b.x, b.y) || b.x < HUB.x0 || b.x > HUB.x1 || b.y < HUB.y0 || b.y > HUB.y1)) bulletEnd(b);
     if (b.dead) continue;
     near(b.x, b.y, b.r + 40, e => {
       if (b.hit.includes(e) || e.under) return;
@@ -2184,6 +2252,7 @@ function updateEnemies(dt) {
       if (e.dead) continue;
     }
     if (e.maxShield > 0 && e.shield < e.maxShield) { e.shT -= dt; if (e.shT <= 0) e.shield = Math.min(e.maxShield, e.shield + e.maxShield * .25 * dt); }
+    if (e.dummy) continue;
     if (e.boss) { updateBoss(e, dt); continue; }
     const dec = G.leg.decoys.length ? legDecoyFor(e) : null;
     if (dec) { // Smoke & Mirrors: this enemy goes after the decoy instead of you
@@ -2314,7 +2383,10 @@ function pushOut(e) {
     const dx = e.x - o.x, dy = e.y - o.y, rr = o.r + e.r, dd = dx * dx + dy * dy;
     if (dd < rr * rr) { const d = Math.sqrt(dd) || 1; e.x = o.x + dx / d * rr; e.y = o.y + dy / d * rr; }
   }
-  e.x = clamp(e.x, e.r, WORLD - e.r); e.y = clamp(e.y, e.r, WORLD - e.r);
+  if (G.walls && G.walls.length) for (const w of G.walls) pushOutRect(e, w);
+  const Bd = G.bounds;
+  if (Bd) { e.x = clamp(e.x, Bd.x0 + e.r, Bd.x1 - e.r); e.y = clamp(e.y, Bd.y0 + e.r, Bd.y1 - e.r); }
+  else { e.x = clamp(e.x, e.r, WORLD - e.r); e.y = clamp(e.y, e.r, WORLD - e.r); }
 }
 function eBullet(x, y, a, spd, dmg, r, extra = {}) {
   G.ebullets.push({ x, y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, dmg, r, life: 3.2, ...extra });
@@ -2413,6 +2485,7 @@ function updateBoss(e, dt) {
 function bossDied(e) {
   G.stats.bosses++;
   bossDrops(e);
+  dropGems(e.x, e.y, e.D.final ? 5 : 3);
   G.portal.state = 'open';
   addFx({ kind: 'boom', x: e.x, y: e.y, R: 160, t: 0, life: .6, col: '#ffcf3a' }); G.cam.shake = 16; AU.boom(2);
   const L = luckNow(), lv = itemLevel();
@@ -2497,7 +2570,7 @@ function updatePickups(dt) {
     p.t += dt;
     const d = Math.hypot(P.x - p.x, P.y - p.y) || 1;
     const full = p.kind === 'ammo' && G.ammo[p.at] >= G.ammoMax[p.at];
-    const mag = p.kind === 'ammo' ? 300 : 170;
+    const mag = p.kind === 'ammo' ? 300 : p.kind === 'gem' ? 260 : 170;
     if (p.t > .3 && d < mag && !full) { const s = 650 * Math.max(0, 1 - d / (mag + 30)) + 220; p.vx = (P.x - p.x) / d * s; p.vy = (P.y - p.y) / d * s; }
     else { p.vx *= Math.pow(.05, dt); p.vy *= Math.pow(.05, dt); }
     p.x += p.vx * dt; p.y += p.vy * dt;
@@ -2505,6 +2578,7 @@ function updatePickups(dt) {
       p.dead = true;
       if (p.kind === 'ammo') { G.ammo[p.at] = Math.min(G.ammoMax[p.at], G.ammo[p.at] + p.v); addText(P.x, P.y - 22, '+' + p.v + ' ' + AMMO[p.at].label, AMMO[p.at].col, .9); AU.coin(); }
       if (p.kind === 'gold') { G.gold += p.v; G.stats.gold += p.v; AU.coin(); }
+      else if (p.kind === 'gem') { G.gems += p.v; G.stats.gems += p.v; addText(P.x, P.y - 26, '+' + p.v + ' GEM', '#c991ff', 1.1); AU.loot(3); UI.gemFx(p.v); }
       else if (p.kind === 'heal') { if (G.hearts) { if (P.hearts < P.maxHearts) P.hearts++; else G.gold += Math.round(10 * costScale()); addText(P.x, P.y - 24, '+½ HEART', '#ff6a7a'); } else { P.hp = Math.min(P.maxHp, P.hp + P.maxHp * .1); addText(P.x, P.y - 24, '+HP', '#6dff8a'); } }
     }
   }
@@ -2522,6 +2596,7 @@ function updatePickups(dt) {
 function findInteract() {
   let best = null, bd = 1e12;
   const consider = (d, max, obj) => { if (d < max * max && d < bd) { bd = d; best = obj; } };
+  if (G.hub) { for (const s of G.stations) consider(dist2(s.x, s.y, P.x, P.y), s.r, { kind: 'station', s }); return best; }
   for (const L of G.loot) if (!L.dead && L.t > .35) consider(dist2(L.x, L.y, P.x, P.y), 58, { kind: 'loot', L });
   for (const ch of G.chests) {
     if (ch.open) continue;
@@ -2535,6 +2610,7 @@ function findInteract() {
 function interactDown() {
   const it = findInteract(); if (!it) return;
   if (it.kind === 'loot') { G.eHold = { L: it.L, t: 0, done: false }; return; }
+  if (it.kind === 'station') { if (it.s.kind === 'exit') tryLeaveHub(); else UI.openStation(it.s.kind); return; }
   if (it.kind === 'chest') openChest(it.ch);
   else if (it.kind === 'offer') buyOffer(it.ch, it.o);
   else if (it.kind === 'portal') {
@@ -2568,9 +2644,7 @@ function enterPortal() {
   G.loot = []; G.eHold = null;
   AU.portal();
   P.hp = P.maxHp; P.shield = P.maxShield;
-  if (G.hearts) P.hearts = Math.min(P.maxHearts, P.hearts + 2); // the fence patches you up: +1 heart
-  G.state = 'shop';
-  UI.openShop();
+  startHub(); // walk around the hideout between stages
 }
 function nextStage() { G.stage++; startStage(); }
 
@@ -2591,7 +2665,7 @@ function updateFx(dt) {
 }
 
 // ---------------- first-stage hints ----------------
-const HINTS = [[1.5, 'Kill enemies for gold. Press E at a crate to buy it, then E again to pick up what drops. Hold E on a gun to equip it.'], [75, 'Colored rings mark elites. Each one resists an element, so keep a second gun with a different element.'], [16, 'Hold right mouse to focus: tighter aim and more crits. Space dashes.'], [34, 'Found parts wait in your bin. You can only bolt them on at the Chop Shop, after the boss.'], [55, 'The purple arrow points to the portal. Press E there when you are ready for the boss.'], [95, 'Enemy level rises with time. Guns drop at the enemy level, and a gun that falls 3+ levels behind shows in red.'], [130, 'Melee enemies flash red before they lunge. Dash through, or step aside.']];
+const HINTS = [[1.5, 'Kill enemies for gold. Press E at a crate to buy it, then E again to pick up what drops. Hold E on a gun to equip it.'], [75, 'Colored rings mark elites. Each one resists an element, so keep a second gun with a different element.'], [16, 'Hold right mouse to focus: tighter aim and more crits. Space dashes.'], [34, 'Found parts wait in your bin. You can only bolt them on at the Hideout, after the boss.'], [55, 'The purple arrow points to the portal. Press E there when you are ready for the boss.'], [95, 'Enemy level rises with time. Guns drop at the enemy level, and a gun that falls 3+ levels behind shows in red.'], [130, 'Melee enemies flash red before they lunge. Dash through, or step aside.']];
 function hints() {
   if (G.stage !== 1) return;
   if (G.limitedAmmo && G.stageTime >= 8 && G.stageTime - G.dt0 < 8) UI.toast('Limited ammo: your reserve for each weapon type is next to the magazine count. Enemies drop ammo for the guns you carry, and Ammo Caches refill half of everything.', 'tip', 10000);
@@ -2603,7 +2677,7 @@ function update(dt) {
   G.time += dt;
   if (G.state !== 'play') return;
   if (G.hitstop > 0) { G.hitstop -= dt; updateFx(dt * .2); return; }
-  G.runTime += dt; G.stageTime += dt; G.dt0 = dt; hints();
+  if (!G.hub) { G.runTime += dt; G.stageTime += dt; G.dt0 = dt; hints(); }
   input.wx = G.cam.x + (input.mx - VW / 2) / ZOOM; input.wy = G.cam.y + (input.my - VH / 2) / ZOOM;
   gridBuild();
   updatePlayer(dt);
@@ -2620,6 +2694,7 @@ function update(dt) {
   updateWanted();
   updateHazards(dt * G.slow);
   updateVictory(dt);
+  if (G.hub) hubUpdate(dt);
   updatePickups(dt);
   ammoSafety(dt);
   updateFx(dt);
@@ -2917,7 +2992,7 @@ function bossForStage(st = G.stage) {
 function biomeForStage(st = G.stage) { return isFinalStage(st) ? FINAL_BIOME : BIOMES[((st - 1) % FINAL_STAGE) % BIOMES.length]; }
 
 function armScav(e, type) {
-  e.gun = makeGun({ level: Math.max(1, e.lvl || 1), pool: 'world', type }); e.ai = 'armed';
+  e.gun = makeGun({ level: Math.max(1, e.lvl || 1), pool: 'world', type }); e.gun.enemyGun = true; e.ai = 'armed';
   e.ag = ARMED[e.gun.type]; e.shootCd = .8 + rnd() * 1.2;
   const el = stats(e.gun).elem; e.bcol = el && ELEMENTS[el] && el !== 'explosive' ? ELEMENTS[el].color : null;
 }
@@ -2954,6 +3029,7 @@ function wantedRoam(e, dt) {
 function wantedKilled(e) {
   const W = G.wanted; if (!W || W.done) return;
   W.done = true; W.e = null; G.stats.bounties = (G.stats.bounties || 0) + 1;
+  dropGems(e.x, e.y, 2);
   dropLoot(makeGun({ level: itemLevel(), luck: luckNow() + .1, floor: 2, pool: 'elite' }), e.x, e.y, 1.3);
   dropLoot(makePart({ luck: luckNow(), pool: 'market' }), e.x, e.y, 1.3);
   for (let i = 0; i < 8; i++) G.pickups.push({ kind: 'gold', v: Math.round(W.bounty / 8), x: e.x, y: e.y, vx: (rnd() - .5) * 360, vy: (rnd() - .5) * 360, t: 0 });
@@ -2987,7 +3063,7 @@ function bossSetup(e) {
 }
 function asmNewGun(e, oldType) {
   const types = TYPE_IDS.filter(t => t !== oldType);
-  e.gun = makeGun({ level: itemLevel(), rarity: 3, type: pick(types), luck: luckNow() });
+  e.gun = makeGun({ level: itemLevel(), rarity: 3, type: pick(types), luck: luckNow() }); e.gun.enemyGun = true;
   const el = stats(e.gun).elem;
   e.gunCol = el && ELEMENTS[el] && el !== 'explosive' ? ELEMENTS[el].color : '#ffb070';
   e.gunAff = el === 'fire' ? 'blazing' : el === 'cryo' ? 'glacial' : null;
@@ -3098,7 +3174,7 @@ function bossAttack(e, dt, dx, dy, d) {
 }
 function bossDrops(e) {
   if (e.id === 'assembler' && e.gun) {
-    const g = e.gun; g.level = itemLevel(); resetGunState(g); touch(g);
+    const g = e.gun; g.enemyGun = false; g.level = itemLevel(); resetGunState(g); touch(g);
     dropLoot(g, e.x, e.y, 1.4);
     UI.toast('The Assembler dropped the gun it was using: ' + gunName(g), 'tip', 6000);
   }
@@ -3182,6 +3258,395 @@ function drawNewBoss(e, face) {
 }
 
 // ============================================================
+// THE HIDEOUT: a walkable rest stop between stages.
+// Shops you walk up to, a test range, your lockup and the van out.
+// ============================================================
+const HUB = { x0: 800, y0: 1000, x1: 2400, y1: 2150 };
+const HUB_BIOME = { name: 'The Hideout', ground: '#34322e', speck: '#403d37', dark: '#26241f', prop: '#5a5448', propHi: '#7a7262', hub: true };
+
+// the people who run the place
+const STORES = {
+  chop: {
+    name: "Rusty's Chop Shop", owner: 'Rusty', role: 'gun mechanic', col: '#f08a2b', tabs: [['bench', 'Workbench'], ['market', 'Back room']],
+    sign: "RUSTY'S CHOP SHOP", look: { skin: '#e0b38c', shirt: '#2f5a6b', hat: '#f08a2b', hair: '#3a2a1c', extra: 'mustache' },
+    quips: ['Bring them in. I make them illegal-er.', "That barrel's crying. You hear it? Crying.", 'Matching parts. Like socks, but for murder.', 'No receipts. No questions. No refunds.', 'You break it, you bolt it.', 'Back room has the good stuff. Keep your voice down.'],
+  },
+  ammo: {
+    name: 'Boomtown Ammo', owner: 'Big Bertha', role: 'ammo dealer', col: '#e8c33a', tabs: [['ammo', 'Ammo']],
+    sign: 'BOOMTOWN AMMO', look: { skin: '#c98d5e', shirt: '#4e6b2a', hat: '#c7352b', hair: '#1f1712', extra: 'bandolier' },
+    quips: ['BULLETS! Get your BULLETS!', 'Every round hand-counted. Twice. Okay, once.', "You can't shoot what you can't afford, sweetie.", 'I sleep on a bed of rockets. Great for the back.', 'Empty mag? Empty life. Buy something.', 'Two-for-one on shells! Kidding. Full price.'],
+  },
+  medic: {
+    name: "Doc Stitches' Clinic", owner: 'Doc Stitches', role: 'back-alley medic', col: '#ff5b5b', tabs: [['medic', 'Clinic']],
+    sign: 'DOC STITCHES · CLINIC', look: { skin: '#e9d2b8', shirt: '#eef2f3', hat: null, hair: '#8a8f99', extra: 'mirror' },
+    quips: ['Hold still. Or don\'t. It\'s your blood.', 'No refunds on organs.', 'Hearts are expensive. You keep losing yours.', "I'm a real doctor. Of something.", 'Deep breaths. In. Out. Now pay.', 'That one will scar. Wear it proudly.'],
+  },
+  gems: {
+    name: "Madame Violet's Parlor", owner: 'Madame Violet', role: 'gem tuner', col: '#b36bff', tabs: [['gems', 'Tuning']],
+    sign: 'MADAME VIOLET', look: { skin: '#d9a98a', shirt: '#5b2a8f', hat: '#7a3dc8', hair: '#141018', extra: 'orb' },
+    quips: ['The gems whisper. They say: pick a side.', "Spread yourself thin and the gems won't love you back.", 'One brand. One barrel. One destiny.', 'Bring me purple and I bring you power.', 'I see a shotgun in your future. Or a pistol. Mostly purple.', 'Elites and bosses carry gems. Take them. They will not mind. They are dead.'],
+  },
+  lockup: { name: 'Your Lockup', owner: null, role: 'storage', col: '#9aa3ad', tabs: [['lockup', 'Lockup']], quips: [] },
+  exit: { name: 'The Van', owner: 'Wheels', role: 'driver', col: '#5ff2ff', tabs: [], quips: ['Engine\'s warm. Say the word.', 'Seatbelts are for people with plans.', 'Next stop: trouble.'] },
+};
+const HUB_BUILDINGS = [
+  { kind: 'chop', x: 840, y: 1010, w: 400, h: 250 },
+  { kind: 'ammo', x: 1320, y: 1030, w: 280, h: 230 },
+  { kind: 'medic', x: 1680, y: 1030, w: 280, h: 230 },
+  { kind: 'gems', x: 2040, y: 1020, w: 300, h: 240 },
+];
+
+// ---------------- gems + focus upgrades ----------------
+const UP_COST = [2, 3, 4, 5, 6]; // gems for rank 1..5
+const UP_MAX = 5;
+const UP_BRAND = {
+  scrapjaw: { k: 'mag', v: .08, txt: '+8% magazine size' },
+  dravek: { k: 'crit', v: .02, txt: '+2% crit chance' },
+  helix: { k: 'spread', v: -.06, txt: '6% tighter spread' },
+  gravewood: { k: 'critDmg', v: .12, txt: '+12% crit damage' },
+  aetherion: { k: 'elemDmg', v: .08, txt: '+8% element damage' },
+  tossco: { k: 'reload', v: .06, txt: '6% faster reloads' },
+  blastwerk: { k: 'splash', v: .08, txt: '+8% blast radius' },
+  zavod: { k: 'rate', v: .05, txt: '+5% fire rate' },
+};
+const UP_TYPE = {
+  pistol: { k: 'crit', v: .02, txt: '+2% crit chance' },
+  smg: { k: 'mag', v: .08, txt: '+8% magazine size' },
+  ar: { k: 'rate', v: .04, txt: '+4% fire rate' },
+  shotgun: { k: 'spread', v: -.06, txt: '6% tighter spread' },
+  sniper: { k: 'critDmg', v: .15, txt: '+15% crit damage' },
+  launcher: { k: 'splash', v: .08, txt: '+8% blast radius' },
+};
+const UP_PERK = {
+  brand: { 3: 'Factory fit bonuses need one fewer matching part', 5: 'Matching parts boost ×1.75 instead of ×1.5' },
+  type: { 3: '+25% ammo capacity', 5: '+15% damage and 20% faster reloads' },
+};
+function trackName(cat, id) { return cat === 'brand' ? BRANDS[id].name + ' Tuning' : TYPES[id].name + ' Mastery'; }
+function trackRank(cat, id) { return (G.ups && G.ups[cat][id]) || 0; }
+function isFocus(cat, id) { return G.focus[cat].includes(id); }
+// your first 2 brands and first 2 gun types become your focus; anything else costs double
+function upCost(cat, id) { const r = trackRank(cat, id); if (r >= UP_MAX) return null; const off = !isFocus(cat, id) && G.focus[cat].length >= 2; return UP_COST[r] * (off ? 2 : 1); }
+function rankText(cat, id, rank) {
+  const U = cat === 'brand' ? UP_BRAND[id] : UP_TYPE[id], who = cat === 'brand' ? BRANDS[id].name + ' guns' : TYPES[id].name + 's';
+  const lines = [`${who}: +${cat === 'brand' ? 6 : 4}% damage, ${U.txt}`];
+  if (UP_PERK[cat][rank]) lines.push('Perk: ' + UP_PERK[cat][rank]);
+  return lines;
+}
+function upgradeMods(g) {
+  if (!G.ups || !G.ups.brand) return null;
+  const rb = G.ups.brand[g.brand] || 0, rt = G.ups.type[g.type] || 0;
+  if (!rb && !rt) return null;
+  const sum = {};
+  if (rb) { const u = UP_BRAND[g.brand]; sum[u.k] = (sum[u.k] || 0) + u.v * rb; }
+  if (rt) { const u = UP_TYPE[g.type]; sum[u.k] = (sum[u.k] || 0) + u.v * rt; }
+  return { sum, dmg: (1 + .06 * rb) * (1 + .04 * rt) * (rt >= 5 ? 1.15 : 1), reload: rt >= 5 ? .8 : 1, fit: rb >= 5 ? 1.75 : FIT, tierPlus: rb >= 3 ? 1 : 0, rb, rt };
+}
+function buyUpgrade(cat, id) {
+  const c = upCost(cat, id); if (c == null || G.gems < c) return false;
+  G.gems -= c;
+  if (!isFocus(cat, id) && G.focus[cat].length < 2) G.focus[cat].push(id);
+  G.ups[cat][id] = trackRank(cat, id) + 1;
+  const r = G.ups[cat][id];
+  if (cat === 'type' && r === 3) { G.ammoMax[id] = Math.round(G.ammoMax[id] * 1.25); }
+  G.upVer++;
+  genGemOffers();
+  return r;
+}
+function genGemOffers() {
+  const all = [...BRAND_IDS.map(id => ({ cat: 'brand', id })), ...TYPE_IDS.map(id => ({ cat: 'type', id }))].filter(t => trackRank(t.cat, t.id) < UP_MAX);
+  const own = { brand: new Set(), type: new Set() };
+  for (const g of [...G.loadout, ...G.stash]) if (g) { own.brand.add(g.brand); own.type.add(g.type); }
+  const w = t => 1 + (isFocus(t.cat, t.id) ? 6 : 0) + (own[t.cat].has(t.id) ? 3 : 0);
+  const out = [];
+  const take = list => { list = list.filter(x => !out.some(o => o.cat === x.cat && o.id === x.id)); if (list.length) out.push(list[windex(list.map(w))]); };
+  take(all.filter(t => t.cat === 'brand'));
+  take(all.filter(t => t.cat === 'type'));
+  const foc = all.filter(t => isFocus(t.cat, t.id) && !out.some(o => o.cat === t.cat && o.id === t.id));
+  take(foc.length ? foc : all);
+  while (out.length < 3 && out.length < all.length) take(all);
+  G.gemOffers = out;
+}
+function dropGems(x, y, n) {
+  for (let i = 0; i < n; i++) G.pickups.push({ kind: 'gem', v: 1, x, y, vx: (rnd() - .5) * 260, vy: (rnd() - .5) * 260, t: 0 });
+}
+
+// ---------------- the hideout world ----------------
+function startHub() {
+  G.hub = true; G.state = 'play';
+  G.enemies = []; G.bullets = []; G.ebullets = []; G.pickups = []; G.loot = []; G.fx = []; G.texts = []; G.boss = null; G.hazards = []; G.wanted = null; G.chests = [];
+  G.eHold = null; G.leaveWarn = -99;
+  legReset();
+  genHub();
+  P.x = 1600; P.y = 1960; P.dashT = 0; P.inv = 1; P.burn = null; P.slowT = 0;
+  for (const g of G.loadout) if (g) { g.reloadT = 0; g.cool = 0; g.burstLeft = 0; g.spin = 0; g.conv = 0; }
+  G.cam.x = P.x; G.cam.y = P.y - 120;
+  if (P.hearts < P.maxHearts) { P.hearts = Math.min(P.maxHearts, P.hearts + 2); UI.toast('Doc Stitches patched you up: +1 heart.', 'tip', 5000); }
+  G.quips = {}; for (const k in STORES) if (STORES[k].quips.length) G.quips[k] = pick(STORES[k].quips);
+  UI.hubRefresh();
+  makeGroundPattern();
+  UI.banner('THE HIDEOUT', 'Stage ' + G.stage + ' cleared · rest up, rebuild, restock');
+  if (!G.hubSeen) { G.hubSeen = true; UI.toast('Walk up to a shop and press E. Shoot the dummies on the range to test your guns; ammo is free in here. Take the van when you\'re ready.', 'tip', 11000); }
+}
+function genHub() {
+  G.biome = HUB_BIOME; G.obstacles = []; G.walls = []; G.stations = []; G.bounds = HUB;
+  for (const b of HUB_BUILDINGS) {
+    G.walls.push({ ...b, kind: 'building', store: b.kind });
+    G.stations.push({ kind: b.kind, x: b.x + b.w / 2, y: b.y + b.h + 36, r: 85, b });
+  }
+  // the range: fenced lane on the left
+  G.walls.push({ kind: 'fence', x: 810, y: 1400, w: 420, h: 12 }, { kind: 'fence', x: 1222, y: 1400, w: 12, h: 120 }, { kind: 'fence', x: 1222, y: 2010, w: 12, h: 140 });
+  // lockup, couch, van
+  G.walls.push({ kind: 'lockup', x: 1560, y: 1578, w: 80, h: 46 });
+  G.stations.push({ kind: 'lockup', x: 1600, y: 1600, r: 85 });
+  G.walls.push({ kind: 'couch', x: 1830, y: 1640, w: 150, h: 48 });
+  G.walls.push({ kind: 'van', x: 2130, y: 2010, w: 250, h: 116 });
+  G.stations.push({ kind: 'exit', x: 2080, y: 2068, r: 95 });
+  G.obstacles.push({ x: 2040, y: 1700, r: 18, kind: 'barrel', rot: 0, seed: .3, fire: true });
+  for (const [x, y, r, k] of [[1330, 1470, 24, 'crate'], [1292, 1530, 18, 'barrel'], [2350, 1420, 24, 'crate'], [2310, 1475, 18, 'barrel'], [1470, 2095, 22, 'crate'], [1730, 2105, 18, 'tire']]) G.obstacles.push({ x, y, r, kind: k, rot: rnd() * 6, seed: rnd() });
+  G.portal = { x: 2250, y: 2068, state: 'hub', t: 0 };
+  // practice dummies: one per damage layer, so you can see which elements work on what
+  const lv = enemyLevelF();
+  [['flesh', 1530], ['armor', 1730], ['shield', 1930]].forEach(([layer, y]) => {
+    const e = spawnEnemy('scav', 905, y);
+    Object.assign(e, { dummy: layer, hx: 905, hy: y, speed: 0, r: 22, ai: 'none', gold: 0, elite: false, immune: null, gun: null, ag: null, hp: 1e6, maxHp: 1e6, hpType: layer === 'armor' ? 'armor' : 'flesh', shield: 0, maxShield: 0, log: [], dps: 0, total: 0 });
+    if (layer === 'shield') { e.maxShield = Math.round(180 * Math.pow(LEVEL_GROWTH, lv - 1)); e.shield = e.maxShield; }
+  });
+}
+function leaveHub() {
+  G.hub = false; G.walls = []; G.bounds = null; G.stations = [];
+  nextStage();
+}
+function tryLeaveHub() {
+  if (G.time - G.leaveWarn > 4) {
+    G.leaveWarn = G.time;
+    UI.toast(`Wheels: "Ready to roll to stage ${G.stage + 1}? Press E again. Shops won't come with us."`, 'tip', 5000);
+    return;
+  }
+  AU.portal(); leaveHub();
+}
+function hubUpdate(dt) {
+  for (const e of G.enemies) if (e.dummy) {
+    while (e.log.length && G.time - e.log[0][0] > 3) e.log.shift();
+    const span = e.log.length ? Math.max(1, G.time - e.log[0][0]) : 1;
+    e.dps = e.log.reduce((s, l) => s + l[1], 0) / span;
+    if (e.maxShield && G.time - (e.lastHit || 0) > 2) e.shield = e.maxShield;
+    e.kx = 0; e.ky = 0; e.x = e.hx; e.y = e.hy; // black holes can't drag them off the range
+  }
+}
+function dummyHit(e, dealt) { e.log.push([G.time, dealt]); e.total += dealt; e.lastHit = G.time; e.hp = e.maxHp; e.wob = .25; }
+
+// circle vs rectangle push-out (walls only exist in the hideout)
+function pushOutRect(e, w) {
+  const cx = clamp(e.x, w.x, w.x + w.w), cy = clamp(e.y, w.y, w.y + w.h), dx = e.x - cx, dy = e.y - cy, d2 = dx * dx + dy * dy;
+  if (d2 >= e.r * e.r) return;
+  if (d2 > .0001) { const d = Math.sqrt(d2); e.x = cx + dx / d * e.r; e.y = cy + dy / d * e.r; return; }
+  const l = e.x - w.x, r = w.x + w.w - e.x, t = e.y - w.y, b = w.y + w.h - e.y, m = Math.min(l, r, t, b);
+  if (m === l) e.x = w.x - e.r; else if (m === r) e.x = w.x + w.w + e.r; else if (m === t) e.y = w.y - e.r; else e.y = w.y + w.h + e.r;
+}
+function inWall(x, y) { for (const w of G.walls) if (x > w.x && x < w.x + w.w && y > w.y && y < w.y + w.h) return w; return null; }
+
+// ---------------- drawing ----------------
+function drawNPC(c, kind, x, y, s, t) {
+  const L = STORES[kind].look; if (!L) return;
+  c.save(); c.translate(x, y + Math.sin(t * 2 + x) * 1.2); c.scale(s, s); c.lineJoin = 'round'; c.lineCap = 'round';
+  c.lineWidth = 2.2; c.strokeStyle = '#111';
+  // shoulders
+  c.fillStyle = L.shirt; c.beginPath(); c.moveTo(-22, 26); c.quadraticCurveTo(-22, 4, 0, 4); c.quadraticCurveTo(22, 4, 22, 26); c.closePath(); c.fill(); c.stroke();
+  if (L.extra === 'bandolier') { c.strokeStyle = '#6b4a1c'; c.lineWidth = 4; c.beginPath(); c.moveTo(-16, 8); c.lineTo(14, 26); c.stroke(); c.fillStyle = '#f3c544'; for (let i = 0; i < 5; i++) { c.beginPath(); c.arc(-13 + i * 6.5, 10 + i * 3.6, 1.8, 0, 7); c.fill(); } c.strokeStyle = '#111'; c.lineWidth = 2.2; }
+  if (kind === 'medic') { c.strokeStyle = '#c9cfd4'; c.beginPath(); c.moveTo(0, 6); c.lineTo(0, 26); c.stroke(); c.fillStyle = '#e23b3b'; c.fillRect(8, 12, 7, 2.4); c.fillRect(10.3, 9.7, 2.4, 7); c.strokeStyle = '#111'; }
+  if (kind === 'chop') { c.fillStyle = '#e8eef0'; c.fillRect(-14, 12, 9, 5); c.fillStyle = '#7a8088'; c.save(); c.translate(15, 18); c.rotate(-.7); c.fillRect(-2, -10, 4, 16); c.beginPath(); c.arc(0, -11, 4.5, 0, 7); c.fill(); c.restore(); }
+  // head
+  c.fillStyle = L.skin; c.beginPath(); c.arc(0, -8, 12, 0, 7); c.fill(); c.stroke();
+  if (L.hair && kind !== 'gems') { c.fillStyle = L.hair; c.beginPath(); c.arc(0, -11, 12, Math.PI * 1.05, Math.PI * 1.95); c.fill(); }
+  // eyes
+  c.fillStyle = '#111'; c.beginPath(); c.arc(-4.2, -8, 1.7, 0, 7); c.arc(4.2, -8, 1.7, 0, 7); c.fill();
+  if (L.extra === 'mustache') { c.fillStyle = L.hair; c.beginPath(); c.ellipse(-3.5, -2, 4.5, 2, .2, 0, 7); c.ellipse(3.5, -2, 4.5, 2, -.2, 0, 7); c.fill(); }
+  else { c.strokeStyle = '#3a2018'; c.lineWidth = 1.6; c.beginPath(); c.arc(0, -3, 3.5, .3, Math.PI - .3); c.stroke(); c.strokeStyle = '#111'; c.lineWidth = 2.2; }
+  if (kind === 'medic') { // head mirror + stitches
+    c.fillStyle = '#dfe6ea'; c.beginPath(); c.arc(0, -19, 5, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#9fd6ff'; c.beginPath(); c.arc(0, -19, 2.5, 0, 7); c.fill();
+    c.strokeStyle = '#8a2b2b'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(4, -14); c.lineTo(9, -6); for (let i = 0; i < 3; i++) { c.moveTo(5 + i * 1.6, -12 + i * 2.6 - 1.5); c.lineTo(8 + i * 1.6, -12 + i * 2.6 - 2.5); } c.stroke();
+  }
+  if (kind === 'chop') { c.fillStyle = L.hat; c.beginPath(); c.arc(0, -12, 12.5, Math.PI, 0); c.fill(); c.stroke(); c.fillRect(-2, -14, 20, 4); c.strokeRect(-2, -14, 20, 4); }
+  if (kind === 'ammo') { c.fillStyle = L.hat; c.beginPath(); c.arc(0, -12, 12.4, Math.PI, 0); c.fill(); c.stroke(); c.beginPath(); c.moveTo(10, -14); c.lineTo(18, -18); c.lineTo(16, -10); c.closePath(); c.fill(); c.stroke(); c.fillStyle = '#fff'; c.beginPath(); c.arc(-5, -17, 1.4, 0, 7); c.arc(2, -19, 1.4, 0, 7); c.fill(); }
+  if (kind === 'gems') {
+    c.fillStyle = L.hat; c.beginPath(); c.moveTo(-14, -6); c.quadraticCurveTo(-16, -26, 0, -24); c.quadraticCurveTo(16, -26, 14, -6); c.quadraticCurveTo(0, -18, -14, -6); c.fill(); c.stroke();
+    c.fillStyle = '#ffcf3a'; c.beginPath(); c.arc(0, -19, 2.8, 0, 7); c.fill(); c.stroke();
+    c.save(); c.shadowColor = '#c991ff'; c.shadowBlur = 14; c.fillStyle = '#d9b8ff'; c.beginPath(); c.arc(0, 24, 7 + Math.sin(t * 3) * .8, 0, 7); c.fill(); c.restore(); c.strokeStyle = '#3a1a5a'; c.lineWidth = 1.5; c.beginPath(); c.arc(0, 24, 7, 0, 7); c.stroke();
+  }
+  c.restore();
+}
+const PORTRAITS = {};
+function npcPortrait(kind) {
+  if (PORTRAITS[kind]) return PORTRAITS[kind];
+  const cv = document.createElement('canvas'); cv.width = cv.height = 96; const c = cv.getContext('2d');
+  const col = STORES[kind].col;
+  const gr = c.createRadialGradient(48, 44, 6, 48, 48, 60); gr.addColorStop(0, shade(col, -.35)); gr.addColorStop(1, '#0d0f12'); c.fillStyle = gr; c.fillRect(0, 0, 96, 96);
+  if (kind === 'lockup') { drawLockupChest(c, 48, 56, 1.4, 0); }
+  else drawNPC(c, kind, 48, 52, 1.6, 0);
+  return (PORTRAITS[kind] = cv.toDataURL());
+}
+function drawLockupChest(c, x, y, s, t) {
+  c.save(); c.translate(x, y); c.scale(s, s); c.lineWidth = 2.5; c.strokeStyle = '#111'; c.lineJoin = 'round';
+  c.fillStyle = '#3d4a3a'; c.fillRect(-34, -16, 68, 30); c.strokeRect(-34, -16, 68, 30);
+  c.fillStyle = '#4d5d49'; c.fillRect(-34, -26, 68, 12); c.strokeRect(-34, -26, 68, 12);
+  c.fillStyle = '#8a8f99'; for (const xx of [-30, 26]) { c.fillRect(xx, -26, 4, 40); }
+  c.fillStyle = '#ffcf3a'; c.fillRect(-6, -16, 12, 10); c.strokeRect(-6, -16, 12, 10); c.beginPath(); c.arc(0, -16, 4, Math.PI, 0); c.stroke();
+  c.fillStyle = '#e8e2cf'; c.font = 'bold 7px "Chakra Petch", sans-serif'; c.textAlign = 'center'; c.fillText('PROPERTY OF YOU', 0, 9);
+  c.restore();
+}
+function bubble(x, y, text, col) {
+  ctx.save(); ctx.font = '600 14px "Chakra Petch", sans-serif';
+  const w = Math.min(300, ctx.measureText(text).width + 22), lines = [];
+  let line = '';
+  for (const word of text.split(' ')) { const tl = line ? line + ' ' + word : word; if (ctx.measureText(tl).width > 270) { lines.push(line); line = word; } else line = tl; }
+  lines.push(line);
+  const h = 12 + lines.length * 17, bx = x - w / 2, by = y - h;
+  ctx.fillStyle = 'rgba(14,16,20,.94)'; ctx.strokeStyle = col; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.roundRect(bx, by, w, h, 8); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x - 7, y); ctx.lineTo(x, y + 9); ctx.lineTo(x + 7, y); ctx.fillStyle = 'rgba(14,16,20,.94)'; ctx.fill();
+  ctx.fillStyle = '#f2eee0'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  lines.forEach((l, i) => ctx.fillText(l, x, by + 7 + i * 17));
+  ctx.restore();
+}
+function drawBuilding(w) {
+  const k = w.store, S = STORES[k], t = G.time, fh = 92, fy = w.y + w.h - fh;
+  ctx.save(); ctx.lineJoin = 'round'; ctx.lineWidth = 3; ctx.strokeStyle = '#111';
+  // drop shadow
+  ctx.fillStyle = 'rgba(0,0,0,.35)'; fr(w.x + 8, w.y + 10, w.w, w.h);
+  // roof
+  const roof = { chop: '#3b3f46', ammo: '#4a4a32', medic: '#5d6266', gems: '#3a1f55' }[k];
+  ctx.fillStyle = roof; fr(w.x, w.y, w.w, w.h - fh); ctx.strokeRect(w.x, w.y, w.w, w.h - fh);
+  ctx.strokeStyle = 'rgba(255,255,255,.07)'; ctx.lineWidth = 2;
+  if (k === 'gems') { for (let i = 0; i < 8; i++) { ctx.fillStyle = i % 2 ? '#5b2a8f' : '#3a1f55'; fr(w.x + i * w.w / 8, w.y, w.w / 8, w.h - fh); } ctx.fillStyle = '#ffcf3a'; for (let i = 0; i < 9; i++) { ctx.beginPath(); ctx.arc(w.x + i * w.w / 8, w.y + w.h - fh, 3, 0, 7); ctx.fill(); } }
+  else for (let yy = w.y + 14; yy < fy - 4; yy += 14) { ctx.beginPath(); ctx.moveTo(w.x + 4, yy); ctx.lineTo(w.x + w.w - 4, yy); ctx.stroke(); }
+  ctx.strokeStyle = '#111'; ctx.lineWidth = 3;
+  // facade
+  const wall = { chop: '#6b4a2c', ammo: '#6b6a45', medic: '#d9dfe2', gems: '#4a2470' }[k];
+  ctx.fillStyle = wall; fr(w.x, fy, w.w, fh); ctx.strokeRect(w.x, fy, w.w, fh);
+  if (k === 'medic') { ctx.strokeStyle = 'rgba(0,0,0,.12)'; ctx.lineWidth = 1; for (let xx = w.x + 16; xx < w.x + w.w; xx += 16) { ctx.beginPath(); ctx.moveTo(xx, fy); ctx.lineTo(xx, fy + fh); ctx.stroke(); } ctx.strokeStyle = '#111'; ctx.lineWidth = 3; }
+  if (k === 'chop') { // roll-up garage door
+    ctx.fillStyle = '#7a8088'; fr(w.x + 18, fy + 14, 110, fh - 14); ctx.strokeRect(w.x + 18, fy + 14, 110, fh - 14);
+    ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 2; for (let yy = fy + 24; yy < fy + fh; yy += 10) { ctx.beginPath(); ctx.moveTo(w.x + 20, yy); ctx.lineTo(w.x + 126, yy); ctx.stroke(); }
+    ctx.strokeStyle = '#111'; ctx.lineWidth = 3;
+  }
+  // window with the shopkeeper
+  const wx = k === 'chop' ? w.x + 170 : w.x + w.w * .2, ww = k === 'chop' ? w.w - 200 : w.w * .6, wy = fy + 14, wh = 56;
+  ctx.fillStyle = '#16181c'; fr(wx, wy, ww, wh); ctx.strokeRect(wx, wy, ww, wh);
+  ctx.save(); ctx.beginPath(); ctx.rect(wx, wy, ww, wh); ctx.clip();
+  const glow = ctx.createRadialGradient(wx + ww / 2, wy + wh, 4, wx + ww / 2, wy + wh, ww * .7); glow.addColorStop(0, shade(S.col, -.2) + '88'); glow.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = glow; fr(wx, wy, ww, wh);
+  // shelves of stock behind the keeper
+  ctx.globalAlpha = .55;
+  if (k === 'ammo') { for (let i = 0; i < 10; i++) { ctx.fillStyle = ['#e8d27a', '#7adfa8', '#ffb15a', '#ff7a5a'][i % 4]; fr(wx + 8 + i * (ww - 16) / 10, wy + 8, 8, 10); } }
+  if (k === 'medic') { for (let i = 0; i < 7; i++) { ctx.fillStyle = i % 2 ? '#ff8a9a' : '#9fd6ff'; fr(wx + 10 + i * (ww - 20) / 7, wy + 9, 9, 13); } }
+  if (k === 'chop') { ctx.strokeStyle = '#c0c6cc'; ctx.lineWidth = 3; for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.moveTo(wx + 14 + i * 40, wy + 10); ctx.lineTo(wx + 40 + i * 40, wy + 16); ctx.stroke(); } }
+  if (k === 'gems') { for (let i = 0; i < 6; i++) { ctx.fillStyle = '#c991ff'; ctx.beginPath(); const gx = wx + 14 + i * (ww - 28) / 5, gy = wy + 14; ctx.moveTo(gx, gy - 5); ctx.lineTo(gx + 4, gy); ctx.lineTo(gx, gy + 6); ctx.lineTo(gx - 4, gy); ctx.fill(); } }
+  ctx.globalAlpha = 1;
+  drawNPC(ctx, k, wx + ww / 2, wy + 30, 1.05, t);
+  ctx.restore();
+  // counter
+  ctx.fillStyle = { chop: '#5a3a1f', ammo: '#3f4a22', medic: '#b8c0c6', gems: '#2a1240' }[k]; fr(wx - 8, wy + wh - 4, ww + 16, 14); ctx.strokeRect(wx - 8, wy + wh - 4, ww + 16, 14);
+  if (k === 'gems') { ctx.save(); ctx.shadowColor = '#c991ff'; ctx.shadowBlur = 16; ctx.fillStyle = '#d9b8ff'; ctx.beginPath(); ctx.arc(wx + ww / 2 + 46, wy + wh - 6, 7, 0, 7); ctx.fill(); ctx.restore(); }
+  // awning
+  const stripes = { chop: ['#f08a2b', '#1c1c1c'], ammo: ['#e8c33a', '#2a2a1a'], medic: ['#ff5b5b', '#f4f4f4'], gems: ['#b36bff', '#ffcf3a'] }[k];
+  const ax = wx - 14, aw = ww + 28, n = Math.max(6, Math.round(aw / 22));
+  for (let i = 0; i < n; i++) { ctx.fillStyle = stripes[i % 2]; fr(ax + i * aw / n, fy - 6, aw / n + .5, 16); }
+  ctx.strokeRect(ax, fy - 6, aw, 16);
+  for (let i = 0; i < n; i++) { ctx.fillStyle = stripes[i % 2]; ctx.beginPath(); ctx.arc(ax + (i + .5) * aw / n, fy + 10, aw / n / 2, 0, Math.PI); ctx.fill(); }
+  // sign on the roof edge
+  ctx.font = 'bold 20px "Chakra Petch", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const sw = Math.min(w.w - 30, ctx.measureText(S.sign).width + 34), sx = w.x + w.w / 2 - sw / 2, sy = fy - 50;
+  ctx.fillStyle = '#121418'; fr(sx, sy, sw, 34); ctx.strokeStyle = S.col; ctx.lineWidth = 2.5; ctx.strokeRect(sx, sy, sw, 34);
+  const flick = k === 'medic' && Math.sin(t * 13) > .93 ? .35 : 1;
+  ctx.save(); ctx.globalAlpha = flick; ctx.shadowColor = S.col; ctx.shadowBlur = 12; ctx.fillStyle = S.col; ctx.fillText(S.sign, w.x + w.w / 2, sy + 18); ctx.restore();
+  if (k === 'medic') { ctx.save(); ctx.shadowColor = '#ff3b3b'; ctx.shadowBlur = 14; ctx.fillStyle = '#ff3b3b'; fr(w.x + w.w - 46, w.y + 22, 30, 10); fr(w.x + w.w - 36, w.y + 12, 10, 30); ctx.restore(); }
+  if (k === 'ammo') { ctx.fillStyle = '#8a6a3e'; for (let i = 0; i < 3; i++) { fr(w.x + 10 + i * 26, fy + fh - 22, 22, 18); ctx.strokeStyle = '#111'; ctx.lineWidth = 2; ctx.strokeRect(w.x + 10 + i * 26, fy + fh - 22, 22, 18); } }
+  ctx.restore();
+}
+function drawHubFloor() {
+  const H = HUB;
+  ctx.fillStyle = groundPat || HUB_BIOME.ground; fr(H.x0, H.y0, H.x1 - H.x0, H.y1 - H.y0);
+  // painted lot lines
+  ctx.save(); ctx.strokeStyle = 'rgba(226,177,60,.25)'; ctx.lineWidth = 5; ctx.setLineDash([26, 18]);
+  ctx.beginPath(); ctx.moveTo(1290, 1340); ctx.lineTo(2390, 1340); ctx.stroke(); ctx.setLineDash([]); ctx.restore();
+  // the range lane
+  ctx.fillStyle = '#2a2826'; fr(810, 1412, 412, H.y1 - 1412);
+  ctx.strokeStyle = 'rgba(255,255,255,.12)'; ctx.lineWidth = 3;
+  for (const y of [1630, 1830]) { ctx.beginPath(); ctx.moveTo(820, y); ctx.lineTo(1210, y); ctx.stroke(); }
+  ctx.strokeStyle = '#e2b13c'; ctx.lineWidth = 4; ctx.setLineDash([14, 10]); ctx.beginPath(); ctx.moveTo(1120, 1420); ctx.lineTo(1120, 2140); ctx.stroke(); ctx.setLineDash([]);
+  ctx.save(); ctx.font = 'bold 22px "Chakra Petch", sans-serif'; ctx.fillStyle = 'rgba(226,177,60,.55)'; ctx.textAlign = 'center'; ctx.translate(1170, 1780); ctx.rotate(-Math.PI / 2); ctx.fillText('THE RANGE · AMMO IS ON THE HOUSE', 0, 0); ctx.restore();
+  // perimeter fence
+  ctx.save(); ctx.strokeStyle = '#111'; ctx.lineWidth = 18; ctx.strokeRect(H.x0 - 9, H.y0 - 9, H.x1 - H.x0 + 18, H.y1 - H.y0 + 18);
+  ctx.strokeStyle = '#6b7078'; ctx.lineWidth = 3; ctx.setLineDash([3, 7]); ctx.strokeRect(H.x0 - 3, H.y0 - 3, H.x1 - H.x0 + 6, H.y1 - H.y0 + 6); ctx.restore();
+  // rest corner rug
+  ctx.fillStyle = '#5a2a2a'; ctx.beginPath(); ctx.ellipse(1910, 1730, 150, 70, 0, 0, 7); ctx.fill();
+  ctx.strokeStyle = '#c98a3a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(1910, 1730, 136, 60, 0, 0, 7); ctx.stroke();
+}
+function drawHubProps() {
+  const t = G.time;
+  for (const w of G.walls) {
+    if (w.kind === 'building') drawBuilding(w);
+    else if (w.kind === 'fence') { ctx.fillStyle = '#5c6168'; fr(w.x, w.y, w.w, w.h); ctx.strokeStyle = '#111'; ctx.lineWidth = 2; ctx.strokeRect(w.x, w.y, w.w, w.h); }
+    else if (w.kind === 'lockup') drawLockupChest(ctx, w.x + w.w / 2, w.y + w.h / 2 + 4, 1.15, t);
+    else if (w.kind === 'couch') {
+      ctx.save(); ctx.lineWidth = 3; ctx.strokeStyle = '#111'; ctx.fillStyle = '#7a3b2c'; ctx.beginPath(); ctx.roundRect(w.x, w.y, w.w, w.h, 10); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#93503d'; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.roundRect(w.x + 8 + i * 46, w.y + 14, 42, 28, 6); ctx.fill(); ctx.stroke(); }
+      ctx.restore();
+    } else if (w.kind === 'van') {
+      ctx.save(); ctx.lineWidth = 3; ctx.strokeStyle = '#111';
+      ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.roundRect(w.x + 8, w.y + 10, w.w, w.h, 18); ctx.fill();
+      ctx.fillStyle = '#d6d0c0'; ctx.beginPath(); ctx.roundRect(w.x, w.y, w.w, w.h, 18); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#2b5f7a'; fr(w.x + 70, w.y + 40, w.w - 90, 36);
+      ctx.fillStyle = '#1b2a33'; ctx.beginPath(); ctx.roundRect(w.x + 10, w.y + 14, 48, w.h - 28, 8); ctx.fill(); ctx.stroke();
+      ctx.font = 'bold 16px "Chakra Petch", sans-serif'; ctx.fillStyle = '#f2eee0'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('TOTALLY LEGAL', w.x + 70 + (w.w - 90) / 2, w.y + 58);
+      ctx.fillStyle = '#ffd23f'; fr(w.x - 4, w.y + 12, 6, 14); fr(w.x - 4, w.y + w.h - 26, 6, 14);
+      ctx.restore();
+      if (Math.sin(t * 3) > 0) { ctx.save(); ctx.globalAlpha = .35; ctx.fillStyle = '#9aa3ad'; ctx.beginPath(); ctx.arc(w.x + w.w + 12, w.y + w.h - 20, 8 + (t * 20 % 10), 0, 7); ctx.fill(); ctx.restore(); }
+    }
+  }
+  // fire barrel flames + string lights over the rest corner
+  const fb = G.obstacles.find(o => o.fire);
+  if (fb) for (let i = 0; i < 3; i++) { const k = (t * 1.7 + i / 3) % 1; ctx.globalAlpha = (1 - k) * .85; ctx.fillStyle = k < .4 ? '#ffd23f' : '#ff6a2b'; ctx.beginPath(); ctx.arc(fb.x + Math.sin(t * 6 + i * 2) * 5, fb.y - 10 - k * 26, 9 * (1 - k) + 3, 0, 7); ctx.fill(); }
+  ctx.globalAlpha = 1;
+  ctx.strokeStyle = '#222'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(1760, 1600); ctx.quadraticCurveTo(1910, 1660, 2070, 1600); ctx.stroke();
+  for (let i = 0; i <= 10; i++) { const u = i / 10, x = 1760 + 310 * u, y = 1600 + 60 * 4 * u * (1 - u) * .5; ctx.fillStyle = ['#ffcf3a', '#ff5b5b', '#5fb8ff', '#8fe38a'][i % 4]; ctx.globalAlpha = .7 + .3 * Math.sin(t * 4 + i); ctx.beginPath(); ctx.arc(x, y + 4, 3.5, 0, 7); ctx.fill(); }
+  ctx.globalAlpha = 1;
+}
+function drawHubOver() {
+  // shopkeepers talk when you walk up
+  for (const s of G.stations) {
+    const d = Math.hypot(P.x - s.x, P.y - s.y), q = G.quips[s.kind];
+    if (!q || d > 260) continue;
+    if (s.b) bubble(s.x, s.b.y + s.b.h - 150, q, STORES[s.kind].col);
+    else if (s.kind === 'exit') bubble(2255, 2000, q, STORES.exit.col);
+  }
+}
+function drawDummy(e) {
+  const t = e.t, wob = Math.max(0, e.wob || 0);
+  ctx.save(); ctx.translate(e.x, e.y);
+  shadow(0, 16, 22, 8);
+  ctx.rotate(Math.sin(t * 40) * wob * .6);
+  ctx.lineWidth = 2.5; ctx.strokeStyle = '#111';
+  ctx.fillStyle = '#6b4a2c'; fr(-3, 4, 6, 18);
+  const body = e.dummy === 'armor' ? '#8a8f99' : '#d9c7a3';
+  ctx.fillStyle = body; ctx.beginPath(); ctx.ellipse(0, -2, 17, 20, 0, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.arc(0, -26, 10, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = '#c7352b'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, -2, 10, 0, 7); ctx.stroke(); ctx.beginPath(); ctx.arc(0, -2, 4, 0, 7); ctx.stroke();
+  if (e.dummy === 'armor') { ctx.strokeStyle = '#4a4f57'; ctx.lineWidth = 2; for (const y of [-12, 0, 10]) { ctx.beginPath(); ctx.moveTo(-14, y); ctx.lineTo(14, y); ctx.stroke(); } }
+  if (e.dummy === 'shield' && e.shield > 0) { ctx.globalAlpha = .35 + .25 * (e.shield / e.maxShield); ctx.strokeStyle = '#5fb8ff'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(0, -8, 32, 0, 7); ctx.stroke(); ctx.globalAlpha = 1; }
+  if (e.flash > 0) { ctx.globalAlpha = .5; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(0, -2, 17, 20, 0, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
+  ctx.restore();
+  e.wob = wob - 1 / 60;
+  // label + live DPS
+  ctx.save(); ctx.textAlign = 'center'; ctx.font = 'bold 12px "Chakra Petch", sans-serif'; ctx.lineWidth = 3; ctx.strokeStyle = '#000';
+  const lab = e.dummy.toUpperCase() + ' DUMMY', col = e.dummy === 'shield' ? '#5fb8ff' : e.dummy === 'armor' ? '#ffcf3a' : '#ff8a70';
+  ctx.strokeText(lab, e.x, e.y + 40); ctx.fillStyle = col; ctx.fillText(lab, e.x, e.y + 40);
+  const dps = e.log.length ? 'DPS ' + fmtNum(e.dps) : 'shoot me';
+  ctx.font = 'bold 15px "Chakra Petch", sans-serif'; ctx.strokeText(dps, e.x + 70, e.y - 18); ctx.fillStyle = '#f2eee0'; ctx.fillText(dps, e.x + 70, e.y - 18);
+  if (e.total > 0) { ctx.font = '12px "Chakra Petch", sans-serif'; ctx.strokeText('total ' + fmtNum(e.total), e.x + 70, e.y); ctx.fillStyle = '#a8a294'; ctx.fillText('total ' + fmtNum(e.total), e.x + 70, e.y); }
+  ctx.restore();
+}
+
+// ============================================================
 // World rendering
 // ============================================================
 let cvs, ctx, VW = 0, VH = 0, DPR = 1, ZOOM = 1, groundPat = null;
@@ -3227,13 +3692,16 @@ function draw() {
   ctx.translate(VW / 2, VH / 2); ctx.scale(ZOOM, ZOOM); ctx.translate(-cx, -cy);
   ctx.lineJoin = 'round'; ctx.lineCap = 'round';
   // ground + border
-  ctx.fillStyle = groundPat || G.biome.ground; fr(0, 0, WORLD, WORLD);
-  ctx.strokeStyle = '#000'; ctx.lineWidth = 24; ctx.strokeRect(-12, -12, WORLD + 24, WORLD + 24);
-  ctx.save(); ctx.setLineDash([30, 30]); ctx.strokeStyle = '#e2b13c'; ctx.lineWidth = 6; ctx.strokeRect(-3, -3, WORLD + 6, WORLD + 6); ctx.restore();
+  if (G.hub) drawHubFloor();
+  else {
+    ctx.fillStyle = groundPat || G.biome.ground; fr(0, 0, WORLD, WORLD);
+    ctx.strokeStyle = '#000'; ctx.lineWidth = 24; ctx.strokeRect(-12, -12, WORLD + 24, WORLD + 24);
+    ctx.save(); ctx.setLineDash([30, 30]); ctx.strokeStyle = '#e2b13c'; ctx.lineWidth = 6; ctx.strokeRect(-3, -3, WORLD + 6, WORLD + 6); ctx.restore();
+  }
   const hw = VW / 2 / ZOOM + 120, hh = VH / 2 / ZOOM + 120;
   const vis = (x, y, r = 0) => Math.abs(x - cx) < hw + r && Math.abs(y - cy) < hh + r;
 
-  drawPortal(vis);
+  if (G.hub) drawHubProps(); else drawPortal(vis);
   for (const ch of G.chests) if (vis(ch.x, ch.y, 80)) drawChest(ch);
   for (const L of G.loot) if (vis(L.x, L.y)) drawLoot(L);
   for (const p of G.pickups) if (vis(p.x, p.y)) drawPickup(p);
@@ -3249,6 +3717,7 @@ function draw() {
   for (const b of G.bullets) if (vis(b.x, b.y)) drawBullet(b);
   for (const b of G.ebullets) if (vis(b.x, b.y)) drawEBullet(b);
   for (const f of G.fx) if (vis(f.x, f.y, 120)) drawFx(f);
+  if (G.hub) drawHubOver();
   drawTexts();
   drawPrompt();
   ctx.restore();
@@ -3393,6 +3862,12 @@ function drawPickup(p) {
     ctx.fillStyle = '#111'; ctx.font = 'bold 8px "Chakra Petch", sans-serif'; ctx.textAlign = 'center'; ctx.fillText(A.label, p.x, p.y + 3);
     return;
   }
+  if (p.kind === 'gem') {
+    ctx.save(); ctx.translate(p.x, p.y + Math.sin(G.time * 5 + p.x) * 2); ctx.shadowColor = '#b36bff'; ctx.shadowBlur = 12;
+    ctx.fillStyle = '#b36bff'; ctx.strokeStyle = '#2a1240'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(-6, -4); ctx.lineTo(-3, -8); ctx.lineTo(3, -8); ctx.lineTo(6, -4); ctx.lineTo(0, 8); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.shadowBlur = 0; ctx.fillStyle = '#e3c8ff'; ctx.beginPath(); ctx.moveTo(-3, -6); ctx.lineTo(0, -6); ctx.lineTo(-2, 0); ctx.closePath(); ctx.fill(); ctx.restore();
+    return;
+  }
   if (p.kind === 'gold') {
     const s = 3 + Math.min(4, Math.sqrt(p.v));
     ctx.fillStyle = '#7a5a10'; ctx.beginPath(); ctx.arc(p.x, p.y + 1.5, s, 0, 7); ctx.fill();
@@ -3461,6 +3936,7 @@ function drawEnemyBody(e, r) {
   }
 }
 function drawEnemy(e) {
+  if (e.dummy) { drawDummy(e); return; }
   const t = e.t;
   if (e.boss) {
     ctx.save(); ctx.translate(e.x, e.y); ctx.globalAlpha = e.alpha != null ? e.alpha : 1;
@@ -3705,7 +4181,8 @@ function drawPrompt() {
   }
   else if (it.kind === 'chest') { const D = CHESTS[it.ch.kind]; x = it.ch.x; y = it.ch.y - 52; txt = (it.ch.kind === 'brand' ? BRANDS[it.ch.brand].name + ' Locker' : D.name) + ' · ' + it.ch.cost + 'g'; if (G.gold < it.ch.cost) col = '#ff7a5a'; }
   else if (it.kind === 'offer') { x = it.o.x; y = it.o.y - 34; txt = 'Buy · ' + it.ch.cost + 'g'; if (G.gold < it.ch.cost) col = '#ff7a5a'; }
-  else { x = G.portal.x; y = G.portal.y - 84; txt = G.portal.state === 'idle' ? 'Summon the boss' : 'Leave for the Chop Shop'; col = G.portal.state === 'open' ? '#5ff2ff' : '#c991ff'; }
+  else if (it.kind === 'station') { const st = it.s, S = STORES[st.kind]; x = st.x; y = st.y - 44; col = S.col; txt = st.kind === 'exit' ? 'Ride to stage ' + (G.stage + 1) : st.kind === 'lockup' ? 'Open your lockup' : S.name; if (st.kind === 'exit') sub = 'Press twice. The shops stay here.'; }
+  else { x = G.portal.x; y = G.portal.y - 84; txt = G.portal.state === 'idle' ? 'Summon the boss' : 'Leave for the Hideout'; col = G.portal.state === 'open' ? '#5ff2ff' : '#c991ff'; }
   ctx.save(); ctx.font = 'bold 15px "Chakra Petch", sans-serif'; ctx.textAlign = 'center';
   const label = '[E] ' + txt, w = ctx.measureText(label).width + 18;
   ctx.fillStyle = 'rgba(10,10,12,.85)'; fr(x - w / 2, y - 18, w, 26);
@@ -3718,7 +4195,7 @@ function drawPrompt() {
 
 function drawOffscreen(cx, cy) {
   const targets = [];
-  if (G.portal.state !== 'boss') targets.push({ x: G.portal.x, y: G.portal.y, col: G.portal.state === 'open' ? '#5ff2ff' : '#a86bff' });
+  if (!G.hub && G.portal.state !== 'boss') targets.push({ x: G.portal.x, y: G.portal.y, col: G.portal.state === 'open' ? '#5ff2ff' : '#a86bff' });
   if (G.boss && !G.boss.dead) targets.push({ x: G.boss.x, y: G.boss.y, col: '#ff3b2f' });
   if (G.wanted && G.wanted.e && !G.wanted.e.dead) targets.push({ x: G.wanted.e.x, y: G.wanted.e.y, col: '#ffcf3a' });
   for (const t of targets) {
@@ -3746,6 +4223,7 @@ function drawCrosshair() {
   ctx.restore();
 }
 
+const GEM_ICON = '<svg class="gemi" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1h6l3 3.5L6 11 0 4.5z" fill="#b36bff" stroke="#2a1240" stroke-width="1"/><path d="M3 1l3 3.5L9 1M0 4.5h12" fill="none" stroke="#e3c8ff" stroke-width=".7"/></svg>';
 // ============================================================
 // UI: HUD, cards, workbench (Chop Shop), screens
 // ============================================================
@@ -3970,6 +4448,7 @@ const UI = {
     if (a === 'god') { G.god = !G.god; this.toast('God mode ' + (G.god ? 'ON' : 'OFF')); }
     if (a === 'wanted' && G.wanted && !G.wanted.e && !G.wanted.done) { G.wanted.spawnT = 0; G.portal.state === 'idle' && updateWanted(); }
     if (a === 'stage') { $('pause').classList.add('hidden'); G.stage++; startStage(); return; }
+    if (a === 'gems') { G.gems += 10; this.toast('+10 gems'); }
     if (a === 'shop') { $('pause').classList.add('hidden'); G.enemies = []; G.boss = null; G.portal.state = 'open'; G.state = 'play'; enterPortal(); return; }
     this.resume();
   },
@@ -4015,7 +4494,7 @@ const UI = {
       this.sb('shBar', P.shield / P.maxShield); this.st('shTxt', Math.ceil(P.shield) + ' / ' + P.maxShield);
       this.sb('hpBar', P.hp / P.maxHp); this.st('hpTxt', Math.ceil(P.hp) + ' / ' + P.maxHp);
     }
-    this.st('stageTxt', (G.endless || G.stage > FINAL_STAGE ? 'Stage ' + G.stage + ' · endless' : 'Stage ' + G.stage + '/' + FINAL_STAGE) + ' · ' + G.biome.name);
+    if (G.hub) this.st('stageTxt', 'The Hideout · next up: stage ' + (G.stage + 1)); else this.st('stageTxt', (G.endless || G.stage > FINAL_STAGE ? 'Stage ' + G.stage + ' · endless' : 'Stage ' + G.stage + '/' + FINAL_STAGE) + ' · ' + G.biome.name);
     const W = G.wanted; this.st('wantedTxt', !W ? '' : W.done ? 'Bounty collected: ' + W.name : W.e ? 'WANTED: ' + W.name + ' · ' + W.bounty + 'g bounty' : ''); $('wantedTxt').classList.toggle('done', !!(W && W.done));
     this.st('timerTxt', mmss(G.runTime));
     const d = diffNow(); let i = 0; while (d > DIFFS[i][0]) i++;
@@ -4027,7 +4506,7 @@ const UI = {
     $('bossBox').classList.toggle('hidden', !b);
     if (b) { this.st('bossName', b.D.name); this.sb('bossHp', b.hp / b.maxHp); this.sb('bossSh', b.maxShield ? b.shield / b.maxShield : 0);
       this.st('bossFlaw', G.hearts ? (G.bossHit ? 'Hit taken · no heart container' : 'Flawless so far · heart container on the line') : ''); $('bossFlaw').classList.toggle('lost', !!G.bossHit); }
-    this.st('goldTxt', String(G.gold));
+    this.st('goldTxt', String(G.gold)); this.st('gemTxt', String(G.gems || 0)); $('mini').style.display = G.hub ? 'none' : '';
     const g = curGun();
     if (g) {
       const S = stats(g), r = gunRarity(g);
@@ -4090,13 +4569,21 @@ const UI = {
   },
 
   // ---------------- WORKBENCH ----------------
-  openShop() {
-    const B = this.bench; B.mode = 'shop'; B.sel = curGun() || G.loadout.find(Boolean); B.filter = 'all'; B.hover = null; B.rerolls = 0; B.tab = 'bench'; B.pending = null;
-    this.genMarket();
+  // a fresh visit to the hideout: new stock, new gem cards
+  hubRefresh() { this.genMarket(); this.bench.rerolls = 0; genGemOffers(); },
+  openStation(kind) {
+    const B = this.bench, S = STORES[kind];
+    G.state = 'shop'; B.mode = 'shop'; B.store = kind; B.tab = S.tabs[0][0]; B.sel = curGun() || G.loadout.find(Boolean); B.filter = 'all'; B.hover = null; B.pending = null;
+    input.down = false; AU.click();
     this.showScreen('bench'); $('hud').classList.add('hidden');
     this.renderBench(); $('bench').scrollTop = 0;
-    this.banner('THE CHOP SHOP', 'Stage ' + G.stage + ' cleared. Rebuild your guns.');
   },
+  closeStation() {
+    this.bench.pending = null; $('tip').classList.add('hidden');
+    this.showScreen(null); $('hud').classList.remove('hidden'); G.state = 'play'; input.down = false; this.dirty = true;
+    if (G.quips && this.bench.store && STORES[this.bench.store].quips.length) G.quips[this.bench.store] = pick(STORES[this.bench.store].quips);
+  },
+  openShop(tab) { this.openStation('chop'); if (tab) { this.bench.tab = tab; this.renderBench(); } },
   openInv() {
     if (G.state !== 'play') return;
     G.state = 'inv'; const B = this.bench; B.mode = 'field'; B.sel = curGun(); B.filter = 'all'; B.hover = null; B.pending = null;
@@ -4113,13 +4600,14 @@ const UI = {
     this.bench.supplies = G.hearts ? [
       { k: 'heart', name: 'Bandage', desc: 'Heal 1 heart', price: Math.round(40 * cs), icon: 'full' },
       { k: 'armor', name: 'Armor plate', desc: 'Blocks one hit', price: Math.round(60 * cs), icon: 'armor' },
-      { k: 'container', name: 'Heart container', desc: '+1 max heart (one per shop)', price: Math.round(260 * cs), icon: 'half' },
+      { k: 'container', name: 'Heart container', desc: '+1 max heart (one per visit)', price: Math.round(260 * cs), icon: 'half' },
     ] : [];
   },
   rerollCost() { return Math.round(20 * costScale() * (1 + this.bench.rerolls)); },
   findItem(id) {
     for (const g of [...G.loadout, ...G.stash]) { if (!g) continue; if (g.id === id) return g; for (const s of SLOTS) if (g.parts[s] && g.parts[s].id === id) return g.parts[s]; }
     for (const p of G.bin) if (p.id === id) return p;
+    if (G.lockup) { for (const g of G.lockup.guns) { if (g.id === id) return g; for (const s of SLOTS) if (g.parts[s] && g.parts[s].id === id) return g.parts[s]; } for (const p of G.lockup.parts) if (p.id === id) return p; }
     for (const m of this.bench.market) if (m.it.id === id) return m.it;
     if (this.starters) for (const g of this.starters) if (g.id === id) return g;
     return null;
@@ -4132,18 +4620,20 @@ const UI = {
     if (B.tab === 'medic' && !G.hearts) B.tab = 'bench';
     if (B.tab === 'ammo' && !G.limitedAmmo) B.tab = 'bench';
     const keep = {}; for (const id of ['binList', 'stashList']) if ($(id)) keep[id] = $(id).scrollTop;
-    let h = `<div class="bwrap"><div class="bhead">`;
-    h += shop ? `<div class="btitle"><h2>The Chop Shop</h2><span class="sub">Stage ${G.stage} cleared</span></div>` : `<div class="btitle"><h2>Inventory</h2><span class="sub">Stage ${G.stage} · paused</span></div>`;
+    const store = shop ? (B.store || 'chop') : null, S = store ? STORES[store] : null;
+    let h = `<div class="bwrap" style="--sc:${S ? S.col : '#e2b13c'}" data-store="${store || 'inv'}"><div class="bhead">`;
     if (shop) {
-      const tabs = [['bench', 'Workbench'], ['market', 'Black Market'], ...(G.hearts ? [['medic', `Medic <small>${P.hearts / 2}/${P.maxHearts / 2}</small>`]] : []), ...(G.limitedAmmo ? [['ammo', 'Ammo Dump']] : [])];
-      h += `<nav class="places" role="tablist">${tabs.map(([k, n]) => `<button role="tab" aria-selected="${B.tab === k}" class="place ${B.tab === k ? 'on' : ''}" data-act="tab" data-t="${k}">${n}</button>`).join('')}</nav>`;
-    } else h += `<div class="lockbar">Parts are bolted in during a stage. Swap or drop guns here; rebuild them at the Chop Shop.</div>`;
-    h += `<div class="spacer"></div><span class="goldtag" id="goldTag">${G.gold}g</span>`;
-    h += shop ? `<button class="btn big" data-act="continue">Enter stage ${G.stage + 1}${isFinalStage(G.stage + 1) ? ' · the Kingpin' : ''}</button>` : `<button class="btn big" data-act="closeinv">Back to the fight</button>`;
+      h += `<div class="storehead"><img class="sh-p" src="${npcPortrait(store)}" alt=""><div class="sh-t"><h2>${esc(S.name)}</h2><div class="sh-o">${S.owner ? esc(S.owner) + ' · ' + S.role : 'Stays at the hideout'}</div></div>${G.quips && G.quips[store] ? `<div class="sh-q">“${esc(G.quips[store])}”</div>` : ''}</div>`;
+      if (S.tabs.length > 1) h += `<nav class="places" role="tablist">${S.tabs.map(([k, n]) => `<button role="tab" aria-selected="${B.tab === k}" class="place ${B.tab === k ? 'on' : ''}" data-act="tab" data-t="${k}">${n}</button>`).join('')}</nav>`;
+    } else h += `<div class="btitle"><h2>Inventory</h2><span class="sub">${G.hub ? 'The Hideout' : 'Stage ' + G.stage + ' · paused'}</span></div><div class="lockbar">${G.hub ? "Swap or drop guns here. Rebuild them at Rusty's Chop Shop." : 'Parts are bolted in during a stage. Swap or drop guns here; rebuild them at the Chop Shop.'}</div>`;
+    h += `<div class="spacer"></div><span class="goldtag" id="goldTag">${G.gold}g</span><span class="gemtag" id="gemTag">${GEM_ICON}${G.gems}</span>`;
+    h += shop ? `<button class="btn big" data-act="continue">Back to the hideout</button>` : `<button class="btn big" data-act="closeinv">${G.hub ? 'Back to the hideout' : 'Back to the fight'}</button>`;
     h += `</div>`;
     if (B.tab === 'market') h += this.marketHTML();
     else if (B.tab === 'medic') h += this.medicHTML();
     else if (B.tab === 'ammo') h += this.ammoHTML();
+    else if (B.tab === 'gems') h += this.gemsHTML();
+    else if (B.tab === 'lockup') h += this.lockupHTML();
     else h += this.workbenchHTML(shop);
     h += `</div>`;
     $('bench').innerHTML = h;
@@ -4200,7 +4690,7 @@ const UI = {
   findHost(p) { for (const h of [...G.loadout, ...G.stash]) if (h && h.parts[p.slot] === p) return h; return null; },
   marketHTML() {
     const B = this.bench, g = B.sel;
-    let h = `<div class="placebody market-place"><div class="mk-top"><div class="place-intro"><h3>Black Market</h3><p>Restocks every stage. Guns compare against <b style="color:${RAR[gunRarity(g)].color}">${esc(gunName(g))}</b>.</p></div>`;
+    let h = `<div class="placebody market-place"><div class="mk-top"><div class="place-intro"><h3>The back room</h3><p>"Fell off a truck. Several trucks." Restocks every visit. Guns compare against <b style="color:${RAR[gunRarity(g)].color}">${esc(gunName(g))}</b>.</p></div>`;
     h += `<button class="btn sm" data-act="reroll" ${G.gold < this.rerollCost() ? 'disabled' : ''}>Reroll offers · ${this.rerollCost()}g</button>`;
     h += `<div class="locker"><b>Stash</b><span>${G.stash.length} / ${G.stashCap}</span>${G.stashUp < 4 ? `<button class="btn xs gold" data-act="upstash" ${G.gold < stashUpCost() ? 'disabled' : ''}>+1 slot · ${stashUpCost()}g</button>` : '<span class="small">Maxed</span>'}</div>`;
     h += `<div class="locker"><b>Parts bin</b><span>${G.bin.length} / ${G.binCap}</span>${G.binUp < 4 ? `<button class="btn xs gold" data-act="upbin" ${G.gold < binUpCost() ? 'disabled' : ''}>+4 slots · ${binUpCost()}g</button>` : '<span class="small">Maxed</span>'}</div></div>`;
@@ -4209,7 +4699,7 @@ const UI = {
   },
   medicHTML() {
     const B = this.bench;
-    let h = `<div class="placebody medic-place"><div class="place-intro"><h3>Medic</h3><p>The fence patched up one heart when you came in. Beat a boss without taking a hit (armor counts) to earn a heart container.</p></div>`;
+    let h = `<div class="placebody medic-place"><div class="place-intro"><h3>Patch-ups</h3><p>"I put one heart back in you for free. The rest, you pay for." Beat a boss without taking a hit (armor counts) to earn a heart container for free.</p></div>`;
     h += `<div class="bighearts">${heartsHTML()}</div><div class="mk-list" style="max-width:560px">`;
     h += B.supplies.map(s => `<div class="supply ${s.sold ? 'sold' : ''}">${heartIcon(s.icon)}<div><div class="bn">${esc(s.name)}</div><div class="bs">${esc(s.desc)}</div></div>${s.sold ? '<span class="small">Sold</span>' : `<button class="btn xs gold" data-act="supply" data-k="${s.k}" ${G.gold < s.price || (s.k === 'heart' && P.hearts >= P.maxHearts) ? 'disabled' : ''}>${s.price}g</button>`}</div>`).join('');
     h += `</div></div>`;
@@ -4217,7 +4707,7 @@ const UI = {
   },
   ammoHTML() {
     const used = new Set(ammoTypes());
-    let h = `<div class="placebody ammo-place"><div class="place-intro"><h3>Ammo Dump</h3><p>Each weapon type has its own ammo pool, shared by every gun of that type. Reloading draws from it. You can also buy more capacity for each type.</p></div><div class="ammo-list">`;
+    let h = `<div class="placebody ammo-place"><div class="place-intro"><h3>Ammo by the crate</h3><p>"Every gun type eats its own ammo, sweetie." Each weapon type has its own ammo pool, shared by every gun of that type. Reloading draws from it. You can also buy more capacity for each type.</p></div><div class="ammo-list">`;
     for (const t of TYPE_IDS) {
       const A = AMMO[t], cur = G.ammo[t], max = G.ammoMax[t], miss = max - cur;
       const fillP = this.ammoPrice(t, miss), qtr = Math.min(miss, Math.ceil(max * .25)), qP = this.ammoPrice(t, qtr), capP = this.capPrice(t);
@@ -4234,7 +4724,7 @@ const UI = {
   // ---------- two-step actions: the card turns into CONFIRM / CANCEL ----------
   pendHTML(anchor) {
     const pd = this.bench.pending; if (!pd || pd.anchor !== anchor) return '';
-    const label = pd.gain ? `CONFIRM +${pd.gain}g` : `CONFIRM ${pd.cost ? pd.cost + 'g' : '· free'}`;
+    const label = pd.gems ? `CONFIRM ${GEM_ICON}${pd.gems}` : pd.gain ? `CONFIRM +${pd.gain}g` : `CONFIRM ${pd.cost ? pd.cost + 'g' : '· free'}`;
     return `<div class="pend" data-act="noop"><div class="pt">${esc(pd.text)}</div>${pd.sub ? `<div class="ps2">${esc(pd.sub)}</div>` : ''}<div class="pb"><button class="btn gold sm" data-act="confirm">${label}</button><button class="btn sm" data-act="cancel">CANCEL</button></div></div>`;
   },
   planPart(p, anchor) {
@@ -4262,6 +4752,11 @@ const UI = {
     const B = this.bench, pd = B.pending; B.pending = null; if (!pd) return;
     const before = G.gold, g = B.sel;
     if (pd.type === 'install' || pd.type === 'move') { const p = this.findItem(pd.id); if (p) this.install(p); }
+    else if (pd.type === 'gem') {
+      const of = G.gemOffers[pd.i], g0 = G.gems;
+      if (of) { const r = buyUpgrade(of.cat, of.id); if (r) { AU.lvl(); this.toast(`${trackName(of.cat, of.id)} is now rank ${r}.` + (UP_PERK[of.cat][r] ? ' Perk unlocked: ' + UP_PERK[of.cat][r] + '.' : ''), 'tip', 6000); } }
+      this.renderBench(); if (G.gems !== g0) this.gemFx(G.gems - g0); return;
+    }
     else if (pd.type === 'remove') this.doRemove(pd.slot);
     else if (pd.type === 'strip') this.doStrip();
     else if (pd.type === 'scrap') { const p = this.findItem(pd.id); if (p && G.bin.includes(p)) { G.bin.splice(G.bin.indexOf(p), 1); G.gold += scrapValue(p); B.hover = null; AU.coin(); } }
@@ -4292,6 +4787,85 @@ const UI = {
     el.style.left = (r.left - 22) + 'px'; el.style.top = (r.top + r.height / 2) + 'px';
     document.body.appendChild(el); setTimeout(() => el.remove(), 1300);
     tgt.classList.remove('bump'); void tgt.offsetWidth; tgt.classList.add('bump');
+  },
+  gemFx(d) {
+    const tgt = G.state === 'shop' || G.state === 'inv' ? $('gemTag') : document.querySelector('#hud .gems');
+    if (!tgt || !d) return;
+    const r = tgt.getBoundingClientRect(), el = document.createElement('div');
+    el.className = 'goldpop gem ' + (d > 0 ? 'plus' : 'minus'); el.innerHTML = (d > 0 ? '+' : '−') + Math.abs(d) + ' ' + GEM_ICON;
+    const inShop = G.state === 'shop' || G.state === 'inv'; // in a store the gold tag sits to the left, so drop below instead
+    el.style.left = (inShop ? r.right : r.left - 22) + 'px'; el.style.top = (inShop ? r.bottom + 16 : r.top + r.height / 2) + 'px';
+    document.body.appendChild(el); setTimeout(() => el.remove(), 1300);
+    tgt.classList.remove('bump'); void tgt.offsetWidth; tgt.classList.add('bump');
+  },
+  gemsHTML() {
+    const offers = G.gemOffers || [];
+    let h = `<div class="placebody gem-place"><div class="gem-top"><div class="place-intro"><h3>Pick one card</h3><p>Gems drop from elites, bounties and bosses. Each card tunes one brand or one gun type for good. Your first <b>2 brands</b> and first <b>2 gun types</b> become your <b>focus</b>. Tuning anything outside your focus costs <b>double</b>.</p></div>
+      <div class="gem-bank">${GEM_ICON}<b>${G.gems}</b><span>gems</span></div>
+      <button class="btn sm" data-act="gemreroll" ${G.gems < 1 || !offers.length ? 'disabled' : ''}>Draw new cards · ${GEM_ICON}1</button></div>`;
+    h += `<div class="gem-offers">${offers.map((o, i) => this.gemCardHTML(o, i)).join('') || '<div class="empty-note">Everything is maxed. Madame Violet is impressed. Slightly.</div>'}</div>`;
+    return h + this.focusHTML() + `</div>`;
+  },
+  gemCardHTML(o, i) {
+    const r = trackRank(o.cat, o.id), c = upCost(o.cat, o.id), foc = isFocus(o.cat, o.id), willFocus = !foc && G.focus[o.cat].length < 2;
+    const col = o.cat === 'brand' ? BRANDS[o.id].col.main : '#b36bff';
+    const mine = [...G.loadout, ...G.stash].filter(g => g && (o.cat === 'brand' ? g.brand === o.id : g.type === o.id)).length;
+    const badge = foc ? '<span class="fbadge on">Your focus</span>' : willFocus ? '<span class="fbadge new">Becomes a focus</span>' : '<span class="fbadge off">Off-focus · double price</span>';
+    const pips = Array.from({ length: UP_MAX }, (_, k) => `<i class="${k < r ? 'f' : k === r ? 'n' : ''}"></i>`).join('');
+    return `<div class="gcard ${foc ? 'focus' : ''} ${!foc && !willFocus ? 'off' : ''}" style="--gc:${col}">
+      <div class="gc-kind">${o.cat === 'brand' ? 'Brand' : 'Gun type'}</div><div class="gc-name">${esc(trackName(o.cat, o.id))}</div>
+      <div class="gc-rank"><span class="upips">${pips}</span> Rank ${r + 1} of ${UP_MAX}</div>${badge}
+      <ul>${rankText(o.cat, o.id, r + 1).map(l => `<li class="${l.startsWith('Perk') ? 'perk' : ''}">${esc(l)}</li>`).join('')}</ul>
+      <div class="gc-own">${mine ? `Helps ${mine} of your guns` : 'None of your guns use this yet'}</div>
+      <button class="btn gold" data-act="gembuy" data-i="${i}" ${G.gems < c ? 'disabled' : ''}>Tune · ${GEM_ICON}${c}</button>${this.pendHTML('gem:' + i)}</div>`;
+  },
+  focusHTML() {
+    const chip = (cat, id) => { const r = trackRank(cat, id); return `<span class="fchip">${esc(cat === 'brand' ? BRANDS[id].name : TYPES[id].name)} <span class="upips">${Array.from({ length: UP_MAX }, (_, k) => `<i class="${k < r ? 'f' : ''}"></i>`).join('')}</span></span>`; };
+    const row = (cat, label) => `<div class="frow"><span class="fl">${label}</span>${[0, 1].map(k => G.focus[cat][k] ? chip(cat, G.focus[cat][k]) : '<span class="fchip empty">open focus slot</span>').join('')}</div>`;
+    const others = ['brand', 'type'].flatMap(cat => Object.keys(G.ups[cat]).filter(id => G.ups[cat][id] > 0 && !isFocus(cat, id)).map(id => chip(cat, id)));
+    return `<div class="focus-box"><h3>Your focus</h3>${row('brand', 'Brands')}${row('type', 'Gun types')}${others.length ? `<div class="frow"><span class="fl">Off-focus</span>${others.join('')}</div>` : ''}<p class="small">Rank 3 and rank 5 unlock perks. Two specialties you max out beat six you dabble in.</p></div>`;
+  },
+  lockupHTML() {
+    const L = G.lockup;
+    const gunRow = (g, act, where) => `<div class="lk-row" style="border-left-color:${RAR[gunRarity(g)].color}" data-tip="${g.id}"><img src="${gunImage(g, 120, 60)}" alt=""><div class="lk-t"><div class="rn" style="color:${RAR[gunRarity(g)].color}">${esc(gunName(g))}</div><div class="rs">${lvlTag(g)} ${esc(TYPES[g.type].name)} · ${fmtNum(stats(g).dps)} DPS${where ? ' · ' + where : ''}</div></div><button class="btn xs" data-act="${act}" data-id="${g.id}">${act === 'lockin' ? 'Store →' : '← Take'}</button></div>`;
+    const partRow = (p, act) => `<div class="lk-row" style="border-left-color:${RAR[p.rarity].color}"><img src="${partImage(p)}" alt=""><div class="lk-t"><div class="rn" style="color:${RAR[p.rarity].color}">${esc(partName(p))}</div><div class="rs">${esc(BRANDS[p.brand].name)} · ${esc(SLOT_NAMES[p.slot])}</div></div><button class="btn xs" data-act="${act}" data-id="${p.id}">${act === 'lockin' ? 'Store →' : '← Take'}</button></div>`;
+    const mine = [...G.loadout.filter(Boolean).map(g => gunRow(g, 'lockin', 'in hand')), ...G.stash.map(g => gunRow(g, 'lockin', 'stash'))].join('');
+    let h = `<div class="placebody lockup-place"><div class="place-intro"><h3>Your lockup</h3><p>Things you leave here stay at the hideout: they don't take space on you, but you can't use them in a stage. Moving things in and out is free.</p></div><div class="lk-cols">`;
+    h += `<div class="lk-col"><h4>On you</h4><div class="lk-sub">Guns <small>${G.loadout.filter(Boolean).length} in hand · stash ${G.stash.length}/${G.stashCap}</small></div><div class="lk-list">${mine}</div>
+      <div class="lk-sub">Parts bin <small>${G.bin.length}/${G.binCap}</small></div><div class="lk-list">${G.bin.map(p => partRow(p, 'lockin')).join('') || '<div class="empty-note">No loose parts.</div>'}</div></div>`;
+    h += `<div class="lk-col"><h4>In the lockup</h4><div class="lk-sub">Guns <small>${L.guns.length}/${L.gunCap}</small></div><div class="lk-list">${L.guns.map(g => gunRow(g, 'lockout')).join('') || '<div class="empty-note">Empty.</div>'}</div>
+      <div class="lk-sub">Parts <small>${L.parts.length}/${L.partCap}</small></div><div class="lk-list">${L.parts.map(p => partRow(p, 'lockout')).join('') || '<div class="empty-note">Empty.</div>'}</div></div>`;
+    return h + `</div></div>`;
+  },
+  lockIn(id) {
+    const L = G.lockup, it = this.findItem(id); if (!it) return;
+    if (it.kind === 'gun') {
+      const li = G.loadout.indexOf(it);
+      if (li >= 0 && G.loadout.filter(Boolean).length <= 1) { this.toast('Keep at least one gun on you.', 'bad'); AU.click(); return; }
+      if (L.guns.length >= L.gunCap) { this.toast(`The lockup holds ${L.gunCap} guns.`, 'bad'); AU.click(); return; }
+      if (li >= 0) { G.loadout[li] = null; if (G.cur === li) G.cur = G.loadout.findIndex(Boolean); } else G.stash.splice(G.stash.indexOf(it), 1);
+      L.guns.push(it); if (this.bench.sel === it) this.bench.sel = null;
+    } else {
+      if (!G.bin.includes(it)) return;
+      if (L.parts.length >= L.partCap) { this.toast(`The lockup holds ${L.partCap} parts.`, 'bad'); AU.click(); return; }
+      G.bin.splice(G.bin.indexOf(it), 1); L.parts.push(it);
+    }
+    AU.click();
+  },
+  lockOut(id) {
+    const L = G.lockup, it = this.findItem(id); if (!it) return;
+    if (it.kind === 'gun') {
+      if (!L.guns.includes(it)) return;
+      const fi = G.loadout.indexOf(null);
+      if (fi < 0 && G.stash.length >= G.stashCap) { this.toast('No room on you: your hands and stash are full.', 'bad'); AU.click(); return; }
+      L.guns.splice(L.guns.indexOf(it), 1); resetGunState(it); it.ammo = Math.min(it.ammo || 0, stats(it).mag);
+      if (fi >= 0) G.loadout[fi] = it; else G.stash.push(it);
+    } else {
+      if (!L.parts.includes(it)) return;
+      if (G.bin.length >= G.binCap) { this.toast('Your parts bin is full.', 'bad'); AU.click(); return; }
+      L.parts.splice(L.parts.indexOf(it), 1); G.bin.push(it);
+    }
+    AU.click();
   },
   rgunHTML(x, slotIdx) {
     const B = this.bench, shop = B.mode === 'shop', S = stats(x), r = gunRarity(x);
@@ -4449,7 +5023,7 @@ const UI = {
     if (act === 'cancel') { B.pending = null; AU.click(); this.renderBench(); return; }
     const hadPending = !!B.pending; B.pending = null;
     switch (act) {
-      case 'continue': $('tip').classList.add('hidden'); this.showScreen(null); $('hud').classList.remove('hidden'); nextStage(); this.dirty = true; return;
+      case 'continue': this.closeStation(); return;
       case 'closeinv': $('tip').classList.add('hidden'); this.closeInv(); return;
       case 'sel': { if (e.target.closest('button')) return; const g = this.findItem(id); if (g) { B.sel = g; B.hover = null; AU.click(); } break; }
       case 'equip': { const g = this.findItem(id), i = G.loadout.indexOf(null); if (g && i >= 0) this.moveGun(g, { slot: i }); break; }
@@ -4490,6 +5064,15 @@ const UI = {
         break;
       }
       case 'scrap': { const p = this.findItem(id); if (!p || !G.bin.includes(p)) break; B.pending = { type: 'scrap', id, anchor: 'part:' + id, gain: scrapValue(p), text: `Scrap ${partName(p)}?` }; AU.click(); break; }
+      case 'gembuy': {
+        const of = G.gemOffers[+a.dataset.i]; if (!of) break; const c = upCost(of.cat, of.id);
+        if (c == null) break; if (G.gems < c) { this.toast(`That takes ${c} gems. Elites, bounties and bosses drop them.`, 'bad'); AU.click(); break; }
+        const r = trackRank(of.cat, of.id) + 1;
+        B.pending = { type: 'gem', i: +a.dataset.i, anchor: 'gem:' + a.dataset.i, gems: c, text: `Tune ${trackName(of.cat, of.id)} to rank ${r}?`, sub: !isFocus(of.cat, of.id) && G.focus[of.cat].length < 2 ? 'This becomes one of your 2 focus ' + (of.cat === 'brand' ? 'brands.' : 'gun types.') : '' }; AU.click(); break;
+      }
+      case 'gemreroll': { if (G.gems < 1) return; G.gems -= 1; genGemOffers(); AU.click(); this.renderBench(); this.gemFx(-1); return; }
+      case 'lockin': this.lockIn(id); break;
+      case 'lockout': this.lockOut(id); break;
       case 'filter': B.filter = a.dataset.f; break;
       case 'attached': B.showAttached = !B.showAttached; break;
       case 'tab': B.tab = a.dataset.t; B.hover = null; break;
@@ -4617,6 +5200,7 @@ function initInput() {
     if (e.code === 'Escape') {
       if (!$('how').classList.contains('hidden')) { $('how').classList.add('hidden'); return; }
       if (G.state === 'shop' && UI.bench.pending) { UI.bench.pending = null; UI.renderBench(); return; }
+      if (G.state === 'shop') { UI.closeStation(); return; }
       if (G.state === 'play') UI.pause(); else if (G.state === 'paused') UI.resume(); else if (G.state === 'inv') UI.closeInv();
       return;
     }
@@ -4666,7 +5250,7 @@ function boot() {
   UI.showTitle();
   requestAnimationFrame(loop);
   // handle for testing / tinkering from the console
-  window.IGP = { G, get P() { return P; }, UI, LEGENDARIES, offhandGun, legFx, bossForStage, updateWanted, BOSSES, isFinalStage, LEGENDARIES, offhandGun, legFx, makeGun, makePart, stats, computeStats, input, update, draw, newRun, startStage, enterPortal, summonBoss, killEnemy, spawnEnemy, slotAllowed, touch, LEG, BRANDS, SLOTS, ZOOM: () => ZOOM, diffNow, itemLevel, canInstall, previewInstall, doInteract, interactDown, interactUp, nextStage, gunRarity, dropLoot, findInteract, unboltFee, enemyLevel, costScale, hurtPlayer, stats };
+  window.IGP = { G, get P() { return P; }, UI, startHub, leaveHub, genGemOffers, buyUpgrade, upCost, trackRank, STORES, HUB, LEGENDARIES, offhandGun, legFx, bossForStage, updateWanted, BOSSES, isFinalStage, LEGENDARIES, offhandGun, legFx, makeGun, makePart, stats, computeStats, input, update, draw, newRun, startStage, enterPortal, summonBoss, killEnemy, spawnEnemy, slotAllowed, touch, LEG, BRANDS, SLOTS, ZOOM: () => ZOOM, diffNow, itemLevel, canInstall, previewInstall, doInteract, interactDown, interactUp, nextStage, gunRarity, dropLoot, findInteract, unboltFee, enemyLevel, costScale, hurtPlayer, stats };
 }
 boot();
 

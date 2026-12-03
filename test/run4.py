@@ -64,9 +64,9 @@ JS = r"""
     const bossTime = Math.round(bf / 60);
     for (let k = 0; k < 120; k++) I.update(1/60);
     for (const g of [...G.loadout, ...G.stash, ...G.bin]) if (g && (g.kind === 'gun' ? I.gunRarity(g) : g.rarity) === 4) legs++;
-    log.push({ stage, hearts: I.P.hearts + '/' + I.P.maxHearts, enemyLv: I.enemyLevel(), gunLv: G.loadout[0].level, legendaries: legs, t: Math.round(G.runTime), diff: +I.diffNow().toFixed(2), lvl: G.level, hp: Math.round(I.P.hp) + '/' + I.P.maxHp, gold: G.gold, chests: G.stats.chests, kills: G.kills, dps: dpsBefore, bossHp, bossTime: G.boss && G.boss.dead ? bossTime : 'timeout', parts: G.bin.length, fees: window.__fees || 0, gun: I.stats(G.loadout[0]).tier + ' ' + G.loadout[0].brand + ' ' + G.loadout[0].type + ' L' + G.loadout[0].level + ' r' + I.gunRarity(G.loadout[0]) });
+    log.push({ stage, gems: G.stats.gems, hearts: I.P.hearts + '/' + I.P.maxHearts, enemyLv: I.enemyLevel(), gunLv: G.loadout[0].level, legendaries: legs, t: Math.round(G.runTime), diff: +I.diffNow().toFixed(2), lvl: G.level, hp: Math.round(I.P.hp) + '/' + I.P.maxHp, gold: G.gold, chests: G.stats.chests, kills: G.kills, dps: dpsBefore, bossHp, bossTime: G.boss && G.boss.dead ? bossTime : 'timeout', parts: G.bin.length, fees: window.__fees || 0, gun: I.stats(G.loadout[0]).tier + ' ' + G.loadout[0].brand + ' ' + G.loadout[0].type + ' L' + G.loadout[0].level + ' r' + I.gunRarity(G.loadout[0]) });
     if (!G.boss || !G.boss.dead) break;
-    I.enterPortal(); shop(); I.nextStage();
+    I.enterPortal(); shop(); I.leaveHub();
   }
   return log;
 }

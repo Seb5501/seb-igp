@@ -84,8 +84,9 @@ async def main():
         await pg.keyboard.press('KeyE'); await pg.wait_for_timeout(200)
         s1 = await ev("IGP.G.state")
         await pg.keyboard.press('KeyE'); await pg.wait_for_timeout(400)
-        s2 = await ev("IGP.G.state")
-        check('leave warns about loot, second E leaves', s1 == 'play' and s2 == 'shop', (s1, s2))
+        s2 = await ev("IGP.G.hub")
+        check('leave warns about loot, second E leaves for the hideout', s1 == 'play' and s2 is True, (s1, s2))
+        await ev("() => IGP.UI.openStation('chop')")
 
         # --- Chop Shop: unbolt fee, compare tooltip, gun drag & drop
         await ev("() => { const G = IGP.G; G.gold = 500; G.bin = G.bin.slice(0, 6); IGP.UI.renderBench(); }")
@@ -119,7 +120,7 @@ async def main():
         check('drag swaps loadout slots', after3[0] == mid[1] and after3[1] == mid[0] and mid[0] and mid[1], (mid, after3))
         await pg.hover('.bpart >> nth=0'); await pg.wait_for_timeout(300)
         await pg.screenshot(path=str(OUT / 'v2_07_shop.png'))
-        await pg.click('[data-act="continue"]'); await pg.wait_for_timeout(2200)
+        await pg.click('[data-act="continue"]'); await pg.wait_for_timeout(200); await ev("() => IGP.leaveHub()"); await pg.wait_for_timeout(2000)
         await pg.screenshot(path=str(OUT / 'v2_08_stage2.png'))
         # elite visuals
         await ev("() => { const I = IGP, P = I.P; I.G.god = true; for (let i = 0; i < 8; i++) I.spawnEnemy(['scav','bruiser','gunner','boomer'][i%4], P.x + 150 + (i%4)*60, P.y - 120 + Math.floor(i/4)*120, true); }")

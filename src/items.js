@@ -125,23 +125,26 @@ function canInstall(g, p) {
 
 function touch(g) { g.ver = (g.ver || 0) + 1; g._s = null; }
 
-function stats(g) { if (!g._s) g._s = computeStats(g); return g._s; }
+function stats(g) { const v = typeof G !== 'undefined' ? G.upVer : 0; if (!g._s || g._sv !== v) { g._s = computeStats(g); g._sv = v; } return g._s; }
 
 function computeStats(g) {
   const T = TYPES[g.type], B = BRANDS[g.brand], bm = B.body;
   const sum = { dmg: 0, rate: 0, mag: 0, reload: 0, spread: 0, recoil: 0, crit: 0, critDmg: 0, speed: 0, range: 0, elem: 0, elemDmg: 0, splash: 0, pellets: 0, pierce: 0, move: 0 };
   const fx = {}; let matched = 0;
   const slots = gunSlots(g);
+  const U = typeof upgradeMods === 'function' && !g.enemyGun ? upgradeMods(g) : null; // gem upgrades from the hideout
+  if (U) for (const m in U.sum) sum[m] += U.sum[m];
   for (const s of slots) {
     const p = g.parts[s]; if (!p) continue;
     const fit = p.brand === g.brand; if (fit) matched++;
-    const k = fit ? FIT : 1;
+    const k = fit ? (U ? U.fit : FIT) : 1;
     for (const m in p.mods) { const v = p.mods[m]; sum[m] += (m === 'pellets' || m === 'pierce') ? v : v * k; }
     if (p.special) fx[p.special] = true;
     if (p.leg) fx[p.leg] = true;
   }
   const t3 = Math.min(6, slots.length);
-  const tier = matched >= t3 ? 3 : matched >= 4 ? 2 : matched >= 2 ? 1 : 0;
+  const mt = matched + (U ? U.tierPlus : 0);
+  const tier = mt >= t3 ? 3 : mt >= 4 ? 2 : mt >= 2 ? 1 : 0;
   const br = g.brand;
   if (br === 'scrapjaw' && tier >= 1) sum.mag += .25;
   if (br === 'aetherion' && tier >= 1) sum.elem += .3;
@@ -154,9 +157,10 @@ function computeStats(g) {
   const S = { sum };
   S.dmg = T.dmg * lvl * (bm.dmg || 1) * Math.max(.2, 1 + sum.dmg);
   if (br === 'blastwerk' && tier >= 2) S.dmg *= 1.3;
+  if (U) S.dmg *= U.dmg;
   S.rate = T.rate * (bm.rate || 1) * Math.max(.3, 1 + sum.rate);
   S.mag = Math.max(1, Math.round(T.mag * (bm.mag || 1) * Math.max(.2, 1 + sum.mag)));
-  S.reload = T.reload * (bm.reload || 1) / Math.max(.3, 1 + sum.reload);
+  S.reload = T.reload * (bm.reload || 1) / Math.max(.3, 1 + sum.reload) * (U ? U.reload : 1);
   S.spread = T.spread * (bm.spread || 1) * Math.max(.1, 1 + sum.spread);
   S.recoil = T.recoil * (bm.recoil || 1) * Math.max(0, 1 + sum.recoil);
   S.crit = clamp(.05 + T.crit + (bm.crit || 0) + sum.crit, 0, .9);

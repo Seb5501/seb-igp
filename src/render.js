@@ -44,13 +44,16 @@ function draw() {
   ctx.translate(VW / 2, VH / 2); ctx.scale(ZOOM, ZOOM); ctx.translate(-cx, -cy);
   ctx.lineJoin = 'round'; ctx.lineCap = 'round';
   // ground + border
-  ctx.fillStyle = groundPat || G.biome.ground; fr(0, 0, WORLD, WORLD);
-  ctx.strokeStyle = '#000'; ctx.lineWidth = 24; ctx.strokeRect(-12, -12, WORLD + 24, WORLD + 24);
-  ctx.save(); ctx.setLineDash([30, 30]); ctx.strokeStyle = '#e2b13c'; ctx.lineWidth = 6; ctx.strokeRect(-3, -3, WORLD + 6, WORLD + 6); ctx.restore();
+  if (G.hub) drawHubFloor();
+  else {
+    ctx.fillStyle = groundPat || G.biome.ground; fr(0, 0, WORLD, WORLD);
+    ctx.strokeStyle = '#000'; ctx.lineWidth = 24; ctx.strokeRect(-12, -12, WORLD + 24, WORLD + 24);
+    ctx.save(); ctx.setLineDash([30, 30]); ctx.strokeStyle = '#e2b13c'; ctx.lineWidth = 6; ctx.strokeRect(-3, -3, WORLD + 6, WORLD + 6); ctx.restore();
+  }
   const hw = VW / 2 / ZOOM + 120, hh = VH / 2 / ZOOM + 120;
   const vis = (x, y, r = 0) => Math.abs(x - cx) < hw + r && Math.abs(y - cy) < hh + r;
 
-  drawPortal(vis);
+  if (G.hub) drawHubProps(); else drawPortal(vis);
   for (const ch of G.chests) if (vis(ch.x, ch.y, 80)) drawChest(ch);
   for (const L of G.loot) if (vis(L.x, L.y)) drawLoot(L);
   for (const p of G.pickups) if (vis(p.x, p.y)) drawPickup(p);
@@ -66,6 +69,7 @@ function draw() {
   for (const b of G.bullets) if (vis(b.x, b.y)) drawBullet(b);
   for (const b of G.ebullets) if (vis(b.x, b.y)) drawEBullet(b);
   for (const f of G.fx) if (vis(f.x, f.y, 120)) drawFx(f);
+  if (G.hub) drawHubOver();
   drawTexts();
   drawPrompt();
   ctx.restore();
@@ -210,6 +214,12 @@ function drawPickup(p) {
     ctx.fillStyle = '#111'; ctx.font = 'bold 8px "Chakra Petch", sans-serif'; ctx.textAlign = 'center'; ctx.fillText(A.label, p.x, p.y + 3);
     return;
   }
+  if (p.kind === 'gem') {
+    ctx.save(); ctx.translate(p.x, p.y + Math.sin(G.time * 5 + p.x) * 2); ctx.shadowColor = '#b36bff'; ctx.shadowBlur = 12;
+    ctx.fillStyle = '#b36bff'; ctx.strokeStyle = '#2a1240'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(-6, -4); ctx.lineTo(-3, -8); ctx.lineTo(3, -8); ctx.lineTo(6, -4); ctx.lineTo(0, 8); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.shadowBlur = 0; ctx.fillStyle = '#e3c8ff'; ctx.beginPath(); ctx.moveTo(-3, -6); ctx.lineTo(0, -6); ctx.lineTo(-2, 0); ctx.closePath(); ctx.fill(); ctx.restore();
+    return;
+  }
   if (p.kind === 'gold') {
     const s = 3 + Math.min(4, Math.sqrt(p.v));
     ctx.fillStyle = '#7a5a10'; ctx.beginPath(); ctx.arc(p.x, p.y + 1.5, s, 0, 7); ctx.fill();
@@ -278,6 +288,7 @@ function drawEnemyBody(e, r) {
   }
 }
 function drawEnemy(e) {
+  if (e.dummy) { drawDummy(e); return; }
   const t = e.t;
   if (e.boss) {
     ctx.save(); ctx.translate(e.x, e.y); ctx.globalAlpha = e.alpha != null ? e.alpha : 1;
@@ -522,7 +533,8 @@ function drawPrompt() {
   }
   else if (it.kind === 'chest') { const D = CHESTS[it.ch.kind]; x = it.ch.x; y = it.ch.y - 52; txt = (it.ch.kind === 'brand' ? BRANDS[it.ch.brand].name + ' Locker' : D.name) + ' · ' + it.ch.cost + 'g'; if (G.gold < it.ch.cost) col = '#ff7a5a'; }
   else if (it.kind === 'offer') { x = it.o.x; y = it.o.y - 34; txt = 'Buy · ' + it.ch.cost + 'g'; if (G.gold < it.ch.cost) col = '#ff7a5a'; }
-  else { x = G.portal.x; y = G.portal.y - 84; txt = G.portal.state === 'idle' ? 'Summon the boss' : 'Leave for the Chop Shop'; col = G.portal.state === 'open' ? '#5ff2ff' : '#c991ff'; }
+  else if (it.kind === 'station') { const st = it.s, S = STORES[st.kind]; x = st.x; y = st.y - 44; col = S.col; txt = st.kind === 'exit' ? 'Ride to stage ' + (G.stage + 1) : st.kind === 'lockup' ? 'Open your lockup' : S.name; if (st.kind === 'exit') sub = 'Press twice. The shops stay here.'; }
+  else { x = G.portal.x; y = G.portal.y - 84; txt = G.portal.state === 'idle' ? 'Summon the boss' : 'Leave for the Hideout'; col = G.portal.state === 'open' ? '#5ff2ff' : '#c991ff'; }
   ctx.save(); ctx.font = 'bold 15px "Chakra Petch", sans-serif'; ctx.textAlign = 'center';
   const label = '[E] ' + txt, w = ctx.measureText(label).width + 18;
   ctx.fillStyle = 'rgba(10,10,12,.85)'; fr(x - w / 2, y - 18, w, 26);
@@ -535,7 +547,7 @@ function drawPrompt() {
 
 function drawOffscreen(cx, cy) {
   const targets = [];
-  if (G.portal.state !== 'boss') targets.push({ x: G.portal.x, y: G.portal.y, col: G.portal.state === 'open' ? '#5ff2ff' : '#a86bff' });
+  if (!G.hub && G.portal.state !== 'boss') targets.push({ x: G.portal.x, y: G.portal.y, col: G.portal.state === 'open' ? '#5ff2ff' : '#a86bff' });
   if (G.boss && !G.boss.dead) targets.push({ x: G.boss.x, y: G.boss.y, col: '#ff3b2f' });
   if (G.wanted && G.wanted.e && !G.wanted.e.dead) targets.push({ x: G.wanted.e.x, y: G.wanted.e.y, col: '#ffcf3a' });
   for (const t of targets) {
