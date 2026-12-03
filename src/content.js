@@ -10,7 +10,7 @@ function bossForStage(st = G.stage) {
 function biomeForStage(st = G.stage) { return isFinalStage(st) ? FINAL_BIOME : BIOMES[((st - 1) % FINAL_STAGE) % BIOMES.length]; }
 
 function armScav(e, type) {
-  e.gun = makeGun({ level: Math.max(1, e.lvl || 1), pool: 'world', type }); e.gun.enemyGun = true; e.ai = 'armed';
+  e.gun = makeGun({ level: Math.max(1, e.lvl || 1), pool: 'world', type }); e.gun.enemyGun = true; e.ai = 'armed'; e.cover = rnd() < .5;
   e.ag = ARMED[e.gun.type]; e.shootCd = .8 + rnd() * 1.2;
   const el = stats(e.gun).elem; e.bcol = el && ELEMENTS[el] && el !== 'explosive' ? ELEMENTS[el].color : null;
 }
@@ -18,20 +18,24 @@ function armScav(e, type) {
 // ---------------- WANTED: one named target per stage ----------------
 function setupWanted() {
   G.hazards = [];
-  G.wanted = { name: pick(WANTED_NAMES), kind: pick(['bruiser', 'gunner', 'scav', 'shieldbot']), spawnT: 18 + rnd() * 22, e: null, done: false, bounty: Math.round(70 * costScale()) };
+  // the bounty only shows up when you press the button on its beacon (an optional mission)
+  G.wanted = { name: pick(WANTED_NAMES), kind: pick(['bruiser', 'gunner', 'scav', 'shieldbot']), spawnT: Infinity, e: null, done: false, called: false, bounty: Math.round(70 * costScale()) };
   if (G.stage < 2 && G.wanted.kind === 'shieldbot') G.wanted.kind = 'bruiser';
 }
 function updateWanted() {
-  const W = G.wanted; if (!W || W.done || W.e || G.stageTime < W.spawnT || G.portal.state !== 'idle') return;
+  const W = G.wanted; if (!W || W.done || W.e || !W.called || G.stageTime < W.spawnT || G.hub) return;
   let s = null;
-  for (let i = 0; i < 30; i++) { const c = freeSpot(30, 0); if (dist2(c.x, c.y, P.x, P.y) > 900 * 900) { s = c; break; } }
+  for (let i = 0; i < 40; i++) {
+    const a = rnd() * Math.PI * 2, R = 620 + rnd() * 260, x = clamp(P.x + Math.cos(a) * R, 60, WORLD - 60), y = clamp(P.y + Math.sin(a) * R, 60, WORLD - 60);
+    if (!hitWall(x, y) && !bldAt(x, y)) { s = { x, y }; break; }
+  }
   if (!s) s = freeSpot(30, 0);
   const e = spawnEnemy(W.kind, s.x, s.y, true);
   e.wanted = W.name; e.r *= 1.3; e.hp *= 4; e.shield *= 3; e.maxHp = e.hp; e.maxShield = e.shield;
-  e.speed *= 1.08; e.dmg *= 1.15; e.gold *= 5; e.wx = e.x; e.wy = e.y;
+  e.speed *= 1.08; e.dmg *= 1.15; e.gold *= 5; e.wx = e.x; e.wy = e.y; e.aggro = true;
   if (W.kind === 'scav') armScav(e, pick(['shotgun', 'smg', 'ar', 'sniper']));
   W.e = e;
-  UI.toast(`WANTED: ${W.name} is somewhere on this stage. Bounty: ${W.bounty}g and a rare-or-better gun.`, 'tip', 8000);
+  UI.toast(`WANTED: ${W.name} is here and coming for you.`, 'tip', 5000);
   AU.boss();
 }
 // the target strolls around the map until you get close

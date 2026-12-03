@@ -30,11 +30,11 @@ async def main():
             await pg.click('#starterRow [data-i="0"] .card'); await pg.wait_for_timeout(300)
             ev = pg.evaluate
             await ev(SETUP); await pg.wait_for_timeout(500)
-            for tab in ['bench', 'market', 'medic', 'ammo', 'gems', 'lockup']:
+            for tab in ['bench', 'fparts', 'fguns', 'medic', 'ammo', 'gems', 'lockup']:
                 await ev(f"() => {{ IGP.UI.bench.tab = '{tab}'; IGP.UI.renderBench(); }}"); await pg.wait_for_timeout(150)
                 r = await ev(NOSCROLL)
                 check(f'{W}x{H} {tab}: fits, no page scroll', r['sh'] <= r['ch'] + 1 and r['sw'] <= r['cw'] + 1 and r['offs'] == 0, r)
-                if tab in ('bench', 'market'): await pg.screenshot(path=str(OUT / f'v5_{W}x{H}_{tab}.png'))
+                if tab in ('bench', 'fparts', 'fguns'): await pg.screenshot(path=str(OUT / f'v5_{W}x{H}_{tab}.png'))
             await ev("() => { IGP.UI.bench.tab = 'bench'; IGP.UI.renderBench(); }")
             if W != 1440: await pg.close(); continue
 
@@ -107,19 +107,19 @@ async def main():
             r = await ev(f"() => ({{ gone: !IGP.G.bin.some(p => p.id === {sid}), d: IGP.G.gold - {g0}, pop: (document.querySelector('.goldpop.plus') || {{}}).textContent }})")
             check('scrap is two-step and pops +Xg', still and r['gone'] and r['d'] > 0 and r['pop'] == f"+{r['d']}g", r)
             # 8) market buy pops gold
-            await ev("() => { IGP.UI.bench.tab = 'market'; IGP.UI.renderBench(); }")
+            await ev("() => { IGP.UI.bench.tab = 'fparts'; IGP.UI.renderBench(); }")
             g0 = await ev("IGP.G.gold")
             btn = await ev("!!document.querySelector('[data-act=\"buy\"]:not([disabled])')")
             if btn:
                 await pg.click('[data-act="buy"]:not([disabled]) >> nth=0'); await pg.wait_for_timeout(100)
                 r = await ev(f"() => ({{ d: {g0} - IGP.G.gold, pop: [...document.querySelectorAll('.goldpop')].map(e => e.textContent) }})")
-                check('market buy pops -Xg', r['d'] > 0 and f"−{r['d']}g" in r['pop'], r)
+                check('fence buy pops -Xg', r['d'] > 0 and f"−{r['d']}g" in r['pop'], r)
             # 9) chest in stage pops gold on HUD
             await ev("() => { IGP.UI.bench.tab = 'bench'; IGP.UI.renderBench(); }")
             await pg.click('[data-act="continue"]'); await pg.wait_for_timeout(100); await ev("() => IGP.leaveHub()"); await pg.wait_for_timeout(200)
             r = await ev("""() => { const G = IGP.G, P = IGP.P; G.gold = 5000; const ch = G.chests.find(c => !c.open && c.kind !== 'black'); P.x = ch.x; P.y = ch.y + 30; G.enemies = []; IGP.update(1/60);
               const it = IGP.findInteract(); IGP.doInteract(); return { opened: ch.open, pop: [...document.querySelectorAll('.goldpop')].map(e => e.textContent), cost: ch.cost }; }""")
-            check('opening a chest pops -Xg at the HUD gold', r['opened'] and f"−{r['cost']}g" in r['pop'], r)
+            check('gun crates in stages are free (no gold pop)', r['opened'] and r['cost'] == 0 and not r['pop'], r)
             await pg.wait_for_timeout(150)
             await pg.screenshot(path=str(OUT / 'v5_15_chestpop.png'))
             check('no page errors', not errs, errs[:3])

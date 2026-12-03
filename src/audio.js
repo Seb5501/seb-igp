@@ -42,7 +42,7 @@ const AU = {
   hurt() { if (!this.ok('hurt', .12)) return; this.tone(160, .18, .2, 'sawtooth', .5); },
   shield() { if (!this.ok('shld', .5)) return; this.tone(420, .25, .12, 'triangle', 2); },
   open() { if (!this.ok('open', .1)) return; this.nz(.12, 900, 1, .25); this.tone(330, .1, .1, 'square', 1.5); this.tone(660, .15, .08, 'square', 1.5, .08); },
-  loot(r) { if (!this.ok('loot', .08)) return; const f = [520, 600, 700, 820, 980][r]; this.tone(f, .12, .07, 'triangle', 1.5); this.tone(f * 1.5, .2, .06, 'triangle', 1.2, .08); if (r >= 4) this.tone(f * 2, .4, .07, 'triangle', 1, .18); },
+  loot(r) { if (!this.ok('loot', .08)) return; const f = [520, 600, 700, 820, 980, 440][r]; this.tone(f, .12, .07, 'triangle', 1.5); this.tone(f * 1.5, .2, .06, 'triangle', 1.2, .08); if (r >= 4) this.tone(f * 2, .4, .07, 'triangle', 1, .18); },
   reload() { if (!this.ok('rld', .1)) return; this.nz(.05, 2500, 3, .12); this.nz(.06, 1800, 3, .1, 'bandpass', .12); },
   click() { if (!this.ok('clk', .04)) return; this.tone(900, .03, .05, 'square'); },
   install() { if (!this.ok('inst', .05)) return; this.nz(.06, 1200, 4, .2); this.tone(240, .08, .1, 'square', 1.8, .05); },

@@ -53,11 +53,13 @@ function draw() {
   const hw = VW / 2 / ZOOM + 120, hh = VH / 2 / ZOOM + 120;
   const vis = (x, y, r = 0) => Math.abs(x - cx) < hw + r && Math.abs(y - cy) < hh + r;
 
+  if (!G.hub) drawBldFloors(vis);
   if (G.hub) drawHubProps(); else drawPortal(vis);
   for (const ch of G.chests) if (vis(ch.x, ch.y, 80)) drawChest(ch);
   for (const L of G.loot) if (vis(L.x, L.y)) drawLoot(L);
   for (const p of G.pickups) if (vis(p.x, p.y)) drawPickup(p);
-  for (const o of G.obstacles) if (vis(o.x, o.y, o.r)) drawObstacle(o);
+  for (const o of G.obstacles) if (vis(o.x, o.y, o.kind === 'pylon' ? HOLD_R : o.r + 70)) drawObstacle(o);
+  if (!G.hub) drawBldWalls(vis);
   // bomb telegraphs
   drawHazards();
   for (const b of G.ebullets) if (b.bomb) { ctx.save(); ctx.globalAlpha = .25 + .2 * Math.sin(G.time * 20); ctx.fillStyle = b.pool ? '#7bd32e' : '#ff3b2f'; ctx.beginPath(); ctx.arc(b.tx, b.ty, b.blast, 0, 7); ctx.fill(); ctx.restore(); }
@@ -69,6 +71,7 @@ function draw() {
   for (const b of G.bullets) if (vis(b.x, b.y)) drawBullet(b);
   for (const b of G.ebullets) if (vis(b.x, b.y)) drawEBullet(b);
   for (const f of G.fx) if (vis(f.x, f.y, 120)) drawFx(f);
+  if (!G.hub) drawBldRoofs(vis);
   if (G.hub) drawHubOver();
   drawTexts();
   drawPrompt();
@@ -84,6 +87,9 @@ function fr(x, y, w, h) { ctx.beginPath(); ctx.rect(x, y, w, h); ctx.fill(); }
 function shadow(x, y, rx, ry) { ctx.fillStyle = 'rgba(0,0,0,.32)'; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); ctx.fill(); }
 
 function drawObstacle(o) {
+  if (o.kind === 'bammo' || o.kind === 'bhealth') { drawSupplyCrate(o); return; }
+  if (o.kind === 'beacon') { drawBeacon(o); return; }
+  if (o.kind === 'pylon') { drawPylon(o); return; }
   const B = G.biome;
   shadow(o.x + 6, o.y + 8, o.r * 1.02, o.r * .9);
   ctx.save(); ctx.translate(o.x, o.y); ctx.rotate(o.rot);
@@ -178,6 +184,7 @@ function drawChest(ch) {
   if (!open) costLabel(ch, ch.y + 30);
 }
 function costLabel(ch, y) {
+  if (!ch.cost) return;
   const can = G.gold >= ch.cost;
   ctx.save(); ctx.font = 'bold 13px "Chakra Petch", sans-serif'; ctx.textAlign = 'center';
   ctx.lineWidth = 3; ctx.strokeStyle = '#000'; ctx.strokeText(ch.cost + 'g', ch.x, y);
@@ -289,6 +296,7 @@ function drawEnemyBody(e, r) {
 }
 function drawEnemy(e) {
   if (e.dummy) { drawDummy(e); return; }
+  if (e.nest) { drawNest(e); return; }
   const t = e.t;
   if (e.boss) {
     ctx.save(); ctx.translate(e.x, e.y); ctx.globalAlpha = e.alpha != null ? e.alpha : 1;
@@ -328,7 +336,8 @@ function drawEnemy(e) {
     ctx.scale(.58, .58); ctx.lineWidth = 1.8; drawGun(ctx, e.gun, { glow: false }); ctx.restore();
     if (e.aiming) { ctx.save(); ctx.globalAlpha = .6 + .4 * Math.sin(G.time * 40); ctx.fillStyle = e.bcol || '#ff5a3a'; ctx.beginPath(); ctx.arc(x + Math.cos(face) * (r + 22), y + Math.sin(face) * (r + 22), 4, 0, 7); ctx.fill(); ctx.restore(); }
   }
-  if (e.ai === 'ranged' && e.aiming) { ctx.save(); ctx.globalAlpha = .5 + .4 * Math.sin(G.time * 40); ctx.strokeStyle = '#ff5a3a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, r + 6, 0, 7); ctx.stroke(); ctx.restore(); }
+  if (e.berserk) { ctx.save(); ctx.translate(x, y); ctx.rotate(face); ctx.fillStyle = '#d8202a'; fr(-r * .2, -r * .95, r * .5, r * 1.9); ctx.fillRect(-r * .9, -3, r * .7, 3); ctx.restore(); }
+  if ((e.ai === 'ranged' || e.ai === 'brute') && e.aiming) { ctx.save(); ctx.globalAlpha = .5 + .4 * Math.sin(G.time * 40); ctx.strokeStyle = '#ff5a3a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, r + 6, 0, 7); ctx.stroke(); ctx.restore(); }
   if (e.id === 'boomer') {
     ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.arc(x, y - r - 7, 2.5 + Math.random() * 1.5, 0, 7); ctx.fill();
     if (e.fuse > 0 && Math.sin(t * 50) > 0) { ctx.globalAlpha = .7; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
@@ -339,11 +348,11 @@ function drawEnemy(e) {
   if (e.corr) { ctx.fillStyle = '#9be32e'; for (let i = 0; i < 2; i++) fr(x - r * .5 + i * r, y + r * .2 + ((t * 25 + i * 9) % 12), 3, 5); }
   if (e.slowT > 0) { ctx.globalAlpha = .35; ctx.fillStyle = '#aef0ff'; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
   if (e.slagT > 0) { ctx.globalAlpha = .55; ctx.strokeStyle = '#c66bff'; ctx.lineWidth = 3; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.arc(x, y, r + 2, t * 2, t * 2 + 6); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1; }
-  if (e.hp < e.maxHp || e.shield < e.maxShield) {
-    const w = Math.max(24, r * 2), by = y - r - 10;
-    ctx.fillStyle = 'rgba(0,0,0,.7)'; fr(x - w / 2 - 1, by - 1, w + 2, 5);
-    ctx.fillStyle = e.hpType === 'armor' ? '#e8c23a' : '#e54b3c'; fr(x - w / 2, by, w * clamp(e.hp / e.maxHp, 0, 1), 3);
-    if (e.maxShield > 0) { ctx.fillStyle = '#5fb8ff'; fr(x - w / 2, by - 3, w * clamp(e.shield / e.maxShield, 0, 1), 2); }
+  if (e.hp < e.maxHp || e.shield < e.maxShield) { // red = flesh, yellow = armor, blue = shield
+    const w = Math.max(28, r * 2.2), by = y - r - 11, sh = e.maxShield > 0;
+    ctx.fillStyle = 'rgba(0,0,0,.75)'; fr(x - w / 2 - 1, by - (sh ? 4 : 1), w + 2, sh ? 9 : 6);
+    ctx.fillStyle = e.hpType === 'armor' ? '#f0c32e' : '#e54b3c'; fr(x - w / 2, by, w * clamp(e.hp / e.maxHp, 0, 1), 4);
+    if (sh) { ctx.fillStyle = '#5fb8ff'; fr(x - w / 2, by - 3, w * clamp(e.shield / e.maxShield, 0, 1), 2.5); }
   }
 }
 
@@ -531,7 +540,9 @@ function drawPrompt() {
     const h = G.eHold;
     if (h && h.L === L && !h.done && item.kind === 'gun') { ctx.save(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(L.x, L.y - 6, 26, -Math.PI / 2, -Math.PI / 2 + Math.min(1, h.t / .45) * Math.PI * 2); ctx.stroke(); ctx.restore(); }
   }
-  else if (it.kind === 'chest') { const D = CHESTS[it.ch.kind]; x = it.ch.x; y = it.ch.y - 52; txt = (it.ch.kind === 'brand' ? BRANDS[it.ch.brand].name + ' Locker' : D.name) + ' · ' + it.ch.cost + 'g'; if (G.gold < it.ch.cost) col = '#ff7a5a'; }
+  else if (it.kind === 'chest') { const D = CHESTS[it.ch.kind]; x = it.ch.x; y = it.ch.y - 52; txt = (it.ch.cost ? '' : 'Open ') + (it.ch.kind === 'brand' ? BRANDS[it.ch.brand].name + ' Locker' : D.name) + (it.ch.cost ? ' · ' + it.ch.cost + 'g' : ''); if (G.gold < it.ch.cost) col = '#ff7a5a'; }
+  else if (it.kind === 'lootable') { x = it.l.x; y = it.l.y - 34; txt = it.l.kind === 'locker' ? 'Open locker' : 'Open box'; }
+  else if (it.kind === 'beacon') { x = it.m.x; y = it.m.y - 96; col = '#ffcf3a'; txt = 'Call the bounty'; sub = G.wanted ? G.wanted.name + ' · ' + G.wanted.bounty + 'g bounty, gems and a rare gun' : null; }
   else if (it.kind === 'offer') { x = it.o.x; y = it.o.y - 34; txt = 'Buy · ' + it.ch.cost + 'g'; if (G.gold < it.ch.cost) col = '#ff7a5a'; }
   else if (it.kind === 'station') { const st = it.s, S = STORES[st.kind]; x = st.x; y = st.y - 44; col = S.col; txt = st.kind === 'exit' ? 'Ride to stage ' + (G.stage + 1) : st.kind === 'lockup' ? 'Open your lockup' : S.name; if (st.kind === 'exit') sub = 'Press twice. The shops stay here.'; }
   else { x = G.portal.x; y = G.portal.y - 84; txt = G.portal.state === 'idle' ? 'Summon the boss' : 'Leave for the Hideout'; col = G.portal.state === 'open' ? '#5ff2ff' : '#c991ff'; }
@@ -540,14 +551,13 @@ function drawPrompt() {
   ctx.fillStyle = 'rgba(10,10,12,.85)'; fr(x - w / 2, y - 18, w, 26);
   ctx.strokeStyle = col; ctx.lineWidth = 1.5; ctx.strokeRect(x - w / 2, y - 18, w, 26);
   ctx.fillStyle = col; ctx.fillText(label, x, y);
-  if (it.kind === 'chest') sub = CHESTS[it.ch.kind].desc;
+  if (it.kind === 'chest') sub = it.ch.kind === 'brand' ? 'A ' + BRANDS[it.ch.brand].name + ' gun, mostly its own parts' : CHESTS[it.ch.kind].desc.replace(' · free', '').replace(' Free.', '');
   if (sub) { ctx.font = '13px "Chakra Petch", sans-serif'; ctx.lineWidth = 3; ctx.strokeStyle = '#000'; ctx.strokeText(sub, x, y + 22); ctx.fillStyle = subCol; ctx.fillText(sub, x, y + 22); }
   ctx.restore();
 }
 
 function drawOffscreen(cx, cy) {
   const targets = [];
-  if (!G.hub && G.portal.state !== 'boss') targets.push({ x: G.portal.x, y: G.portal.y, col: G.portal.state === 'open' ? '#5ff2ff' : '#a86bff' });
   if (G.boss && !G.boss.dead) targets.push({ x: G.boss.x, y: G.boss.y, col: '#ff3b2f' });
   if (G.wanted && G.wanted.e && !G.wanted.e.dead) targets.push({ x: G.wanted.e.x, y: G.wanted.e.y, col: '#ffcf3a' });
   for (const t of targets) {

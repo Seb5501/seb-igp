@@ -8,9 +8,9 @@ const HUB_BIOME = { name: 'The Hideout', ground: '#34322e', speck: '#403d37', da
 // the people who run the place
 const STORES = {
   chop: {
-    name: "Rusty's Chop Shop", owner: 'Rusty', role: 'gun mechanic', col: '#f08a2b', tabs: [['bench', 'Workbench'], ['market', 'Back room']],
+    name: "Rusty's Chop Shop", owner: 'Rusty', role: 'gun mechanic', col: '#f08a2b', tabs: [['bench', 'Workbench']],
     sign: "RUSTY'S CHOP SHOP", look: { skin: '#e0b38c', shirt: '#2f5a6b', hat: '#f08a2b', hair: '#3a2a1c', extra: 'mustache' },
-    quips: ['Bring them in. I make them illegal-er.', "That barrel's crying. You hear it? Crying.", 'Matching parts. Like socks, but for murder.', 'No receipts. No questions. No refunds.', 'You break it, you bolt it.', 'Back room has the good stuff. Keep your voice down.'],
+    quips: ['Bring them in. I make them illegal-er.', "That barrel's crying. You hear it? Crying.", 'Matching parts. Like socks, but for murder.', 'No receipts. No questions. No refunds.', 'You break it, you bolt it.', 'Parts go in, legends come out.'],
   },
   ammo: {
     name: 'Boomtown Ammo', owner: 'Big Bertha', role: 'ammo dealer', col: '#e8c33a', tabs: [['ammo', 'Ammo']],
@@ -25,7 +25,17 @@ const STORES = {
   gems: {
     name: "Madame Violet's Parlor", owner: 'Madame Violet', role: 'gem tuner', col: '#b36bff', tabs: [['gems', 'Tuning']],
     sign: 'MADAME VIOLET', look: { skin: '#d9a98a', shirt: '#5b2a8f', hat: '#7a3dc8', hair: '#141018', extra: 'orb' },
-    quips: ['The gems whisper. They say: pick a side.', "Spread yourself thin and the gems won't love you back.", 'One brand. One barrel. One destiny.', 'Bring me purple and I bring you power.', 'I see a shotgun in your future. Or a pistol. Mostly purple.', 'Elites and bosses carry gems. Take them. They will not mind. They are dead.'],
+    quips: ['The gems whisper. They say: pick a side.', 'Gold for gems? Of course. Gems for gold? Never.', 'One brand. One barrel. One destiny.', 'Bring me purple and I bring you power.', 'I see a shotgun in your future. Or a pistol. Mostly purple.', 'Elites and bosses carry gems. Take them. They will not mind. They are dead.'],
+  },
+  fparts: {
+    name: "Nico's Parts Stall", owner: 'Nine-Finger Nico', role: 'parts fence', col: '#3ad1c4', tabs: [['fparts', 'Parts']],
+    sign: 'NICO · PARTS', look: { skin: '#d9a98a', shirt: '#1f4f4a', hat: '#3ad1c4', hair: '#2a1a10', extra: 'mustache' },
+    quips: ['Every part genuine. Genuinely stolen.', "Don't ask about the other finger.", 'Fresh off a truck. The truck is also for sale.', 'No receipts. No regrets. Some regrets.', 'I sell. Rusty bolts. Everybody wins.', 'Want different stock? I got cousins with more trucks.'],
+  },
+  fguns: {
+    name: "Lady Lux's Gun Rack", owner: 'Lady Lux', role: 'gun fence', col: '#ff6fb1', tabs: [['fguns', 'Guns']],
+    sign: 'LUX · HOT GUNS', look: { skin: '#c98d5e', shirt: '#5a1f3f', hat: '#ff6fb1', hair: '#f3e0c0', extra: 'shades' },
+    quips: ['Pre-owned. Pre-loved. Pre-fired.', 'Every one of these has a story. Most end badly.', 'Serial numbers? Never heard of them, darling.', 'Try it on the range. Then pay me.', 'I only sell to people I like. Today I like gold.', 'That one used to belong to a cop. Long story.'],
   },
   lockup: { name: 'Your Lockup', owner: null, role: 'storage', col: '#9aa3ad', tabs: [['lockup', 'Lockup']], quips: [] },
   exit: { name: 'The Van', owner: 'Wheels', role: 'driver', col: '#5ff2ff', tabs: [], quips: ['Engine\'s warm. Say the word.', 'Seatbelts are for people with plans.', 'Next stop: trouble.'] },
@@ -35,6 +45,11 @@ const HUB_BUILDINGS = [
   { kind: 'ammo', x: 1320, y: 1030, w: 280, h: 230 },
   { kind: 'medic', x: 1680, y: 1030, w: 280, h: 230 },
   { kind: 'gems', x: 2040, y: 1020, w: 300, h: 240 },
+];
+// open-air fence stalls: one for parts, one for guns
+const HUB_STALLS = [
+  { kind: 'fparts', x: 1290, y: 1700, w: 200, h: 78 },
+  { kind: 'fguns', x: 2170, y: 1580, w: 200, h: 78 },
 ];
 
 // ---------------- gems + focus upgrades ----------------
@@ -104,13 +119,14 @@ function genGemOffers() {
   while (out.length < 3 && out.length < all.length) take(all);
   G.gemOffers = out;
 }
+function gemGoldPrice() { return Math.round(55 * costScale() * Math.pow(1.35, UI.bench.gemBuys || 0)); }
 function dropGems(x, y, n) {
   for (let i = 0; i < n; i++) G.pickups.push({ kind: 'gem', v: 1, x, y, vx: (rnd() - .5) * 260, vy: (rnd() - .5) * 260, t: 0 });
 }
 
 // ---------------- the hideout world ----------------
 function startHub() {
-  G.hub = true; G.state = 'play';
+  G.hub = true; G.state = 'play'; G.blds = []; G.lootables = []; G.missions = []; G.fog = null;
   G.enemies = []; G.bullets = []; G.ebullets = []; G.pickups = []; G.loot = []; G.fx = []; G.texts = []; G.boss = null; G.hazards = []; G.wanted = null; G.chests = [];
   G.eHold = null; G.leaveWarn = -99;
   legReset();
@@ -132,6 +148,10 @@ function genHub() {
     G.stations.push({ kind: b.kind, x: b.x + b.w / 2, y: b.y + b.h + 36, r: 85, b });
   }
   // the range: fenced lane on the left
+  for (const b of HUB_STALLS) {
+    G.walls.push({ ...b, kind: 'stall', store: b.kind });
+    G.stations.push({ kind: b.kind, x: b.x + b.w / 2, y: b.y + b.h + 36, r: 85, b });
+  }
   G.walls.push({ kind: 'fence', x: 810, y: 1400, w: 420, h: 12 }, { kind: 'fence', x: 1222, y: 1400, w: 12, h: 120 }, { kind: 'fence', x: 1222, y: 2010, w: 12, h: 140 });
   // lockup, couch, van
   G.walls.push({ kind: 'lockup', x: 1560, y: 1578, w: 80, h: 46 });
@@ -198,6 +218,7 @@ function drawNPC(c, kind, x, y, s, t) {
   if (L.hair && kind !== 'gems') { c.fillStyle = L.hair; c.beginPath(); c.arc(0, -11, 12, Math.PI * 1.05, Math.PI * 1.95); c.fill(); }
   // eyes
   c.fillStyle = '#111'; c.beginPath(); c.arc(-4.2, -8, 1.7, 0, 7); c.arc(4.2, -8, 1.7, 0, 7); c.fill();
+  if (L.extra === 'shades') { c.fillStyle = '#111'; c.fillRect(-9, -11, 7, 4); c.fillRect(2, -11, 7, 4); c.fillRect(-2, -10, 4, 1.5); c.fillStyle = '#ff6fb1'; c.fillRect(-8, -10.5, 2, 1); c.fillRect(3, -10.5, 2, 1); }
   if (L.extra === 'mustache') { c.fillStyle = L.hair; c.beginPath(); c.ellipse(-3.5, -2, 4.5, 2, .2, 0, 7); c.ellipse(3.5, -2, 4.5, 2, -.2, 0, 7); c.fill(); }
   else { c.strokeStyle = '#3a2018'; c.lineWidth = 1.6; c.beginPath(); c.arc(0, -3, 3.5, .3, Math.PI - .3); c.stroke(); c.strokeStyle = '#111'; c.lineWidth = 2.2; }
   if (kind === 'medic') { // head mirror + stitches
@@ -205,6 +226,8 @@ function drawNPC(c, kind, x, y, s, t) {
     c.strokeStyle = '#8a2b2b'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(4, -14); c.lineTo(9, -6); for (let i = 0; i < 3; i++) { c.moveTo(5 + i * 1.6, -12 + i * 2.6 - 1.5); c.lineTo(8 + i * 1.6, -12 + i * 2.6 - 2.5); } c.stroke();
   }
   if (kind === 'chop') { c.fillStyle = L.hat; c.beginPath(); c.arc(0, -12, 12.5, Math.PI, 0); c.fill(); c.stroke(); c.fillRect(-2, -14, 20, 4); c.strokeRect(-2, -14, 20, 4); }
+  if (kind === 'fparts') { c.fillStyle = L.hat; c.beginPath(); c.ellipse(0, -18, 15, 4, 0, 0, 7); c.fill(); c.stroke(); c.beginPath(); c.rect(-9, -28, 18, 10); c.fill(); c.stroke(); c.fillStyle = '#111'; c.fillRect(-9, -21, 18, 2.5); }
+  if (kind === 'fguns') { c.fillStyle = L.hair; c.beginPath(); c.ellipse(-12, -2, 5, 10, .2, 0, 7); c.ellipse(12, -2, 5, 10, -.2, 0, 7); c.fill(); c.fillStyle = '#ffcf3a'; c.beginPath(); c.arc(-12, 3, 2, 0, 7); c.arc(12, 3, 2, 0, 7); c.fill(); }
   if (kind === 'ammo') { c.fillStyle = L.hat; c.beginPath(); c.arc(0, -12, 12.4, Math.PI, 0); c.fill(); c.stroke(); c.beginPath(); c.moveTo(10, -14); c.lineTo(18, -18); c.lineTo(16, -10); c.closePath(); c.fill(); c.stroke(); c.fillStyle = '#fff'; c.beginPath(); c.arc(-5, -17, 1.4, 0, 7); c.arc(2, -19, 1.4, 0, 7); c.fill(); }
   if (kind === 'gems') {
     c.fillStyle = L.hat; c.beginPath(); c.moveTo(-14, -6); c.quadraticCurveTo(-16, -26, 0, -24); c.quadraticCurveTo(16, -26, 14, -6); c.quadraticCurveTo(0, -18, -14, -6); c.fill(); c.stroke();
@@ -300,6 +323,29 @@ function drawBuilding(w) {
   if (k === 'ammo') { ctx.fillStyle = '#8a6a3e'; for (let i = 0; i < 3; i++) { fr(w.x + 10 + i * 26, fy + fh - 22, 22, 18); ctx.strokeStyle = '#111'; ctx.lineWidth = 2; ctx.strokeRect(w.x + 10 + i * 26, fy + fh - 22, 22, 18); } }
   ctx.restore();
 }
+function drawStall(w) {
+  const k = w.store, S = STORES[k], t = G.time, parts = k === 'fparts';
+  ctx.save(); ctx.lineJoin = 'round'; ctx.lineWidth = 3; ctx.strokeStyle = '#111';
+  ctx.fillStyle = 'rgba(0,0,0,.35)'; fr(w.x + 8, w.y + 10, w.w, w.h);
+  // poles and striped awning
+  ctx.fillStyle = '#3a3a40'; fr(w.x + 4, w.y - 60, 6, 84); fr(w.x + w.w - 10, w.y - 60, 6, 84);
+  drawNPC(ctx, k, w.x + w.w / 2, w.y + 4, 1.05, t);
+  const cols = parts ? ['#3ad1c4', '#123a36'] : ['#ff6fb1', '#3a1228'], n = 9, aw = w.w + 24, ax = w.x - 12;
+  for (let i = 0; i < n; i++) { ctx.fillStyle = cols[i % 2]; fr(ax + i * aw / n, w.y - 74, aw / n + .5, 18); }
+  ctx.strokeRect(ax, w.y - 74, aw, 18);
+  for (let i = 0; i < n; i++) { ctx.fillStyle = cols[i % 2]; ctx.beginPath(); ctx.arc(ax + (i + .5) * aw / n, w.y - 56, aw / n / 2, 0, Math.PI); ctx.fill(); }
+  // the table, with this visit's stock laid out on it
+  ctx.fillStyle = parts ? '#2a4a46' : '#4a2038'; fr(w.x, w.y + 22, w.w, w.h - 22); ctx.strokeRect(w.x, w.y + 22, w.w, w.h - 22);
+  ctx.fillStyle = parts ? '#1b302d' : '#2e1424'; fr(w.x, w.y + 22, w.w, 8);
+  ctx.restore();
+  const stock = (parts ? UI.bench.fparts : UI.bench.fguns) || [];
+  stock.forEach((m, i) => { if (m.sold) return; const sx = w.x + (i + .5) * w.w / stock.length; drawItemIcon(m.it, sx, w.y + 46 + (i % 2) * 6, parts ? 20 : 26); });
+  // sign
+  ctx.save(); ctx.font = 'bold 17px "Chakra Petch", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const sw = ctx.measureText(S.sign).width + 28, sx = w.x + w.w / 2 - sw / 2, sy = w.y - 108;
+  ctx.fillStyle = '#121418'; fr(sx, sy, sw, 30); ctx.strokeStyle = S.col; ctx.lineWidth = 2.5; ctx.strokeRect(sx, sy, sw, 30);
+  ctx.shadowColor = S.col; ctx.shadowBlur = 12; ctx.fillStyle = S.col; ctx.fillText(S.sign, w.x + w.w / 2, sy + 16); ctx.restore();
+}
 function drawHubFloor() {
   const H = HUB;
   ctx.fillStyle = groundPat || HUB_BIOME.ground; fr(H.x0, H.y0, H.x1 - H.x0, H.y1 - H.y0);
@@ -323,6 +369,7 @@ function drawHubProps() {
   const t = G.time;
   for (const w of G.walls) {
     if (w.kind === 'building') drawBuilding(w);
+    else if (w.kind === 'stall') drawStall(w);
     else if (w.kind === 'fence') { ctx.fillStyle = '#5c6168'; fr(w.x, w.y, w.w, w.h); ctx.strokeStyle = '#111'; ctx.lineWidth = 2; ctx.strokeRect(w.x, w.y, w.w, w.h); }
     else if (w.kind === 'lockup') drawLockupChest(ctx, w.x + w.w / 2, w.y + w.h / 2 + 4, 1.15, t);
     else if (w.kind === 'couch') {
@@ -354,7 +401,7 @@ function drawHubOver() {
   for (const s of G.stations) {
     const d = Math.hypot(P.x - s.x, P.y - s.y), q = G.quips[s.kind];
     if (!q || d > 260) continue;
-    if (s.b) bubble(s.x, s.b.y + s.b.h - 150, q, STORES[s.kind].col);
+    if (s.b) bubble(s.x, s.b.kind === 'fparts' || s.b.kind === 'fguns' ? s.b.y - 130 : s.b.y + s.b.h - 150, q, STORES[s.kind].col);
     else if (s.kind === 'exit') bubble(2255, 2000, q, STORES.exit.col);
   }
 }

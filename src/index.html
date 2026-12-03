@@ -25,6 +25,7 @@
         <div class="bar hp"><i id="hpBar"></i><span id="hpTxt"></span></div>
       </div>
     </div>
+    <div class="missions hidden" id="missions"></div>
   </div>
   <div class="hud-tc">
     <div class="stage-line"><b id="stageTxt"></b><span id="timerTxt"></span></div>
@@ -36,7 +37,7 @@
     <div class="gold"><b id="goldTxt">0</b><span>gold</span></div>
     <div class="gems"><b id="gemTxt">0</b><span>gems</span></div>
     <div class="caps" id="capsTxt"></div>
-    <canvas id="mini" width="150" height="150"></canvas>
+    <canvas id="mini" width="180" height="180"></canvas>
   </div>
   <div class="hud-bc">
     <div class="gunpanel">
@@ -88,33 +89,41 @@
       <div class="how-loop">
         <h3>The loop</h3>
         <ol>
-          <li>Enemies come to you. Every kill drops <b class="g">gold</b>, and the longer you take, the harder it gets.</li>
-          <li>Spend gold on crates around the map: gun crates, brand lockers, fence stalls (pick 1 of 3 parts), black-market cases. Press <b>E</b> to pick up what drops. Hold <b>E</b> on a gun to equip it on the spot. Most parts come from stripping guns you find.</li>
-          <li>When you're ready, find the <b class="p">portal</b> and press <b>E</b> to summon the boss.</li>
+          <li>Enemies come to you. Every kill drops <b class="g">gold</b>, and the longer you take, the harder it gets. Gold is spent at the Hideout.</li>
+          <li><b>Explore.</b> The map is big and the minimap only shows where you've been. Each stage has at most <b>2 gun crates</b>, and they're free (one usually waits inside a building). Press <b>E</b> to open, <b>E</b> again to take, or hold <b>E</b> on a gun to equip it on the spot. Most parts come from stripping guns you find.</li>
+          <li>Walk into <b>buildings</b>: lockers and boxes inside hold a little gold, ammo or health, and now and then a gem or a part. Out in the open, shoot or dash into the odd <b>supply crate</b> for ammo or health.</li>
+          <li>Find the <b class="p">portal</b> (nothing points to it; once you've seen it, it stays on your minimap) and press <b>E</b> to summon the boss.</li>
           <li>Kill the boss and the portal opens. <b>No new enemies spawn after that</b>, so loot up and step through to <b>the Hideout</b>.</li>
         </ol>
         <h3>The Hideout</h3>
-        <p>Between stages you walk around the Hideout. Press E at a counter: <b>Rusty's Chop Shop</b> rebuilds guns and sells odds and ends from the back room, <b>Boomtown Ammo</b> sells ammo and capacity, <b>Doc Stitches</b> sells hearts and armor, and <b>Madame Violet</b> trades gems for upgrades. Shoot the dummies on the range to see your real DPS against flesh, armor and shields (ammo is free there). Your <b>lockup</b> stores guns and parts you don't want to carry. The van takes you to the next stage, and time doesn't pass while you're there.</p>
+        <p>Between stages you walk around the Hideout. Press E at a counter: <b>Rusty's Chop Shop</b> rebuilds guns, <b>Nico's parts stall</b> and <b>Lady Lux's gun rack</b> sell stolen goods (pay to restock them) and expand your bin and stash, <b>Boomtown Ammo</b> sells ammo and capacity, <b>Doc Stitches</b> sells hearts and armor, and <b>Madame Violet</b> sells gems and trades them for upgrades. Shoot the dummies on the range to see your real DPS against flesh, armor and shields (ammo is free there). Your <b>lockup</b> stores guns and parts you don't want to carry. The van takes you to the next stage, and time doesn't pass while you're there.</p>
         <h3>Gems</h3>
-        <p>Elites sometimes drop a purple <b>gem</b>, bounties drop 2 and bosses drop 3. Madame Violet offers three cards at a time, each tuning one <b>brand</b> or one <b>gun type</b> up to rank 5, with perks at ranks 3 and 5. Gems are scarce, so they go furthest on the one or two brands and gun types you actually use.</p>
+        <p>Elites sometimes drop a purple <b>gem</b>; missions and bosses drop more, lockers rarely hold one, and Madame Violet sells them for gold (pricier with each one you buy per visit). She offers three cards at a time, each tuning one <b>brand</b> or one <b>gun type</b> up to rank 5, with perks at ranks 3 and 5. Gems are scarce, so they go furthest on the one or two brands and gun types you actually use.</p>
         <h3>The goal</h3>
         <p>Fight through <b>6 stages</b>. The stage 6 portal holds <b>the Kingpin</b>, who owns every illegal part in the city. Beat him to win the run, then keep going for as long as you last if you like. Five other bosses guard stages 1 to 5, including <b>the Assembler</b>, which rebuilds its gun mid-fight and drops it when it dies.</p>
-        <h3>Wanted</h3>
-        <p>Every stage has one <b class="g">WANTED</b> target: a named elite that shows up after a while and wanders the map (gold arrow and crown). Hunt it down for a gold bounty, a rare-or-better gun and a part.</p>
+        <h3>Optional missions</h3>
+        <p>Each stage hides 2 or 3 of these. They only show up on your screen once you find them, and they pay out gems, gold and better guns.</p>
+        <ul>
+          <li><b class="g">Bounty beacon</b>: press the button on the antenna to call a named <b>WANTED</b> elite. Kill it for the bounty.</li>
+          <li><b style="color:#5ff2ff">Uplink</b>: stand in the ring to charge it to 100% while waves come at you. Leave the ring and it slowly drains.</li>
+          <li><b style="color:#ff7a5a">Scav den</b>: a shack that keeps spitting out scavs. It's armored (yellow bar), so corrosive wrecks it.</li>
+        </ul>
         <h3>Legendary parts</h3>
         <p>Legendaries fit any gun and each one does something no brand or part can: boomerang shots, black holes, ghost allies, a third eye that copies your shots, slowed time, a second gun firing from your other hand, and more. They are very rare.</p>
+        <h3 style="color:#ff2e63">Cursed parts</h3>
+        <p>Just as rare as legendaries. A cursed part fits any gun and comes with huge, erratic numbers that <b>reshuffle every few seconds</b>, plus one unhinged effect: wild damage, stray shots, a gun that fires on its own, double ammo use, jams, or a random element every shot. <b>Once you bolt it on, it never comes off.</b> The gun is cursed for good.</p>
         <h3>Time is the enemy</h3>
-        <p>Difficulty grows with time and with every stage: <b>coeff = (1 + 0.1012 × minutes) × 1.15<sup>stages</sup></b>. It sets the <b>enemy level</b> (1 + (coeff − 1) / 0.33), how fast enemies arrive, their gold, and crate prices (base × coeff<sup>1.25</sup>, fixed when a stage loads). Time stops only while paused, in the inventory or at the Chop Shop.</p>
+        <p>Difficulty grows with time and with every stage: <b>coeff = (1 + 0.1012 × minutes) × 1.15<sup>stages</sup></b>. It sets the <b>enemy level</b> (1 + (coeff − 1) / 0.33), how fast enemies arrive, their gold, and Hideout prices (base × coeff<sup>1.25</sup>). Time stops while paused, in the inventory and in the Hideout.</p>
         <h3>Levels</h3>
         <p>Guns drop at the current enemy level. Every level is worth 13% damage, and enemy health grows 13% per level too, so an old gun falls off fast. A gun 6 levels behind does about half the damage it should. Its parts stay useful: bolt them onto a newer body.</p>
         <h3>Loot is rare</h3>
-        <p>Enemy drops are stingy: about 90% common, 9% uncommon, 0.9% rare, 0.09% epic and 0.009% legendary. Crates roll better, black-market cases are rare or better, and each boss has a 5% chance at a legendary.</p>
+        <p>Enemy drops are stingy: about 90% common, 9% uncommon, 0.9% rare, 0.09% epic, 0.009% legendary and 0.009% cursed. Crates roll better, black-market cases are rare or better, and each boss has a 5% chance at a legendary.</p>
         <h3>Limited space</h3>
-        <p>Your stash holds 2 guns and your parts bin 12 parts. Both can be expanded in the back room of Rusty's Chop Shop, and your lockup at the Hideout holds more. When you're full, drop things from the inventory (Tab).</p>
+        <p>Your stash holds 2 guns and your parts bin 12 parts. Nico's stall expands the bin and Lady Lux's rack expands the stash, and your lockup at the Hideout holds more. When you're full, drop things from the inventory (Tab).</p>
         <h3>Limited ammo</h3>
-        <p>Each weapon type has its own ammo pool (pistol 200, SMG 360, rifle 280, shotgun 80, sniper 48, launcher 12) shared by all guns of that type. Reloading draws from it. <b>Nothing in a stage gives you ammo</b>: you buy it, and more capacity, at Boomtown Ammo in the Hideout. Plan your shooting. If every gun you carry is completely dry, a small emergency box shows up so you're never stuck.</p>
+        <p>Each weapon type has its own ammo pool (pistol 200, SMG 360, rifle 280, shotgun 80, sniper 48, launcher 12) shared by all guns of that type. Reloading draws from it. Enemies never drop ammo: you buy it, and more capacity, at Boomtown Ammo in the Hideout. In a stage, the only ammo is the little you find in lockers, boxes and the odd breakable ammo crate, so plan your shooting. If every gun you carry is completely dry, a small emergency box shows up so you're never stuck.</p>
         <h3>Health</h3>
-        <p>You have <b>3 hearts</b>. A hit costs half a heart; elites, bruiser charges, explosions, snipers and bosses cost a whole one. Armor blocks one hit. Beat a boss without taking any damage (armor counts) and you earn a heart container. The Chop Shop patches up 1 heart and its Medic sells more.</p>
+        <p>You have <b>3 hearts</b>. A hit costs half a heart; elites, bruiser charges, explosions, snipers and bosses cost a whole one. Armor blocks one hit. Beat a boss without taking any damage (armor counts) and you earn a heart container. Doc Stitches patches up 1 heart when you reach the Hideout and sells more. Stages have no health vendors; lockers, boxes and red-cross crates sometimes hold a little.</p>
         <h3>Parts are locked during a stage</h3>
         <p>You can only rebuild guns between stages. During a stage you can swap whole guns (Tab), but every part stays bolted in until you reach Rusty's Chop Shop at the Hideout. Installing a part into an empty slot is free. <b>Unbolting a part costs gold</b>, so choose what to take apart.</p>
         <h3>How a gun is built</h3>
@@ -122,7 +131,9 @@
         <h3>Factory fit</h3>
         <p>A part from the <b>same brand</b> as the body gets <b>×1.5</b> to all its bonuses. Match 2, 4, and every slot (max 6) to unlock that brand's three set bonuses.</p>
         <h3>Elements</h3>
-        <p><span style="color:#ff6a2b">Incendiary</span> melts flesh (red bars) · <span style="color:#9be32e">Corrosive</span> melts armor (yellow bars) · <span style="color:#5fb8ff">Shock</span> shreds shields (blue bars) · <span style="color:#aef0ff">Cryo</span> slows · <span style="color:#c66bff">Slag</span> makes them take +50% from everything else. Big damage numbers mean a weakness; small grey ones mean a resistance.</p>
+        <p><span style="color:#ff6a2b">Incendiary</span> melts flesh (red bars) · <span style="color:#9be32e">Corrosive</span> melts armor (yellow bars) · <span style="color:#5fb8ff">Shock</span> shreds shields (blue bars) · <span style="color:#aef0ff">Cryo</span> slows · <span style="color:#c66bff">Slag</span> makes them take +50% from everything else. Big damage numbers mean a weakness; small grey ones mean a resistance. <b>Robots carry yellow (armor) health bars</b>, so bring corrosive.</p>
+        <h3>Enemies have habits</h3>
+        <p>Some gunners hide behind rocks and lean out to shoot; others push in close. Some scavs (red headband) go berserk and rush you. The square robot keeps its distance and lobs slow heavy shots; get too close and it tackles you. Enemies follow you into buildings through the doors, and walls stop bullets both ways.</p>
         <h3>Enemies</h3>
         <div id="enemyTable"></div>
       </div>
@@ -146,6 +157,8 @@
         <button class="btn sm" data-dev="gold">+500 gold</button>
         <button class="btn sm" data-dev="loot">Drop 6 parts + 2 guns</button>
         <button class="btn sm" data-dev="legend">Drop a legendary</button>
+        <button class="btn sm" data-dev="cursed">Drop a cursed part</button>
+        <button class="btn sm" data-dev="reveal">Reveal the map</button>
         <button class="btn sm" data-dev="boss">Summon boss now</button>
         <button class="btn sm" data-dev="kill">Kill all enemies</button>
         <button class="btn sm" data-dev="shop">Skip to the Hideout</button>

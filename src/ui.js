@@ -87,6 +87,7 @@ function modsHTML(p) {
 function partExtra(p) {
   let h = '';
   if (p.leg) { const L = LEG[p.leg]; h += `<div class="c-red">${esc(L.desc)}</div><div class="c-flav">“${esc(L.flavor)}”</div>`; }
+  if (p.cursed) h += `<div class="c-red cursed">${esc(CURSES[p.curse].desc)}</div><div class="c-fit">Erratic: the numbers above reshuffle every few seconds. ${esc(curseRangeText(p))}.</div><div class="c-curse">Once bolted to a gun, it never comes off.</div>`;
   if (p.special && SPECIAL_DESC[p.special]) h += `<div class="c-red">${esc(SPECIAL_DESC[p.special])}</div>`;
   if (p.slot === 'accessory' && p.prefix) h += `<div class="c-fit">Gives the gun the <b>${esc(p.prefix)}</b> prefix</div>`;
   if (p.slot === 'element' && p.elem && p.elem !== 'prism') h += `<div class="c-fit" style="color:${elemCol(p.elem)}">${esc(ELEMENTS[p.elem].desc)}</div>`;
@@ -98,7 +99,7 @@ function partCard(p, o = {}) {
   <div class="c-sub">${RAR[r].name} · ${esc(partSub(p))}</div>
   <img class="c-img" style="max-width:150px" src="${partImage(p, 150, 90)}" alt="">
   ${modsHTML(p)}${partExtra(p)}
-  <div class="c-fit">Factory fit on ${esc(BRANDS[p.brand].name)} guns: bonuses ×1.5</div>${o.note ? `<div class="c-fit">${esc(o.note)}</div>` : ''}${o.cmp ? partCompareHTML(p, o.cmp) : ''}</div>`;
+  ${p.cursed ? '' : `<div class="c-fit">Factory fit on ${esc(BRANDS[p.brand].name)} guns: bonuses ×1.5</div>`}${o.note ? `<div class="c-fit">${esc(o.note)}</div>` : ''}${o.cmp ? partCompareHTML(p, o.cmp) : ''}</div>`;
 }
 function statGrid(S) {
   const cells = [['DMG', fmtNum(S.dmg) + (S.pellets > 1 ? '×' + S.pellets : '')], ['RATE', S.rate.toFixed(1)], ['MAG', S.mag], ['RELOAD', S.reload.toFixed(1) + 's'], ['ACC', S.acc], ['CRIT', pct(S.crit)]];
@@ -217,11 +218,13 @@ const UI = {
     if (!P) return;
     if (a === 'gold') G.gold += 500;
     if (a === 'loot') { for (let i = 0; i < 6; i++) dropLoot(makePart({ luck: 1 }), P.x, P.y, 1.4); for (let i = 0; i < 2; i++) dropLoot(makeGun({ level: itemLevel(), luck: 1 }), P.x, P.y, 1.4); }
-    if (a === 'legend') dropLoot(rnd() < .5 ? makePart({ rarity: 4 }) : makeGun({ rarity: 4, level: itemLevel() }), P.x, P.y, 1.2);
+    if (a === 'legend') dropLoot(rnd() < .5 ? makePart({ rarity: 4, noCursed: true }) : makeGun({ rarity: 4, level: itemLevel() }), P.x, P.y, 1.2);
+    if (a === 'cursed') dropLoot(makePart({ rarity: 5 }), P.x, P.y, 1.2);
+    if (a === 'reveal' && G.fog) { G.fog.fill(1); if (G.portal) G.portal.found = true; for (const m of G.missions) m.found = true; }
     if (a === 'boss' && G.portal.state === 'idle') summonBoss();
-    if (a === 'kill') for (const e of G.enemies) if (!e.boss) killEnemy(e);
+    if (a === 'kill') for (const e of G.enemies) if (!e.boss && !e.nest) killEnemy(e);
     if (a === 'god') { G.god = !G.god; this.toast('God mode ' + (G.god ? 'ON' : 'OFF')); }
-    if (a === 'wanted' && G.wanted && !G.wanted.e && !G.wanted.done) { G.wanted.spawnT = 0; G.portal.state === 'idle' && updateWanted(); }
+    if (a === 'wanted' && G.wanted && !G.wanted.e && !G.wanted.done) { G.wanted.called = true; G.wanted.spawnT = 0; const m = G.missions.find(q => q.type === 'bounty'); if (m) { m.found = true; m.state = 'called'; } updateWanted(); }
     if (a === 'stage') { $('pause').classList.add('hidden'); G.stage++; startStage(); return; }
     if (a === 'gems') { G.gems += 10; this.toast('+10 gems'); }
     if (a === 'shop') { $('pause').classList.add('hidden'); G.enemies = []; G.boss = null; G.portal.state = 'open'; G.state = 'play'; enterPortal(); return; }
@@ -270,7 +273,9 @@ const UI = {
       this.sb('hpBar', P.hp / P.maxHp); this.st('hpTxt', Math.ceil(P.hp) + ' / ' + P.maxHp);
     }
     if (G.hub) this.st('stageTxt', 'The Hideout · next up: stage ' + (G.stage + 1)); else this.st('stageTxt', (G.endless || G.stage > FINAL_STAGE ? 'Stage ' + G.stage + ' · endless' : 'Stage ' + G.stage + '/' + FINAL_STAGE) + ' · ' + G.biome.name);
-    const W = G.wanted; this.st('wantedTxt', !W ? '' : W.done ? 'Bounty collected: ' + W.name : W.e ? 'WANTED: ' + W.name + ' · ' + W.bounty + 'g bounty' : ''); $('wantedTxt').classList.toggle('done', !!(W && W.done));
+    this.st('wantedTxt', '');
+    const ml = missionLines(), mh = ml.length ? '<h4>Missions <small>optional</small></h4>' + ml.map(l => `<div class="ms ${l.done ? 'done' : ''}" style="--mc:${l.col}"><i></i>${esc(l.t)}</div>`).join('') : '';
+    if (mh !== this.mhLast) { this.mhLast = mh; $('missions').innerHTML = mh; $('missions').classList.toggle('hidden', !mh); }
     this.st('timerTxt', mmss(G.runTime));
     const d = diffNow(); let i = 0; while (d > DIFFS[i][0]) i++;
     const lo = i ? DIFFS[i - 1][0] : 1;
@@ -279,7 +284,7 @@ const UI = {
     this.sb('diffBar', (d - lo) / (DIFFS[i][0] - lo)); this.el.diffBar.style.background = DIFFS[i][2];
     const b = G.boss && !G.boss.dead ? G.boss : null;
     $('bossBox').classList.toggle('hidden', !b);
-    if (b) { this.st('bossName', b.D.name); this.sb('bossHp', b.hp / b.maxHp); this.sb('bossSh', b.maxShield ? b.shield / b.maxShield : 0);
+    if (b) { this.st('bossName', b.D.name); this.sb('bossHp', b.hp / b.maxHp); this.el.bossHp.classList.toggle('armor', b.hpType === 'armor'); this.sb('bossSh', b.maxShield ? b.shield / b.maxShield : 0);
       this.st('bossFlaw', G.hearts ? (G.bossHit ? 'Hit taken · no heart container' : 'Flawless so far · heart container on the line') : ''); $('bossFlaw').classList.toggle('lost', !!G.bossHit); }
     this.st('goldTxt', String(G.gold)); this.st('gemTxt', String(G.gems || 0)); $('mini').style.display = G.hub ? 'none' : '';
     const g = curGun();
@@ -302,15 +307,20 @@ const UI = {
     }
     if (this.frame % 6 === 0) this.minimap();
   },
+  // the minimap only shows what you've explored (fog of war); the portal appears once you've found it
   minimap() {
-    const c = $('mini'), x = c.getContext('2d'), s = 150 / WORLD;
-    x.fillStyle = '#0d0f12'; x.fillRect(0, 0, 150, 150);
-    x.fillStyle = '#2c2f35'; for (const o of G.obstacles) x.fillRect(o.x * s - 1.5, o.y * s - 1.5, 3, 3);
-    for (const ch of G.chests) { x.fillStyle = ch.open ? '#3a3a3a' : G.gold >= ch.cost ? '#f3c544' : '#8a7a4a'; x.fillRect(ch.x * s - 2, ch.y * s - 2, 4, 4); }
+    const c = $('mini'), x = c.getContext('2d'), M = c.width, s = M / WORLD;
+    x.fillStyle = '#050607'; x.fillRect(0, 0, M, M);
+    if (G.fog) { const n = G.fogN, cs = FOG_CELL * s; x.fillStyle = '#272b31'; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) if (G.fog[j * n + i]) x.fillRect(i * cs, j * cs, cs + .6, cs + .6); }
+    x.fillStyle = '#3a3e46'; for (const o of G.obstacles) if (seen(o.x, o.y) && !o.breakable) x.fillRect(o.x * s - 1.5, o.y * s - 1.5, 3, 3);
+    for (const b of G.blds) if (seen(b.x + b.w / 2, b.y + b.h / 2) || seen(b.x, b.y) || seen(b.x + b.w, b.y + b.h)) { x.fillStyle = '#4a4236'; x.fillRect(b.x * s, b.y * s, b.w * s, b.h * s); x.strokeStyle = '#8a8070'; x.lineWidth = 1; x.strokeRect(b.x * s, b.y * s, b.w * s, b.h * s); }
+    for (const o of G.obstacles) if (o.breakable && seen(o.x, o.y)) { x.fillStyle = o.kind === 'bammo' ? '#e8d27a' : '#ff6a7a'; x.fillRect(o.x * s - 1.5, o.y * s - 1.5, 3, 3); }
+    for (const ch of G.chests) if (seen(ch.x, ch.y)) { x.fillStyle = ch.open ? '#3a3a3a' : '#f3c544'; x.fillRect(ch.x * s - 2.5, ch.y * s - 2.5, 5, 5); }
     for (const L of G.loot) { x.fillStyle = RAR[itemRarity(L.item)].color; x.fillRect(L.x * s - 1.5, L.y * s - 1.5, 3, 3); }
-    x.fillStyle = '#e54b3c88'; for (const e of G.enemies) if (!e.boss) x.fillRect(e.x * s, e.y * s, 1.5, 1.5);
-    const p = G.portal; x.fillStyle = p.state === 'open' ? '#5ff2ff' : p.state === 'boss' ? '#ff3b2f' : '#a86bff';
-    x.beginPath(); x.arc(p.x * s, p.y * s, 5, 0, 7); x.fill();
+    x.fillStyle = '#e54b3c99'; for (const e of G.enemies) if (!e.boss && !e.nest && dist2(e.x, e.y, P.x, P.y) < 900 * 900) x.fillRect(e.x * s, e.y * s, 2, 2);
+    for (const m of G.missions || []) if (m.found) { const I = MISSION_INFO[m.type]; x.fillStyle = m.state === 'done' ? '#5a6a5a' : I.col; x.strokeStyle = '#000'; x.lineWidth = 1; x.beginPath(); x.moveTo(m.x * s, m.y * s - 5); x.lineTo(m.x * s + 5, m.y * s); x.lineTo(m.x * s, m.y * s + 5); x.lineTo(m.x * s - 5, m.y * s); x.closePath(); x.fill(); x.stroke(); }
+    const p = G.portal;
+    if (p.found || p.state !== 'idle') { x.fillStyle = p.state === 'open' ? '#5ff2ff' : p.state === 'boss' ? '#ff3b2f' : '#a86bff'; x.beginPath(); x.arc(p.x * s, p.y * s, 5, 0, 7); x.fill(); x.strokeStyle = '#000'; x.stroke(); }
     if (G.boss && !G.boss.dead) { x.fillStyle = '#ff3b2f'; x.beginPath(); x.arc(G.boss.x * s, G.boss.y * s, 4, 0, 7); x.fill(); }
     const we = G.wanted && G.wanted.e; if (we && !we.dead) { x.fillStyle = '#ffcf3a'; x.strokeStyle = '#000'; x.lineWidth = 1; x.beginPath(); x.moveTo(we.x * s - 5, we.y * s + 3); x.lineTo(we.x * s - 5, we.y * s - 3); x.lineTo(we.x * s - 2, we.y * s); x.lineTo(we.x * s, we.y * s - 4); x.lineTo(we.x * s + 2, we.y * s); x.lineTo(we.x * s + 5, we.y * s - 3); x.lineTo(we.x * s + 5, we.y * s + 3); x.closePath(); x.fill(); x.stroke(); }
     x.strokeStyle = '#ffffff55'; x.strokeRect((G.cam.x - VW / 2 / ZOOM) * s, (G.cam.y - VH / 2 / ZOOM) * s, VW / ZOOM * s, VH / ZOOM * s);
@@ -345,7 +355,7 @@ const UI = {
 
   // ---------------- WORKBENCH ----------------
   // a fresh visit to the hideout: new stock, new gem cards
-  hubRefresh() { this.genMarket(); this.bench.rerolls = 0; genGemOffers(); },
+  hubRefresh() { const B = this.bench; B.rerolls = { fparts: 0, fguns: 0 }; B.gemBuys = 0; this.genMarket(); genGemOffers(); },
   openStation(kind) {
     const B = this.bench, S = STORES[kind];
     G.state = 'shop'; B.mode = 'shop'; B.store = kind; B.tab = S.tabs[0][0]; B.sel = curGun() || G.loadout.find(Boolean); B.filter = 'all'; B.hover = null; B.pending = null;
@@ -365,25 +375,29 @@ const UI = {
     this.showScreen('bench'); $('hud').classList.add('hidden'); this.renderBench();
   },
   closeInv() { if (G.state !== 'inv') return; this.showScreen(null); G.state = 'play'; this.dirty = true; input.down = false; },
+  // the two fence stalls: Nico sells parts, Lux sells guns
+  genFence(k) {
+    const cs = costScale(), parts = k === 'fparts';
+    this.bench[k] = Array.from({ length: parts ? 4 : 3 }, () => {
+      const it = parts ? makePart({ pool: 'market', luck: luckNow() }) : makeGun({ level: itemLevel(), pool: 'market', luck: luckNow() });
+      return { it, price: Math.round((parts ? 25 : 50) * [1, 1.8, 3.4, 6.5, 12, 9][itemRarity(it)] * cs), sold: false };
+    });
+  },
   genMarket() {
     const cs = costScale();
-    this.bench.market = [0, 1, 2, 3].map(i => {
-      const it = i >= 2 ? makeGun({ level: itemLevel(), pool: 'market', luck: luckNow() }) : makePart({ pool: 'market', luck: luckNow() });
-      const r = itemRarity(it);
-      return { it, price: Math.round((it.kind === 'gun' ? 50 : 25) * [1, 1.8, 3.4, 6.5, 12][r] * cs), sold: false };
-    });
+    this.genFence('fparts'); this.genFence('fguns');
     this.bench.supplies = G.hearts ? [
       { k: 'heart', name: 'Bandage', desc: 'Heal 1 heart', price: Math.round(40 * cs), icon: 'full' },
       { k: 'armor', name: 'Armor plate', desc: 'Blocks one hit', price: Math.round(60 * cs), icon: 'armor' },
       { k: 'container', name: 'Heart container', desc: '+1 max heart (one per visit)', price: Math.round(260 * cs), icon: 'half' },
     ] : [];
   },
-  rerollCost() { return Math.round(20 * costScale() * (1 + this.bench.rerolls)); },
+  rerollCost(k) { const R = this.bench.rerolls || {}; return Math.round(20 * costScale() * (1 + (R[k] || 0))); },
   findItem(id) {
     for (const g of [...G.loadout, ...G.stash]) { if (!g) continue; if (g.id === id) return g; for (const s of SLOTS) if (g.parts[s] && g.parts[s].id === id) return g.parts[s]; }
     for (const p of G.bin) if (p.id === id) return p;
     if (G.lockup) { for (const g of G.lockup.guns) { if (g.id === id) return g; for (const s of SLOTS) if (g.parts[s] && g.parts[s].id === id) return g.parts[s]; } for (const p of G.lockup.parts) if (p.id === id) return p; }
-    for (const m of this.bench.market) if (m.it.id === id) return m.it;
+    for (const m of [...(this.bench.fparts || []), ...(this.bench.fguns || [])]) if (m.it.id === id) return m.it;
     if (this.starters) for (const g of this.starters) if (g.id === id) return g;
     return null;
   },
@@ -404,7 +418,7 @@ const UI = {
     h += `<div class="spacer"></div><span class="goldtag" id="goldTag">${G.gold}g</span><span class="gemtag" id="gemTag">${GEM_ICON}${G.gems}</span>`;
     h += shop ? `<button class="btn big" data-act="continue">Back to the hideout</button>` : `<button class="btn big" data-act="closeinv">${G.hub ? 'Back to the hideout' : 'Back to the fight'}</button>`;
     h += `</div>`;
-    if (B.tab === 'market') h += this.marketHTML();
+    if (B.tab === 'fparts' || B.tab === 'fguns') h += this.fenceHTML(B.tab);
     else if (B.tab === 'medic') h += this.medicHTML();
     else if (B.tab === 'ammo') h += this.ammoHTML();
     else if (B.tab === 'gems') h += this.gemsHTML();
@@ -431,12 +445,12 @@ const UI = {
     let h = `<div class="bcols">` + this.rackHTML(shop);
     const Br = BRANDS[g.brand], r = gunRarity(g);
     const binFull = G.bin.length >= G.binCap;
-    const filled = SLOTS.filter(s => g.parts[s]), stripFee = filled.reduce((t, s) => t + unboltFee(g.parts[s]), 0);
+    const filled = SLOTS.filter(s => g.parts[s] && !g.parts[s].cursed), stripFee = filled.reduce((t, s) => t + unboltFee(g.parts[s]), 0);
     const stripBtn = shop && filled.length ? `<button class="btn xs ${G.bin.length + filled.length > G.binCap ? 'warn' : ''}" data-act="strip">${G.bin.length + filled.length > G.binCap ? 'Strip all · bin too full' : 'Strip all · ' + stripFee + 'g'}</button>` : '';
     h += `<div class="table"><div class="mat"><canvas id="benchCv"></canvas>
       <div class="gtitle"><div class="c-name" style="color:${RAR[r].color}">${esc(gunName(g))}</div><div class="c-sub">${lvlTag(g)} · ${RAR[r].name} ${esc(Br.name)} ${esc(TYPES[g.type].name)}</div></div>
       <div class="gimmick">${esc(Br.gimmick)}</div><div class="actions">${stripBtn}</div>${this.pendHTML('strip')}</div>`;
-    h += `<div class="slotzone">${shop && binFull ? `<div class="warnbar">Parts bin full (${G.bin.length}/${G.binCap}): you can't unbolt right now. Swapping still works. Scrap a loose part, or expand the bin at the Black Market.</div>` : ''}<div class="pslots">${SLOTS.map(s => this.slotTile(g, s, shop)).join('')}</div></div>`;
+    h += `<div class="slotzone">${shop && binFull ? `<div class="warnbar">Parts bin full (${G.bin.length}/${G.binCap}): you can't unbolt right now. Swapping still works. Scrap a loose part, or expand the bin at Nico’s parts stall.</div>` : ''}<div class="pslots">${SLOTS.map(s => this.slotTile(g, s, shop)).join('')}</div></div>`;
     h += `<div class="tbottom"><div class="pane"><h3>Stats <small>hover a part or gun to compare</small></h3><div id="sheet"></div></div><div class="pane syn" id="syn"></div></div></div>`;
     const entries = this.binEntries(g);
     const counts = {}; for (const e of entries) counts[e.p.slot] = (counts[e.p.slot] || 0) + 1;
@@ -453,7 +467,7 @@ const UI = {
     list.sort((a, b) => (a.grp - b.grp) || (b.p.rarity - a.p.rarity) || (!!a.host - !!b.host) || (SLOTS.indexOf(a.p.slot) - SLOTS.indexOf(b.p.slot)));
     const heads = [`${esc(BRANDS[g.brand].name)} parts · factory fit ×1.5`, 'Other brands', "Doesn't fit this gun"];
     let lastG = -1;
-    h += list.length ? list.map(e => { let hd = ''; if (e.grp !== lastG) { lastG = e.grp; hd = `<div class="bgroup g${e.grp}">${heads[e.grp]}<span>${list.filter(x => x.grp === e.grp).length}</span></div>`; } return hd + this.binPartHTML(e.p, g, shop, e.host); }).join('') : `<div class="empty-note">${entries.length ? 'Nothing here for this filter.' : 'No loose parts yet. Strip a spare gun, or buy from a fence stall.'}</div>`;
+    h += list.length ? list.map(e => { let hd = ''; if (e.grp !== lastG) { lastG = e.grp; hd = `<div class="bgroup g${e.grp}">${heads[e.grp]}<span>${list.filter(x => x.grp === e.grp).length}</span></div>`; } return hd + this.binPartHTML(e.p, g, shop, e.host); }).join('') : `<div class="empty-note">${entries.length ? 'Nothing here for this filter.' : 'No loose parts yet. Strip a spare gun, or buy from Nico’s parts stall.'}</div>`;
     h += `</div>${shop ? `<p class="feenote">Bolting into an empty slot is free. Taking a part off a gun costs gold.</p>` : ''}</div></div>`;
     return h;
   },
@@ -463,13 +477,13 @@ const UI = {
     return out;
   },
   findHost(p) { for (const h of [...G.loadout, ...G.stash]) if (h && h.parts[p.slot] === p) return h; return null; },
-  marketHTML() {
-    const B = this.bench, g = B.sel;
-    let h = `<div class="placebody market-place"><div class="mk-top"><div class="place-intro"><h3>The back room</h3><p>"Fell off a truck. Several trucks." Restocks every visit. Guns compare against <b style="color:${RAR[gunRarity(g)].color}">${esc(gunName(g))}</b>.</p></div>`;
-    h += `<button class="btn sm" data-act="reroll" ${G.gold < this.rerollCost() ? 'disabled' : ''}>Reroll offers · ${this.rerollCost()}g</button>`;
-    h += `<div class="locker"><b>Stash</b><span>${G.stash.length} / ${G.stashCap}</span>${G.stashUp < 4 ? `<button class="btn xs gold" data-act="upstash" ${G.gold < stashUpCost() ? 'disabled' : ''}>+1 slot · ${stashUpCost()}g</button>` : '<span class="small">Maxed</span>'}</div>`;
-    h += `<div class="locker"><b>Parts bin</b><span>${G.bin.length} / ${G.binCap}</span>${G.binUp < 4 ? `<button class="btn xs gold" data-act="upbin" ${G.gold < binUpCost() ? 'disabled' : ''}>+4 slots · ${binUpCost()}g</button>` : '<span class="small">Maxed</span>'}</div></div>`;
-    h += `<div class="mk-grid">${B.market.map((m, i) => `<div class="mk-card ${m.sold ? 'sold' : ''}">${itemCard(m.it, { cmp: g })}<div class="mk-buy">${m.sold ? '<span class="small">Sold</span>' : `<button class="btn gold" data-act="buy" data-i="${i}" ${G.gold < m.price ? 'disabled' : ''}>Buy · ${m.price}g</button>`}</div></div>`).join('')}</div></div>`;
+  fenceHTML(k) {
+    const B = this.bench, g = curGun() || B.sel, parts = k === 'fparts', list = B[k] || [];
+    let h = `<div class="placebody market-place fence-place ${k}"><div class="mk-top"><div class="place-intro"><h3>${parts ? 'Parts on the table' : 'Guns on the rack'}</h3><p>${parts ? '"Fell off a truck. Several trucks." New stock every visit.' : '"Clean, quiet, and absolutely not stolen. Ish." New stock every visit.'} Compared against the gun in your hands, <b style="color:${RAR[gunRarity(g)].color}">${esc(gunName(g))}</b>.</p></div>`;
+    h += `<button class="btn sm" data-act="reroll" data-k="${k}" ${G.gold < this.rerollCost(k) ? 'disabled' : ''}>New stock · ${this.rerollCost(k)}g</button>`;
+    h += parts ? `<div class="locker"><b>Parts bin</b><span>${G.bin.length} / ${G.binCap}</span>${G.binUp < 4 ? `<button class="btn xs gold" data-act="upbin" ${G.gold < binUpCost() ? 'disabled' : ''}>+4 slots · ${binUpCost()}g</button>` : '<span class="small">Maxed</span>'}</div></div>`
+      : `<div class="locker"><b>Stash</b><span>${G.stash.length} / ${G.stashCap}</span>${G.stashUp < 4 ? `<button class="btn xs gold" data-act="upstash" ${G.gold < stashUpCost() ? 'disabled' : ''}>+1 slot · ${stashUpCost()}g</button>` : '<span class="small">Maxed</span>'}</div></div>`;
+    h += `<div class="mk-grid">${list.map((m, i) => `<div class="mk-card ${m.sold ? 'sold' : ''}">${itemCard(m.it, { cmp: g })}<div class="mk-buy">${m.sold ? '<span class="small">Sold</span>' : `<button class="btn gold" data-act="buy" data-k="${k}" data-i="${i}" ${G.gold < m.price ? 'disabled' : ''}>Buy · ${m.price}g</button>`}</div></div>`).join('')}</div></div>`;
     return h;
   },
   medicHTML() {
@@ -507,6 +521,7 @@ const UI = {
     if (B.mode !== 'shop') { this.toast('Parts are locked until the Chop Shop', 'bad'); AU.click(); return; }
     const ok = canInstall(g, p); if (!ok.ok) { this.toast(ok.why, 'bad'); AU.click(); return; }
     const host = G.bin.includes(p) ? null : this.findHost(p), old = g.parts[p.slot];
+    if (host && p.cursed) { this.toast(`${partName(p)} is cursed. It never comes off ${gunName(host)}.`, 'bad', 5000); AU.click(); return; }
     let cost, text, sub = '';
     if (host) {
       const back = old && canInstall(host, old).ok;
@@ -520,6 +535,7 @@ const UI = {
       if (old) sub = `${partName(old)} goes to your bin.`;
     }
     if (G.gold < cost) { this.toast(`That costs ${cost}g and you have ${G.gold}g`, 'bad'); AU.click(); return; }
+    if (p.cursed) sub = `Cursed: once it's on, it never comes off ${gunName(g)}.` + (sub ? ' ' + sub : '');
     B.pending = { type: host ? 'move' : 'install', id: p.id, anchor, cost, text, sub };
     AU.click();
   },
@@ -541,14 +557,14 @@ const UI = {
     if (G.gold !== before) this.goldFx(G.gold - before);
   },
   doRemove(s) {
-    const g = this.bench.sel; if (!g.parts[s]) return;
+    const g = this.bench.sel; if (!g.parts[s] || g.parts[s].cursed) return;
     const fee = unboltFee(g.parts[s]);
-    if (G.bin.length >= G.binCap) { this.toast(`Can't unbolt: your parts bin is full (${G.bin.length}/${G.binCap}). Scrap a loose part or expand the bin at the Black Market.`, 'bad', 6000); AU.click(); return; }
+    if (G.bin.length >= G.binCap) { this.toast(`Can't unbolt: your parts bin is full (${G.bin.length}/${G.binCap}). Scrap a loose part or expand the bin at Nico’s parts stall.`, 'bad', 6000); AU.click(); return; }
     if (G.gold < fee) { this.toast(`Unbolting costs ${fee}g`, 'bad'); AU.click(); return; }
     G.gold -= fee; G.bin.push(g.parts[s]); g.parts[s] = null; touch(g); fixMag(g); this.bench.hoverRemove = null; AU.install();
   },
   doStrip() {
-    const g = this.bench.sel, ps = SLOTS.filter(s => g.parts[s]), fee = ps.reduce((t, s) => t + unboltFee(g.parts[s]), 0);
+    const g = this.bench.sel, ps = SLOTS.filter(s => g.parts[s] && !g.parts[s].cursed), fee = ps.reduce((t, s) => t + unboltFee(g.parts[s]), 0);
     if (G.bin.length + ps.length > G.binCap) { this.toast(`Can't strip: ${ps.length} parts won't fit in your bin (${G.bin.length}/${G.binCap}).`, 'bad', 6000); AU.click(); return; }
     if (G.gold < fee) { this.toast(`Stripping this gun costs ${fee}g`, 'bad'); AU.click(); return; }
     G.gold -= fee; for (const s of ps) { G.bin.push(g.parts[s]); g.parts[s] = null; } touch(g); fixMag(g); AU.install();
@@ -575,8 +591,9 @@ const UI = {
   },
   gemsHTML() {
     const offers = G.gemOffers || [];
-    let h = `<div class="placebody gem-place"><div class="gem-top"><div class="place-intro"><h3>Pick one card</h3><p>Gems drop from elites, bounties and bosses. Each card tunes one brand or one gun type for good, up to rank 5. Ranks 3 and 5 unlock perks, so the gems go furthest on the one or two brands and gun types you actually use.</p></div>
+    let h = `<div class="placebody gem-place"><div class="gem-top"><div class="place-intro"><h3>Pick one card</h3><p>Gems drop from elites, bosses and missions, and Madame Violet sells them for gold (the price climbs with each one you buy per visit). Each card tunes one brand or one gun type for good, up to rank 5. Ranks 3 and 5 unlock perks, so the gems go furthest on the one or two brands and gun types you actually use.</p></div>
       <div class="gem-actions"><div class="gem-bank">${GEM_ICON}<b>${G.gems}</b><span>gems</span></div>
+      <button class="btn sm gold" data-act="gemgold" ${G.gold < gemGoldPrice() ? 'disabled' : ''} title="Each gem you buy this visit costs more">Buy a gem · ${gemGoldPrice()}g</button>
       <button class="btn sm" data-act="gemreroll" ${G.gems < 1 || !offers.length ? 'disabled' : ''}>Draw new cards · ${GEM_ICON}1</button></div></div>`;
     h += `<div class="gem-offers">${offers.map((o, i) => this.gemCardHTML(o, i)).join('') || '<div class="empty-note">Everything is maxed. Madame Violet is impressed. Slightly.</div>'}</div>`;
     return h + this.focusHTML() + `</div>`;
@@ -658,7 +675,7 @@ const UI = {
     const allowed = slotAllowed(g, s), p = g.parts[s], B = this.bench;
     const binFull = G.bin.length >= G.binCap;
     let cls = 'ps' + (p ? ' filled' : '') + (!allowed ? ' dis' : '') + (B.filter === s ? ' filter-on' : '');
-    let inner = `<div class="pl"><span>${SLOT_NAMES[s].replace(' Chip', '')}</span>${p && shop ? `<button class="btn xs rm ${binFull ? 'warn' : ''}" data-act="remove" data-slot="${s}" title="${binFull ? 'Parts bin is full' : 'Take this part off (it goes to your bin)'}">${binFull ? 'Bin full' : 'Unbolt ' + unboltFee(p) + 'g'}</button>` : ''}</div>`;
+    let inner = `<div class="pl"><span>${SLOT_NAMES[s].replace(' Chip', '')}</span>${p && p.cursed ? '<span class="stucktag">Cursed · stuck</span>' : p && shop ? `<button class="btn xs rm ${binFull ? 'warn' : ''}" data-act="remove" data-slot="${s}" title="${binFull ? 'Parts bin is full' : 'Take this part off (it goes to your bin)'}">${binFull ? 'Bin full' : 'Unbolt ' + unboltFee(p) + 'g'}</button>` : ''}</div>`;
     if (!allowed) inner += `<div class="pm" style="color:var(--mute)">${esc(s === 'stock' ? "Pistols don't take stocks" : BRANDS[g.brand].name + ' refuses element chips')}</div>`;
     else if (p) {
       inner += `<div class="pbody"><img src="${partImage(p)}" alt=""><div><div class="pn" style="color:${RAR[p.rarity].color}">${esc(partName(p))}</div><div class="pbrand ${p.brand === g.brand ? 'fit' : ''}">${esc(BRANDS[p.brand].name)}</div></div></div>`;
@@ -673,7 +690,8 @@ const UI = {
     const ok = canInstall(g, p), r = p.rarity, v = scrapValue(p);
     const old = ok.ok ? g.parts[p.slot] : null;
     let action = '';
-    if (host && ok.ok && shop) { const fee = unboltFee(p) + (old ? unboltFee(old) : 0); action = `<button class="btn xs gold act move" data-act="bolt" data-id="${p.id}" title="Take it off ${esc(gunName(host))} and put it on ${esc(gunName(g))}">Move from ${esc(gunName(host))} → ${esc(gunName(g))} · ${fee}g</button>`; }
+    if (host && p.cursed) action = `<span class="stuck">Cursed · stuck on ${esc(gunName(host))}</span>`;
+    else if (host && ok.ok && shop) { const fee = unboltFee(p) + (old ? unboltFee(old) : 0); action = `<button class="btn xs gold act move" data-act="bolt" data-id="${p.id}" title="Take it off ${esc(gunName(host))} and put it on ${esc(gunName(g))}">Move from ${esc(gunName(host))} → ${esc(gunName(g))} · ${fee}g</button>`; }
     else if (!host && ok.ok && shop) action = `<button class="btn xs gold act" data-act="bolt" data-id="${p.id}">${old ? 'Swap in · ' + unboltFee(old) + 'g' : 'Bolt on · free'}</button>`;
     const side = host ? '' : shop ? `<button class="btn xs sc" data-act="scrap" data-id="${p.id}" title="Scrap for ${v} gold">Scrap</button>` : `<button class="btn xs sc" data-act="droppart" data-id="${p.id}">Drop</button>`;
     const kind = p.slot === 'barrel' || p.slot === 'accessory' ? (p.uni ? SLOT_NAMES[p.slot] : TYPES[p.type].name + ' ' + SLOT_NAMES[p.slot].toLowerCase()) : SLOT_NAMES[p.slot];
@@ -698,7 +716,7 @@ const UI = {
     const hp = this.bench.hover && this.bench.hover.kind === 'part' ? this.bench.hover : null;
     let note = '';
     if (hp) {
-      const ok = canInstall(g, hp), eff = hp.leg ? LEG[hp.leg].desc : hp.special && SPECIAL_DESC[hp.special] ? SPECIAL_DESC[hp.special] : hp.slot === 'accessory' && hp.prefix ? 'Prefix: ' + hp.prefix : '';
+      const ok = canInstall(g, hp), eff = hp.cursed ? 'Cursed: ' + CURSES[hp.curse].desc + ' Never comes off.' : hp.leg ? LEG[hp.leg].desc : hp.special && SPECIAL_DESC[hp.special] ? SPECIAL_DESC[hp.special] : hp.slot === 'accessory' && hp.prefix ? 'Prefix: ' + hp.prefix : '';
       note = `<div class="pv-note"><b style="color:${RAR[hp.rarity].color}">${esc(partName(hp))}</b> ${ok.ok ? (eff ? '· ' + esc(eff) : '· green and red show what changes') : '· <span class="why">' + esc(ok.why) + '</span>'}</div>`;
     }
     $('sheet').innerHTML = `<div class="sheet2">${col(core.slice(0, half))}${col(core.slice(half))}</div><div class="sheet sheetw">${wide.map(row).join('')}</div>${note}`;
@@ -812,12 +830,14 @@ const UI = {
       case 'slot': if (e.target.closest('button')) return; B.filter = B.filter === a.dataset.slot ? 'all' : a.dataset.slot; break;
       case 'remove': {
         const s = a.dataset.slot, g = B.sel, p = g.parts[s]; if (!shop || !p) return;
-        if (G.bin.length >= G.binCap) { this.toast(`Can't unbolt: your parts bin is full (${G.bin.length}/${G.binCap}). Scrap a loose part or expand the bin at the Black Market.`, 'bad', 6000); AU.click(); break; }
+        if (p.cursed) { this.toast(`${partName(p)} is cursed. It never comes off.`, 'bad'); AU.click(); break; }
+        if (G.bin.length >= G.binCap) { this.toast(`Can't unbolt: your parts bin is full (${G.bin.length}/${G.binCap}). Scrap a loose part or expand the bin at Nico’s parts stall.`, 'bad', 6000); AU.click(); break; }
         const fee = unboltFee(p); if (G.gold < fee) { this.toast(`Unbolting costs ${fee}g and you have ${G.gold}g`, 'bad'); AU.click(); break; }
         B.pending = { type: 'remove', slot: s, anchor: 'slot:' + s, cost: fee, text: `Unbolt ${partName(p)}?`, sub: 'It goes to your parts bin.' }; AU.click(); break;
       }
       case 'strip': {
-        const g = B.sel, ps = SLOTS.filter(s => g.parts[s]), fee = ps.reduce((t, s) => t + unboltFee(g.parts[s]), 0);
+        const g = B.sel, ps = SLOTS.filter(s => g.parts[s] && !g.parts[s].cursed), fee = ps.reduce((t, s) => t + unboltFee(g.parts[s]), 0);
+        if (!ps.length) { this.toast('Nothing to strip: cursed parts never come off.', 'bad'); AU.click(); break; }
         if (G.bin.length + ps.length > G.binCap) { this.toast(`Can't strip: ${ps.length} parts won't fit in your bin (${G.bin.length}/${G.binCap}).`, 'bad', 6000); AU.click(); break; }
         if (G.gold < fee) { this.toast(`Stripping this gun costs ${fee}g`, 'bad'); AU.click(); break; }
         B.pending = { type: 'strip', anchor: 'strip', cost: fee, text: `Strip all ${ps.length} parts off ${gunName(g)}?`, sub: 'They all go to your parts bin.' }; AU.click(); break;
@@ -849,7 +869,7 @@ const UI = {
       case 'ammo': { const t = a.dataset.t, n = Math.min(+a.dataset.n, G.ammoMax[t] - G.ammo[t]), c = this.ammoPrice(t, n); if (n <= 0 || G.gold < c) return; G.gold -= c; G.ammo[t] += n; AU.reload(); this.renderBench(); this.goldFx(-c); return; }
       case 'capUp': { const t = a.dataset.t, c = this.capPrice(t); if (G.gold < c || G.capUp[t] >= 4) return; G.gold -= c; G.capUp[t]++; G.ammoMax[t] += AMMO[t].capUp; AU.install(); this.renderBench(); this.goldFx(-c); return; }
       case 'buy': {
-        const m = B.market[+a.dataset.i]; if (!m || m.sold || G.gold < m.price) return;
+        const m = (B[a.dataset.k] || [])[+a.dataset.i]; if (!m || m.sold || G.gold < m.price) return;
         if (!lootSpace(m.it)) { this.toast(m.it.kind === 'gun' ? 'No room: loadout and stash are full' : 'No room: parts bin is full', 'bad'); AU.click(); return; }
         G.gold -= m.price; m.sold = true; AU.loot(itemRarity(m.it));
         if (m.it.kind === 'gun') { resetGunState(m.it); m.it.ammo = stats(m.it).mag; const fi = G.loadout.indexOf(null); if (fi >= 0) G.loadout[fi] = m.it; else G.stash.unshift(m.it); } else G.bin.push(m.it);
@@ -862,7 +882,8 @@ const UI = {
         if (s.k === 'container') { P.maxHearts += 2; P.hearts += 2; s.sold = true; }
         G.gold -= s.price; AU.lvl(); this.renderBench(); this.goldFx(-s.price); return;
       }
-      case 'reroll': { const c = this.rerollCost(); if (G.gold < c) return; G.gold -= c; B.rerolls++; this.genMarket(); AU.click(); this.renderBench(); this.goldFx(-c); return; }
+      case 'reroll': { const k = a.dataset.k, c = this.rerollCost(k); if (G.gold < c) return; G.gold -= c; B.rerolls[k] = (B.rerolls[k] || 0) + 1; this.genFence(k); AU.click(); this.renderBench(); this.goldFx(-c); return; }
+      case 'gemgold': { const c = gemGoldPrice(); if (G.gold < c) return; G.gold -= c; G.gems++; B.gemBuys = (B.gemBuys || 0) + 1; G.stats.gems = (G.stats.gems || 0) + 1; AU.loot(3); this.renderBench(); this.goldFx(-c); this.gemFx(1); return; }
     }
     $('tip').classList.add('hidden');
     this.renderBench();

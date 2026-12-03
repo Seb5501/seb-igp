@@ -99,15 +99,16 @@ async def main():
         check('Keep going resumes the run in endless mode', r == {'state': 'play', 'endless': True, 'hud': True}, r)
 
         # 8) WANTED target
-        r = await ev("""() => { const I = IGP, G = I.G; G.stage = 2; I.startStage(); G.enemies = []; G.god = true; G.wanted.spawnT = 0; G.stageTime = 1; I.updateWanted();
+        r = await ev("""() => { const I = IGP, G = I.G; G.stage = 2; I.startStage(); G.enemies = []; G.god = true; G.wanted.called = true; G.wanted.spawnT = 0; G.stageTime = 1; I.updateWanted();
           const e = G.wanted.e; if (!e) return null; const x0 = e.x, y0 = e.y; for (let i = 0; i < 120; i++) I.update(1 / 60);
           const moved = Math.hypot(e.x - x0, e.y - y0);
           const P = I.P; P.x = e.x - 200; P.y = e.y; G.cam.x = P.x; G.cam.y = P.y; for (let i = 0; i < 3; i++) I.update(1 / 60); I.draw();
-          I.UI.hud(); return { name: e.wanted, hp: Math.round(e.maxHp), moved: Math.round(moved), hud: document.getElementById('wantedTxt').textContent }; }""")
+          const m = G.missions.find(q => q.type === 'bounty'); if (m) { m.found = true; m.state = 'called'; } else G.missions.push({ type: 'bounty', found: true, state: 'called', x: 0, y: 0, t: 0 });
+          I.UI.hud(); return { name: e.wanted, hp: Math.round(e.maxHp), moved: Math.round(moved), hud: document.getElementById('missions').textContent }; }""")
         await pg.wait_for_timeout(100); await pg.screenshot(path=str(OUT / 'v6_wanted.png'))
-        check('WANTED target spawns, wanders, and shows on the HUD', r and r['moved'] > 20 and r['name'] in r['hud'], r)
+        check('called WANTED target comes for you and shows in the mission panel', r and r['moved'] > 20 and r['name'] in r['hud'], r)
         r = await ev("""() => { const I = IGP, G = I.G, e = G.wanted.e; const loot0 = G.loot.length, g0 = G.gold; I.killEnemy(e, {}); for (let i = 0; i < 120; i++) I.update(1 / 60);
-          I.UI.hud(); return { done: G.wanted.done, loot: G.loot.length - loot0, gold: G.gold - g0, hud: document.getElementById('wantedTxt').textContent, bounties: G.stats.bounties }; }""")
+          I.UI.hud(); return { done: G.wanted.done, loot: G.loot.length - loot0, gold: G.gold - g0, hud: document.getElementById('missions').textContent, bounties: G.stats.bounties }; }""")
         check('killing it pays the bounty: gun + part + gold', r['done'] and r['loot'] >= 2 and r['bounties'] == 1, r)
 
         # 9) legendary visuals

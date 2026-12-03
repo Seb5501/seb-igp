@@ -126,8 +126,8 @@ h3 { font-family: var(--stencil); font-weight: 400; font-size: 19px; margin: 18p
 .gold { background: #000a; border: 2px solid #8a6f1e; border-radius: 4px; padding: 2px 12px; display: flex; align-items: baseline; gap: 6px; }
 .gold b { font-family: var(--stencil); font-weight: 400; font-size: 24px; color: var(--gold); font-variant-numeric: tabular-nums; } .gold span { color: #c9a64a; font-size: 13px; }
 .caps { font-size: 13px; color: #c9c2b2; background: #000a; border-radius: 3px; padding: 1px 8px; text-shadow: 0 1px 2px #000; }
-#mini { width: 150px; height: 150px; background: #000a; border: 2px solid #333; border-radius: 4px; }
-#toasts { position: fixed; right: 14px; top: 262px; z-index: 45; display: flex; flex-direction: column; gap: 6px; align-items: flex-end; width: 300px; pointer-events: none; }
+#mini { width: 180px; height: 180px; background: #000a; border: 2px solid #333; border-radius: 4px; }
+#toasts { position: fixed; right: 14px; top: 330px; z-index: 45; display: flex; flex-direction: column; gap: 6px; align-items: flex-end; width: 300px; pointer-events: none; }
 body.inshop #toasts { top: auto; bottom: 14px; flex-direction: column-reverse; }
 .toast { background: #0d0f12ee; border: 1px solid #333; border-left: 4px solid #888; border-radius: 4px; padding: 6px 10px; font-size: 13.5px; display: flex; gap: 8px; align-items: center; animation: tin .25s ease-out; width: 100%; }
 .toast img { width: 56px; height: auto; flex: none; }
@@ -508,3 +508,18 @@ body.inshop #toasts { top: auto; bottom: 14px; flex-direction: column-reverse; }
 @media (max-width: 760px) { .over-grid { grid-template-columns: minmax(0, 1fr); } }
 .ostats { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 16px; font-size: 16px; }
 .ostats span { color: var(--mute); } .ostats b { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* v9: optional missions on the HUD, armored boss bar */
+.missions { width: 270px; margin-top: 10px; background: #000b; border: 1px solid #333; border-radius: 4px; padding: 6px 10px 7px; text-shadow: 0 1px 2px #000; }
+.missions h4 { margin: 0 0 4px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: #cfc8b8; } .missions h4 small { color: #8d877a; font-weight: 400; text-transform: none; letter-spacing: 0; }
+.missions .ms { display: flex; gap: 7px; align-items: baseline; font-size: 13px; color: #ece6d6; line-height: 1.3; margin-top: 2px; }
+.missions .ms i { flex: none; width: 8px; height: 8px; background: var(--mc); transform: rotate(45deg) translateY(-1px); }
+.missions .ms.done { color: #8fe38a; } .missions .ms.done i { background: #8fe38a; }
+.bb .bh.armor { background: linear-gradient(#ffe27a, #b8861a); }
+.stucktag { font-size: 11px; font-weight: 700; color: #ff2e63; letter-spacing: .03em; }
+.bpart .stuck { display: block; margin-top: 4px; font-size: 12px; color: #ff6f8f; }
+.card .c-curse { color: #ff2e63; font-weight: 700; font-size: 13px; margin-top: 4px; }
+.card.r5 { border-color: #ff2e63; box-shadow: 0 0 18px #ff2e6344 inset; }
+.fence-place .mk-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.fence-place.fguns .mk-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.placebody.fence-place { max-width: 1320px; }

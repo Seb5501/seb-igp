@@ -49,6 +49,8 @@ function makePart(o = {}) {
   // a brand that refuses element chips doesn't make them either
   if (slot === 'element' && BRANDS[brand].noElement) brand = pick(BRAND_IDS.filter(b => !BRANDS[b].noElement));
   const p = { id: UID++, kind: 'part', slot, brand, rarity, mods: {} };
+  // the top roll is legendary or cursed, 50/50 (cursed parts are as rare as legendaries)
+  if ((rarity === 4 && !o.noLegendary && !o.noCursed && (o.cursed || rnd() < .5)) || rarity === 5) return makeCursed(p, o);
   if (rarity === 4 && !o.noLegendary) {
     const pool = LEGENDARIES.filter(l => l.slot === slot);
     const L = pick(pool);
@@ -114,6 +116,8 @@ function resetGunState(g) {
 }
 
 function canInstall(g, p) {
+  const cur = g.parts[p.slot];
+  if (cur && cur.cursed && cur !== p) return { ok: false, why: 'A cursed ' + partName(cur) + ' is stuck in that slot for good' };
   if (!slotAllowed(g, p.slot)) {
     if (p.slot === 'stock') return { ok: false, why: "Pistols don't take stocks" };
     if (p.slot === 'element') return { ok: false, why: BRANDS[g.brand].name + ' guns refuse element chips' };
@@ -141,6 +145,7 @@ function computeStats(g) {
     for (const m in p.mods) { const v = p.mods[m]; sum[m] += (m === 'pellets' || m === 'pierce') ? v : v * k; }
     if (p.special) fx[p.special] = true;
     if (p.leg) fx[p.leg] = true;
+    if (p.cursed) { fx.cursed = true; fx[p.curse] = true; }
   }
   const t3 = Math.min(6, slots.length);
   const mt = matched + (U ? U.tierPlus : 0);
@@ -186,6 +191,7 @@ function computeStats(g) {
   // rough value of legendary effects, so the compare cards rank them sensibly
   const LEG_DPS = { boomerang: 1.5, halo: 1.25, wormhole: 1.1, rewind: 1.6, blackhole: 1.25, thrall: 1.1, mirror: 1.45, execute: 1.2, eye: 1.45, trail: 1.15, decoy: 1.05, fractal: 1.35, plague: 1.3 };
   let legK = 1; for (const k in LEG_DPS) if (fx[k]) legK *= LEG_DPS[k];
+  if (fx.cursed) for (const k in CURSES) if (fx[k]) legK *= CURSES[k].dps;
   const perShot = S.dmg * S.pellets * (1 + S.crit * (S.critDmg - 1)) * legK;
   const effRate = S.rate * (B.spin ? 1.15 : 1);
   const cycle = fx.infinite ? S.mag / effRate : S.mag / effRate + S.reload;
@@ -206,7 +212,9 @@ function gunName(g) {
   const B = BRANDS[g.brand];
   let pre = '';
   const legs = gunSlots(g).map(s => g.parts[s]).filter(p => p && p.leg);
+  const curse = gunSlots(g).map(s => g.parts[s]).find(p => p && p.cursed);
   if (legs.length) pre = legs[0].name;
+  else if (curse) pre = CURSES[curse.curse].adj;
   else if (g.parts.accessory && g.parts.accessory.prefix) pre = g.parts.accessory.prefix;
   else { const e = gunElem(g); if (e && e !== 'explosive') pre = ELEMENTS[e].prefix; }
   return (pre ? pre + ' ' : '') + B.models[g.type];
@@ -237,7 +245,7 @@ function modGood(k, v) { return STAT_INVERT[k] ? v < 0 : v > 0; }
 function scrapValue(it) {
   const r = it.kind === 'gun' ? gunRarity(it) : it.rarity;
   const base = it.kind === 'gun' ? 8 : 4;
-  return Math.max(1, Math.round(base * [1, 1.8, 3.4, 6.5, 12][r] * costScale()));
+  return Math.max(1, Math.round(base * [1, 1.8, 3.4, 6.5, 12, 12][r] * costScale()));
 }
 
 // clone for previews (parts shared by reference, that's fine for stat math)

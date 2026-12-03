@@ -136,8 +136,8 @@ h3 { font-family: var(--stencil); font-weight: 400; font-size: 19px; margin: 18p
 .gold { background: #000a; border: 2px solid #8a6f1e; border-radius: 4px; padding: 2px 12px; display: flex; align-items: baseline; gap: 6px; }
 .gold b { font-family: var(--stencil); font-weight: 400; font-size: 24px; color: var(--gold); font-variant-numeric: tabular-nums; } .gold span { color: #c9a64a; font-size: 13px; }
 .caps { font-size: 13px; color: #c9c2b2; background: #000a; border-radius: 3px; padding: 1px 8px; text-shadow: 0 1px 2px #000; }
-#mini { width: 150px; height: 150px; background: #000a; border: 2px solid #333; border-radius: 4px; }
-#toasts { position: fixed; right: 14px; top: 262px; z-index: 45; display: flex; flex-direction: column; gap: 6px; align-items: flex-end; width: 300px; pointer-events: none; }
+#mini { width: 180px; height: 180px; background: #000a; border: 2px solid #333; border-radius: 4px; }
+#toasts { position: fixed; right: 14px; top: 330px; z-index: 45; display: flex; flex-direction: column; gap: 6px; align-items: flex-end; width: 300px; pointer-events: none; }
 body.inshop #toasts { top: auto; bottom: 14px; flex-direction: column-reverse; }
 .toast { background: #0d0f12ee; border: 1px solid #333; border-left: 4px solid #888; border-radius: 4px; padding: 6px 10px; font-size: 13.5px; display: flex; gap: 8px; align-items: center; animation: tin .25s ease-out; width: 100%; }
 .toast img { width: 56px; height: auto; flex: none; }
@@ -519,6 +519,21 @@ body.inshop #toasts { top: auto; bottom: 14px; flex-direction: column-reverse; }
 .ostats { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 16px; font-size: 16px; }
 .ostats span { color: var(--mute); } .ostats b { text-align: right; font-variant-numeric: tabular-nums; }
 
+/* v9: optional missions on the HUD, armored boss bar */
+.missions { width: 270px; margin-top: 10px; background: #000b; border: 1px solid #333; border-radius: 4px; padding: 6px 10px 7px; text-shadow: 0 1px 2px #000; }
+.missions h4 { margin: 0 0 4px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: #cfc8b8; } .missions h4 small { color: #8d877a; font-weight: 400; text-transform: none; letter-spacing: 0; }
+.missions .ms { display: flex; gap: 7px; align-items: baseline; font-size: 13px; color: #ece6d6; line-height: 1.3; margin-top: 2px; }
+.missions .ms i { flex: none; width: 8px; height: 8px; background: var(--mc); transform: rotate(45deg) translateY(-1px); }
+.missions .ms.done { color: #8fe38a; } .missions .ms.done i { background: #8fe38a; }
+.bb .bh.armor { background: linear-gradient(#ffe27a, #b8861a); }
+.stucktag { font-size: 11px; font-weight: 700; color: #ff2e63; letter-spacing: .03em; }
+.bpart .stuck { display: block; margin-top: 4px; font-size: 12px; color: #ff6f8f; }
+.card .c-curse { color: #ff2e63; font-weight: 700; font-size: 13px; margin-top: 4px; }
+.card.r5 { border-color: #ff2e63; box-shadow: 0 0 18px #ff2e6344 inset; }
+.fence-place .mk-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.fence-place.fguns .mk-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.placebody.fence-place { max-width: 1320px; }
+
 </style>
 </head>
 <body>
@@ -535,6 +550,7 @@ body.inshop #toasts { top: auto; bottom: 14px; flex-direction: column-reverse; }
         <div class="bar hp"><i id="hpBar"></i><span id="hpTxt"></span></div>
       </div>
     </div>
+    <div class="missions hidden" id="missions"></div>
   </div>
   <div class="hud-tc">
     <div class="stage-line"><b id="stageTxt"></b><span id="timerTxt"></span></div>
@@ -546,7 +562,7 @@ body.inshop #toasts { top: auto; bottom: 14px; flex-direction: column-reverse; }
     <div class="gold"><b id="goldTxt">0</b><span>gold</span></div>
     <div class="gems"><b id="gemTxt">0</b><span>gems</span></div>
     <div class="caps" id="capsTxt"></div>
-    <canvas id="mini" width="150" height="150"></canvas>
+    <canvas id="mini" width="180" height="180"></canvas>
   </div>
   <div class="hud-bc">
     <div class="gunpanel">
@@ -598,33 +614,41 @@ body.inshop #toasts { top: auto; bottom: 14px; flex-direction: column-reverse; }
       <div class="how-loop">
         <h3>The loop</h3>
         <ol>
-          <li>Enemies come to you. Every kill drops <b class="g">gold</b>, and the longer you take, the harder it gets.</li>
-          <li>Spend gold on crates around the map: gun crates, brand lockers, fence stalls (pick 1 of 3 parts), black-market cases. Press <b>E</b> to pick up what drops. Hold <b>E</b> on a gun to equip it on the spot. Most parts come from stripping guns you find.</li>
-          <li>When you're ready, find the <b class="p">portal</b> and press <b>E</b> to summon the boss.</li>
+          <li>Enemies come to you. Every kill drops <b class="g">gold</b>, and the longer you take, the harder it gets. Gold is spent at the Hideout.</li>
+          <li><b>Explore.</b> The map is big and the minimap only shows where you've been. Each stage has at most <b>2 gun crates</b>, and they're free (one usually waits inside a building). Press <b>E</b> to open, <b>E</b> again to take, or hold <b>E</b> on a gun to equip it on the spot. Most parts come from stripping guns you find.</li>
+          <li>Walk into <b>buildings</b>: lockers and boxes inside hold a little gold, ammo or health, and now and then a gem or a part. Out in the open, shoot or dash into the odd <b>supply crate</b> for ammo or health.</li>
+          <li>Find the <b class="p">portal</b> (nothing points to it; once you've seen it, it stays on your minimap) and press <b>E</b> to summon the boss.</li>
           <li>Kill the boss and the portal opens. <b>No new enemies spawn after that</b>, so loot up and step through to <b>the Hideout</b>.</li>
         </ol>
         <h3>The Hideout</h3>
-        <p>Between stages you walk around the Hideout. Press E at a counter: <b>Rusty's Chop Shop</b> rebuilds guns and sells odds and ends from the back room, <b>Boomtown Ammo</b> sells ammo and capacity, <b>Doc Stitches</b> sells hearts and armor, and <b>Madame Violet</b> trades gems for upgrades. Shoot the dummies on the range to see your real DPS against flesh, armor and shields (ammo is free there). Your <b>lockup</b> stores guns and parts you don't want to carry. The van takes you to the next stage, and time doesn't pass while you're there.</p>
+        <p>Between stages you walk around the Hideout. Press E at a counter: <b>Rusty's Chop Shop</b> rebuilds guns, <b>Nico's parts stall</b> and <b>Lady Lux's gun rack</b> sell stolen goods (pay to restock them) and expand your bin and stash, <b>Boomtown Ammo</b> sells ammo and capacity, <b>Doc Stitches</b> sells hearts and armor, and <b>Madame Violet</b> sells gems and trades them for upgrades. Shoot the dummies on the range to see your real DPS against flesh, armor and shields (ammo is free there). Your <b>lockup</b> stores guns and parts you don't want to carry. The van takes you to the next stage, and time doesn't pass while you're there.</p>
         <h3>Gems</h3>
-        <p>Elites sometimes drop a purple <b>gem</b>, bounties drop 2 and bosses drop 3. Madame Violet offers three cards at a time, each tuning one <b>brand</b> or one <b>gun type</b> up to rank 5, with perks at ranks 3 and 5. Gems are scarce, so they go furthest on the one or two brands and gun types you actually use.</p>
+        <p>Elites sometimes drop a purple <b>gem</b>; missions and bosses drop more, lockers rarely hold one, and Madame Violet sells them for gold (pricier with each one you buy per visit). She offers three cards at a time, each tuning one <b>brand</b> or one <b>gun type</b> up to rank 5, with perks at ranks 3 and 5. Gems are scarce, so they go furthest on the one or two brands and gun types you actually use.</p>
         <h3>The goal</h3>
         <p>Fight through <b>6 stages</b>. The stage 6 portal holds <b>the Kingpin</b>, who owns every illegal part in the city. Beat him to win the run, then keep going for as long as you last if you like. Five other bosses guard stages 1 to 5, including <b>the Assembler</b>, which rebuilds its gun mid-fight and drops it when it dies.</p>
-        <h3>Wanted</h3>
-        <p>Every stage has one <b class="g">WANTED</b> target: a named elite that shows up after a while and wanders the map (gold arrow and crown). Hunt it down for a gold bounty, a rare-or-better gun and a part.</p>
+        <h3>Optional missions</h3>
+        <p>Each stage hides 2 or 3 of these. They only show up on your screen once you find them, and they pay out gems, gold and better guns.</p>
+        <ul>
+          <li><b class="g">Bounty beacon</b>: press the button on the antenna to call a named <b>WANTED</b> elite. Kill it for the bounty.</li>
+          <li><b style="color:#5ff2ff">Uplink</b>: stand in the ring to charge it to 100% while waves come at you. Leave the ring and it slowly drains.</li>
+          <li><b style="color:#ff7a5a">Scav den</b>: a shack that keeps spitting out scavs. It's armored (yellow bar), so corrosive wrecks it.</li>
+        </ul>
         <h3>Legendary parts</h3>
         <p>Legendaries fit any gun and each one does something no brand or part can: boomerang shots, black holes, ghost allies, a third eye that copies your shots, slowed time, a second gun firing from your other hand, and more. They are very rare.</p>
+        <h3 style="color:#ff2e63">Cursed parts</h3>
+        <p>Just as rare as legendaries. A cursed part fits any gun and comes with huge, erratic numbers that <b>reshuffle every few seconds</b>, plus one unhinged effect: wild damage, stray shots, a gun that fires on its own, double ammo use, jams, or a random element every shot. <b>Once you bolt it on, it never comes off.</b> The gun is cursed for good.</p>
         <h3>Time is the enemy</h3>
-        <p>Difficulty grows with time and with every stage: <b>coeff = (1 + 0.1012 × minutes) × 1.15<sup>stages</sup></b>. It sets the <b>enemy level</b> (1 + (coeff − 1) / 0.33), how fast enemies arrive, their gold, and crate prices (base × coeff<sup>1.25</sup>, fixed when a stage loads). Time stops only while paused, in the inventory or at the Chop Shop.</p>
+        <p>Difficulty grows with time and with every stage: <b>coeff = (1 + 0.1012 × minutes) × 1.15<sup>stages</sup></b>. It sets the <b>enemy level</b> (1 + (coeff − 1) / 0.33), how fast enemies arrive, their gold, and Hideout prices (base × coeff<sup>1.25</sup>). Time stops while paused, in the inventory and in the Hideout.</p>
         <h3>Levels</h3>
         <p>Guns drop at the current enemy level. Every level is worth 13% damage, and enemy health grows 13% per level too, so an old gun falls off fast. A gun 6 levels behind does about half the damage it should. Its parts stay useful: bolt them onto a newer body.</p>
         <h3>Loot is rare</h3>
-        <p>Enemy drops are stingy: about 90% common, 9% uncommon, 0.9% rare, 0.09% epic and 0.009% legendary. Crates roll better, black-market cases are rare or better, and each boss has a 5% chance at a legendary.</p>
+        <p>Enemy drops are stingy: about 90% common, 9% uncommon, 0.9% rare, 0.09% epic, 0.009% legendary and 0.009% cursed. Crates roll better, black-market cases are rare or better, and each boss has a 5% chance at a legendary.</p>
         <h3>Limited space</h3>
-        <p>Your stash holds 2 guns and your parts bin 12 parts. Both can be expanded in the back room of Rusty's Chop Shop, and your lockup at the Hideout holds more. When you're full, drop things from the inventory (Tab).</p>
+        <p>Your stash holds 2 guns and your parts bin 12 parts. Nico's stall expands the bin and Lady Lux's rack expands the stash, and your lockup at the Hideout holds more. When you're full, drop things from the inventory (Tab).</p>
         <h3>Limited ammo</h3>
-        <p>Each weapon type has its own ammo pool (pistol 200, SMG 360, rifle 280, shotgun 80, sniper 48, launcher 12) shared by all guns of that type. Reloading draws from it. <b>Nothing in a stage gives you ammo</b>: you buy it, and more capacity, at Boomtown Ammo in the Hideout. Plan your shooting. If every gun you carry is completely dry, a small emergency box shows up so you're never stuck.</p>
+        <p>Each weapon type has its own ammo pool (pistol 200, SMG 360, rifle 280, shotgun 80, sniper 48, launcher 12) shared by all guns of that type. Reloading draws from it. Enemies never drop ammo: you buy it, and more capacity, at Boomtown Ammo in the Hideout. In a stage, the only ammo is the little you find in lockers, boxes and the odd breakable ammo crate, so plan your shooting. If every gun you carry is completely dry, a small emergency box shows up so you're never stuck.</p>
         <h3>Health</h3>
-        <p>You have <b>3 hearts</b>. A hit costs half a heart; elites, bruiser charges, explosions, snipers and bosses cost a whole one. Armor blocks one hit. Beat a boss without taking any damage (armor counts) and you earn a heart container. The Chop Shop patches up 1 heart and its Medic sells more.</p>
+        <p>You have <b>3 hearts</b>. A hit costs half a heart; elites, bruiser charges, explosions, snipers and bosses cost a whole one. Armor blocks one hit. Beat a boss without taking any damage (armor counts) and you earn a heart container. Doc Stitches patches up 1 heart when you reach the Hideout and sells more. Stages have no health vendors; lockers, boxes and red-cross crates sometimes hold a little.</p>
         <h3>Parts are locked during a stage</h3>
         <p>You can only rebuild guns between stages. During a stage you can swap whole guns (Tab), but every part stays bolted in until you reach Rusty's Chop Shop at the Hideout. Installing a part into an empty slot is free. <b>Unbolting a part costs gold</b>, so choose what to take apart.</p>
         <h3>How a gun is built</h3>
@@ -632,7 +656,9 @@ body.inshop #toasts { top: auto; bottom: 14px; flex-direction: column-reverse; }
         <h3>Factory fit</h3>
         <p>A part from the <b>same brand</b> as the body gets <b>×1.5</b> to all its bonuses. Match 2, 4, and every slot (max 6) to unlock that brand's three set bonuses.</p>
         <h3>Elements</h3>
-        <p><span style="color:#ff6a2b">Incendiary</span> melts flesh (red bars) · <span style="color:#9be32e">Corrosive</span> melts armor (yellow bars) · <span style="color:#5fb8ff">Shock</span> shreds shields (blue bars) · <span style="color:#aef0ff">Cryo</span> slows · <span style="color:#c66bff">Slag</span> makes them take +50% from everything else. Big damage numbers mean a weakness; small grey ones mean a resistance.</p>
+        <p><span style="color:#ff6a2b">Incendiary</span> melts flesh (red bars) · <span style="color:#9be32e">Corrosive</span> melts armor (yellow bars) · <span style="color:#5fb8ff">Shock</span> shreds shields (blue bars) · <span style="color:#aef0ff">Cryo</span> slows · <span style="color:#c66bff">Slag</span> makes them take +50% from everything else. Big damage numbers mean a weakness; small grey ones mean a resistance. <b>Robots carry yellow (armor) health bars</b>, so bring corrosive.</p>
+        <h3>Enemies have habits</h3>
+        <p>Some gunners hide behind rocks and lean out to shoot; others push in close. Some scavs (red headband) go berserk and rush you. The square robot keeps its distance and lobs slow heavy shots; get too close and it tackles you. Enemies follow you into buildings through the doors, and walls stop bullets both ways.</p>
         <h3>Enemies</h3>
         <div id="enemyTable"></div>
       </div>
@@ -656,6 +682,8 @@ body.inshop #toasts { top: auto; bottom: 14px; flex-direction: column-reverse; }
         <button class="btn sm" data-dev="gold">+500 gold</button>
         <button class="btn sm" data-dev="loot">Drop 6 parts + 2 guns</button>
         <button class="btn sm" data-dev="legend">Drop a legendary</button>
+        <button class="btn sm" data-dev="cursed">Drop a cursed part</button>
+        <button class="btn sm" data-dev="reveal">Reveal the map</button>
         <button class="btn sm" data-dev="boss">Summon boss now</button>
         <button class="btn sm" data-dev="kill">Kill all enemies</button>
         <button class="btn sm" data-dev="shop">Skip to the Hideout</button>
@@ -688,17 +716,19 @@ const RAR = [
   { name: 'Rare',      color: '#4f9dff', mult: 1.55, neg: 0.70, w: 11 },
   { name: 'Epic',      color: '#b770ff', mult: 1.90, neg: 0.55, w: 3.4 },
   { name: 'Legendary', color: '#ff9c27', mult: 2.30, neg: 0.40, w: 0.6 },
+  { name: 'Cursed',    color: '#ff2e63', mult: 2.30, neg: 1.00, w: 0.6 }, // as rare as legendary; erratic, and it never comes off
 ];
 
-// Loot pools: rarity weights [common, uncommon, rare, epic, legendary].
-// 'world' is the stingy enemy-drop pool (≈ 89.9 / 9 / 0.9 / 0.09 / 0.009 %).
+// Loot pools: rarity weights [common, uncommon, rare, epic, legendary-or-cursed].
+// The last weight is doubled and split 50/50 between legendary and cursed in makePart,
+// so cursed parts are exactly as rare as legendaries ('world' ≈ 89.9 / 9 / 0.9 / 0.09 / 0.009 / 0.009 %).
 const LOOT_POOLS = {
-  world:  [100, 10, 1, .1, .01],
-  crate:  [100, 30, 6, .8, .03],
-  brand:  [60, 30, 8, 1.2, .05],
-  elite:  [60, 30, 8, 1, .05],
-  market: [100, 40, 12, 2, .1],
-  black:  [0, 0, 100, 15, .6],
+  world:  [100, 10, 1, .1, .02],
+  crate:  [100, 30, 6, .8, .06],
+  brand:  [60, 30, 8, 1.2, .1],
+  elite:  [60, 30, 8, 1, .1],
+  market: [100, 40, 12, 2, .2],
+  black:  [0, 0, 100, 15, 1.2],
   boss:   [0, 0, 100, 18, 0],
 };
 const SLOTS = ['barrel', 'mag', 'grip', 'sight', 'stock', 'accessory', 'element'];
@@ -974,10 +1004,10 @@ const AFFIXES = {
 };
 const AFFIX_IDS = Object.keys(AFFIXES);
 const ENEMY_NOTES = {
-  scav: ['Flesh', 'Weak to Incendiary. Some pick up a random gun and fight like that gun (they don\'t drop it).'],
+  scav: ['Flesh', 'Weak to Incendiary. Some pick up a random gun and fight like that gun (they don\'t drop it); some go berserk (red headband).'],
   rat: ['Flesh', 'Fast and fragile. Comes in packs.'],
-  gunner: ['Shield + flesh', 'Shock the shield off, then burn it.'],
-  bruiser: ['Armor', 'Weak to Corrosive. Shrugs off Incendiary.'],
+  gunner: ['Shield + flesh', 'Shock the shield off, then burn it. Some take cover and lean out to shoot.'],
+  bruiser: ['Armor', 'The square robot. Keeps its distance and lobs slow heavy shots; tackles you if you get close. Weak to Corrosive.'],
   boomer: ['Flesh', 'Incendiary or explosive hits set it off early, blowing up its friends.'],
   shieldbot: ['Shield + armor', 'Shock, then Corrosive. Shows up from stage 2.'],
 };
@@ -1002,11 +1032,11 @@ const BIOMES = [
 const FINAL_BIOME = { name: "Kingpin's Vault", ground: '#2b2620', speck: '#3d3426', dark: '#1d1914', prop: '#6b5a2c', propHi: '#a08440', final: true };
 
 const CHESTS = {
-  gun:   { name: 'Gun Crate',         cost: 40,  w: 5,   col: '#5c6b4a', desc: '1 random gun' },
-  brand: { name: 'Brand Locker',      cost: 60,  w: 3,   col: '#555',    desc: 'A gun from one brand, mostly its own parts' },
+  gun:   { name: 'Gun Crate',         cost: 0,   w: 5,   col: '#5c6b4a', desc: '1 random gun · free' },
+  brand: { name: 'Brand Locker',      cost: 0,   w: 3,   col: '#555',    desc: 'A gun from one brand, mostly its own parts · free' },
   fence: { name: 'Fence Stall',       cost: 40,  w: 2.4, col: '#6a3f8f', desc: 'Pick 1 of 3 parts on display' },
   med:   { name: 'Med Vendor',        cost: 30,  w: 1.6, col: '#c23a3a', desc: 'Heal (1 heart, or armor if you are full)' },
-  black: { name: 'Black Market Case', cost: 180, w: .8,  col: '#1c1c1c', desc: 'A rare-or-better gun. Maybe legendary.' },
+  black: { name: 'Black Market Case', cost: 0,   w: .8,  col: '#1c1c1c', desc: 'A rare-or-better gun. Maybe legendary. Free.' },
   ammo:  { name: 'Ammo Cache',        cost: 20,  w: 2.6, col: '#4f5d3a', desc: 'Refill half of every ammo type', limited: true },
 };
 // base ammo capacity per weapon type and how much each capacity upgrade adds
@@ -1070,6 +1100,8 @@ function makePart(o = {}) {
   // a brand that refuses element chips doesn't make them either
   if (slot === 'element' && BRANDS[brand].noElement) brand = pick(BRAND_IDS.filter(b => !BRANDS[b].noElement));
   const p = { id: UID++, kind: 'part', slot, brand, rarity, mods: {} };
+  // the top roll is legendary or cursed, 50/50 (cursed parts are as rare as legendaries)
+  if ((rarity === 4 && !o.noLegendary && !o.noCursed && (o.cursed || rnd() < .5)) || rarity === 5) return makeCursed(p, o);
   if (rarity === 4 && !o.noLegendary) {
     const pool = LEGENDARIES.filter(l => l.slot === slot);
     const L = pick(pool);
@@ -1135,6 +1167,8 @@ function resetGunState(g) {
 }
 
 function canInstall(g, p) {
+  const cur = g.parts[p.slot];
+  if (cur && cur.cursed && cur !== p) return { ok: false, why: 'A cursed ' + partName(cur) + ' is stuck in that slot for good' };
   if (!slotAllowed(g, p.slot)) {
     if (p.slot === 'stock') return { ok: false, why: "Pistols don't take stocks" };
     if (p.slot === 'element') return { ok: false, why: BRANDS[g.brand].name + ' guns refuse element chips' };
@@ -1162,6 +1196,7 @@ function computeStats(g) {
     for (const m in p.mods) { const v = p.mods[m]; sum[m] += (m === 'pellets' || m === 'pierce') ? v : v * k; }
     if (p.special) fx[p.special] = true;
     if (p.leg) fx[p.leg] = true;
+    if (p.cursed) { fx.cursed = true; fx[p.curse] = true; }
   }
   const t3 = Math.min(6, slots.length);
   const mt = matched + (U ? U.tierPlus : 0);
@@ -1207,6 +1242,7 @@ function computeStats(g) {
   // rough value of legendary effects, so the compare cards rank them sensibly
   const LEG_DPS = { boomerang: 1.5, halo: 1.25, wormhole: 1.1, rewind: 1.6, blackhole: 1.25, thrall: 1.1, mirror: 1.45, execute: 1.2, eye: 1.45, trail: 1.15, decoy: 1.05, fractal: 1.35, plague: 1.3 };
   let legK = 1; for (const k in LEG_DPS) if (fx[k]) legK *= LEG_DPS[k];
+  if (fx.cursed) for (const k in CURSES) if (fx[k]) legK *= CURSES[k].dps;
   const perShot = S.dmg * S.pellets * (1 + S.crit * (S.critDmg - 1)) * legK;
   const effRate = S.rate * (B.spin ? 1.15 : 1);
   const cycle = fx.infinite ? S.mag / effRate : S.mag / effRate + S.reload;
@@ -1227,7 +1263,9 @@ function gunName(g) {
   const B = BRANDS[g.brand];
   let pre = '';
   const legs = gunSlots(g).map(s => g.parts[s]).filter(p => p && p.leg);
+  const curse = gunSlots(g).map(s => g.parts[s]).find(p => p && p.cursed);
   if (legs.length) pre = legs[0].name;
+  else if (curse) pre = CURSES[curse.curse].adj;
   else if (g.parts.accessory && g.parts.accessory.prefix) pre = g.parts.accessory.prefix;
   else { const e = gunElem(g); if (e && e !== 'explosive') pre = ELEMENTS[e].prefix; }
   return (pre ? pre + ' ' : '') + B.models[g.type];
@@ -1258,7 +1296,7 @@ function modGood(k, v) { return STAT_INVERT[k] ? v < 0 : v > 0; }
 function scrapValue(it) {
   const r = it.kind === 'gun' ? gunRarity(it) : it.rarity;
   const base = it.kind === 'gun' ? 8 : 4;
-  return Math.max(1, Math.round(base * [1, 1.8, 3.4, 6.5, 12][r] * costScale()));
+  return Math.max(1, Math.round(base * [1, 1.8, 3.4, 6.5, 12, 12][r] * costScale()));
 }
 
 // clone for previews (parts shared by reference, that's fine for stat math)
@@ -1541,6 +1579,7 @@ function drawGun(c, g, opts = {}) {
     c.save();
     if (ex) { const o = EXPLODE[s]; c.translate(o[0] * ex, o[1] * ex); }
     if (p.leg && opts.glow !== false) { c.shadowColor = '#ff9c27'; c.shadowBlur = opts.glow || 6; }
+    if (p.cursed && opts.glow !== false) { c.shadowColor = '#ff2e63'; c.shadowBlur = (opts.glow || 6) + 2; }
     drawPartOn(c, G, p, t);
     c.restore();
   }
@@ -1594,6 +1633,7 @@ function partImage(p, W = 84, H = 56) {
       if (p.slot === 'element') { drawChip(c, p); return; }
       const G = GEO[p.type || (p.slot === 'stock' ? 'ar' : 'ar')];
       if (p.leg) { c.shadowColor = '#ff9c27'; c.shadowBlur = 10; }
+      if (p.cursed) { c.shadowColor = '#ff2e63'; c.shadowBlur = 12; }
       if (p.slot === 'accessory') { // draw a ghost barrel for context
         c.save(); c.globalAlpha = .25; box(c, G.x1 - 1, G.cy - G.th / 2, G.L, G.th, '#888', 0, null); c.restore();
       }
@@ -1648,7 +1688,7 @@ const AU = {
   hurt() { if (!this.ok('hurt', .12)) return; this.tone(160, .18, .2, 'sawtooth', .5); },
   shield() { if (!this.ok('shld', .5)) return; this.tone(420, .25, .12, 'triangle', 2); },
   open() { if (!this.ok('open', .1)) return; this.nz(.12, 900, 1, .25); this.tone(330, .1, .1, 'square', 1.5); this.tone(660, .15, .08, 'square', 1.5, .08); },
-  loot(r) { if (!this.ok('loot', .08)) return; const f = [520, 600, 700, 820, 980][r]; this.tone(f, .12, .07, 'triangle', 1.5); this.tone(f * 1.5, .2, .06, 'triangle', 1.2, .08); if (r >= 4) this.tone(f * 2, .4, .07, 'triangle', 1, .18); },
+  loot(r) { if (!this.ok('loot', .08)) return; const f = [520, 600, 700, 820, 980, 440][r]; this.tone(f, .12, .07, 'triangle', 1.5); this.tone(f * 1.5, .2, .06, 'triangle', 1.2, .08); if (r >= 4) this.tone(f * 2, .4, .07, 'triangle', 1, .18); },
   reload() { if (!this.ok('rld', .1)) return; this.nz(.05, 2500, 3, .12); this.nz(.06, 1800, 3, .1, 'bandpass', .12); },
   click() { if (!this.ok('clk', .04)) return; this.tone(900, .03, .05, 'square'); },
   install() { if (!this.ok('inst', .05)) return; this.nz(.06, 1200, 4, .2); this.tone(240, .08, .1, 'square', 1.8, .05); },
@@ -1661,7 +1701,7 @@ const AU = {
 // ============================================================
 // Core game: state, world gen, combat, enemies, bosses
 // ============================================================
-const WORLD = 3200;
+const WORLD = 4400; // bigger map: more to explore
 const G = {
   state: 'title', stage: 1, runTime: 0, stageTime: 0, gold: 0, kills: 0, level: 1, xp: 0, xpNext: 20,
   loadout: [null, null, null, null], cur: 0, stash: [], bin: [],
@@ -1669,6 +1709,7 @@ const G = {
   portal: null, boss: null, credits: 0, cam: { x: WORLD / 2, y: WORLD / 2, shake: 0 }, biome: BIOMES[0],
   stats: { dmg: 0, gold: 0, kills: 0, chests: 0, bosses: 0, parts: 0, guns: 0 }, god: false, time: 0,
   stashCap: 4, binCap: 12, stashUp: 0, binUp: 0, eHold: null, leaveWarn: -99,
+  blds: [], lootables: [], missions: [], walls: [], fog: null,
 };
 let P = null; // player
 const input = { keys: {}, mx: 0, my: 0, wx: 0, wy: 0, down: false, rdown: false, clicked: false };
@@ -1737,6 +1778,7 @@ function startStage() {
   legReset();
   genWorld();
   setupWanted();
+  fogInit(); fogReveal();
   makeGroundPattern();
   G.state = 'play';
   UI.banner(G.biome.name, isFinalStage() ? 'Stage ' + G.stage + ' · the Kingpin is waiting behind the portal' : 'Stage ' + G.stage + ' of ' + FINAL_STAGE + ' · find the portal, kill the boss');
@@ -1746,8 +1788,9 @@ function freeSpot(r, minFromCenter, tries = 60) {
   for (let i = 0; i < tries; i++) {
     const x = 160 + rnd() * (WORLD - 320), y = 160 + rnd() * (WORLD - 320);
     if (dist2(x, y, WORLD / 2, WORLD / 2) < minFromCenter * minFromCenter) continue;
-    let ok = true;
-    for (const o of G.obstacles) if (dist2(x, y, o.x, o.y) < (o.r + r + 30) ** 2) { ok = false; break; }
+    let ok = !inBldBox(x, y, r + 60);
+    if (ok) for (const m of G.missions || []) if (dist2(x, y, m.x, m.y) < (m.type === 'hold' ? 300 : 200) ** 2) { ok = false; break; }
+    if (ok) for (const o of G.obstacles) if (dist2(x, y, o.x, o.y) < (o.r + r + 30) ** 2) { ok = false; break; }
     if (ok) for (const c of G.chests) if (dist2(x, y, c.x, c.y) < 170 * 170) { ok = false; break; }
     if (ok && G.portal && dist2(x, y, G.portal.x, G.portal.y) < 220 * 220) ok = false;
     if (ok) return { x, y };
@@ -1756,32 +1799,26 @@ function freeSpot(r, minFromCenter, tries = 60) {
 }
 
 function genWorld() {
-  G.obstacles = []; G.chests = []; G.portal = null;
+  G.obstacles = []; G.chests = []; G.portal = null; G.missions = []; G.obsDirty = false;
+  genBuildings(); // walk-in buildings with lockers and boxes (world.js)
   const kinds = ['rock', 'crate', 'barrel', 'tire'];
-  for (let i = 0; i < 38; i++) {
+  for (let i = 0; i < 74; i++) {
     const r = 20 + rnd() * 38;
     const s = freeSpot(r, 280);
     G.obstacles.push({ x: s.x, y: s.y, r, kind: pick(kinds), rot: rnd() * 6.28, seed: rnd() });
   }
-  // portal far from the start
+  // the portal is far from the start, and you have to find it
   let best = null;
-  for (let i = 0; i < 40; i++) { const s = freeSpot(70, 1050); const d = dist2(s.x, s.y, WORLD / 2, WORLD / 2); if (d < 1500 * 1500 && (!best || rnd() < .5)) { best = s; break; } }
-  if (!best) best = freeSpot(70, 900);
-  G.portal = { x: best.x, y: best.y, state: 'idle', t: 0 };
-  const n = 15 + Math.min(6, G.stage);
-  const cs = costScale();
-  const wts = Object.fromEntries(Object.entries(CHESTS).filter(([k, v]) => !v.limited).map(([k, v]) => [k, v.w])); // no ammo boxes in stages
-  for (let i = 0; i < n; i++) {
-    const kind = i === 0 ? 'med' : i === 1 ? 'fence' : i === 2 ? 'brand' : wkey(wts);
-    const s = freeSpot(30, 230);
-    const ch = { x: s.x, y: s.y, kind, cost: Math.round(CHESTS[kind].cost * cs), open: false, t: rnd() * 6 };
-    if (kind === 'fence') ch.cost = Math.round(CHESTS.fence.cost * cs);
-    if (kind === 'brand') ch.brand = pick(BRAND_IDS);
-    if (kind === 'fence') {
-      ch.offers = [0, 1, 2].map(j => ({ item: makePart({ luck: luckNow(), pool: 'crate' }), x: ch.x - 48 + j * 48, y: ch.y - 46, gone: false }));
-    }
-    G.chests.push(ch);
-  }
+  for (let i = 0; i < 60; i++) { const s = freeSpot(70, 1350); const d = dist2(s.x, s.y, WORLD / 2, WORLD / 2); if (d < 2000 * 2000) { best = s; break; } }
+  if (!best) best = freeSpot(70, 1100);
+  G.portal = { x: best.x, y: best.y, state: 'idle', t: 0, found: false };
+  genMissions();
+  genBreakables();
+  // at most 2 gun boxes per stage, and they're free: one usually waits inside a building
+  const inside = G.blds.length && rnd() < .7 ? pick(G.blds) : null, fs = inside && bldFloorSpot(inside);
+  const s1 = fs || freeSpot(30, 600), k2 = rnd() < .15 ? 'black' : 'brand', s2 = freeSpot(30, 700);
+  G.chests.push({ x: s1.x, y: s1.y, kind: 'gun', cost: 0, open: false, t: rnd() * 6 });
+  G.chests.push({ x: s2.x, y: s2.y, kind: k2, cost: 0, open: false, t: rnd() * 6, brand: k2 === 'brand' ? pick(BRAND_IDS) : null });
 }
 
 // ---------------- loot ----------------
@@ -1831,7 +1868,7 @@ function equipLoot(L) {
   addFx({ kind: 'ring', x: L.x, y: L.y, r: 6, R: 50, t: 0, life: .35, col: RAR[gunRarity(g)].color });
 }
 function dropItem(it) { G.loot.push({ item: it, x: P.x, y: P.y, vx: (rnd() - .5) * 140, vy: (rnd() - .5) * 140, z: 4, vz: 150, t: 0 }); }
-function unboltFee(p) { return Math.round(8 * [1, 1.6, 2.6, 4, 6][p.rarity] * (G.feeMult || 1)); }
+function unboltFee(p) { return Math.round(8 * [1, 1.6, 2.6, 4, 6, 6][p.rarity] * (G.feeMult || 1)); }
 function fixMag(g) { const m = stats(g).mag; g.ammo = G.limitedAmmo && g.ammo != null ? Math.min(g.ammo, m) : m; }
 // ---------------- limited ammo (one pool per weapon type) ----------------
 function ammoTypes() { return [...new Set(G.loadout.filter(Boolean).map(g => g.type))]; }
@@ -1868,7 +1905,7 @@ function healPlayer() {
 }
 function openChest(ch) {
   if (G.gold < ch.cost) { UI.toast('Need ' + ch.cost + ' gold', 'bad'); AU.click(); return; }
-  G.gold -= ch.cost; ch.open = true; G.stats.chests++; AU.open(); UI.goldFx(-ch.cost);
+  G.gold -= ch.cost; ch.open = true; G.stats.chests++; AU.open(); if (ch.cost) UI.goldFx(-ch.cost);
   addFx({ kind: 'ring', x: ch.x, y: ch.y, r: 10, R: 60, t: 0, life: .4, col: '#f3c544' });
   const L = luckNow(), lv = itemLevel();
   switch (ch.kind) {
@@ -1918,6 +1955,10 @@ function spawnEnemy(id, x, y, elite = false) {
     e.ag = ARMED[e.gun.type]; e.shootCd = .8 + rnd() * 1.2;
     const el = stats(e.gun).elem; e.bcol = el && ELEMENTS[el] && el !== 'explosive' ? ELEMENTS[el].color : null;
   }
+  // personalities: some scavs go berserk, some shooters use cover, others push in; the square robot keeps its distance
+  if (id === 'scav' && !e.gun && rnd() < .22 + .03 * Math.min(6, G.stage - 1)) { e.berserk = true; e.speed *= 1.25; }
+  if (id === 'gunner' || e.ai === 'armed') { e.cover = rnd() < .55; e.pushy = !e.cover && id === 'gunner' && rnd() < .6; }
+  if (id === 'bruiser') e.ai = 'brute';
   if (elite) {
     e.affix = pick(AFFIX_IDS); e.immune = AFFIXES[e.affix].elem;
     if (e.affix === 'overloading') e.shield += e.hp * .8;
@@ -1947,9 +1988,14 @@ function spawnTick(dt) {
     const cost = ENEMIES[id].cost * (elite ? 3 : 1) * pack;
     if (G.credits < cost) break;
     G.credits -= cost;
-    const vw = VW / ZOOM, vh = VH / ZOOM;
-    const a = rnd() * Math.PI * 2, R = Math.hypot(vw, vh) / 2 + 60;
-    let x = clamp(P.x + Math.cos(a) * R, 40, WORLD - 40), y = clamp(P.y + Math.sin(a) * R, 40, WORLD - 40);
+    const vw = VW / ZOOM, vh = VH / ZOOM, R = Math.hypot(vw, vh) / 2 + 60, pb = bldAt(P.x, P.y);
+    let x = 0, y = 0, ok = false;
+    for (let k = 0; k < 6 && !ok; k++) {
+      const a = rnd() * Math.PI * 2;
+      x = clamp(P.x + Math.cos(a) * R, 40, WORLD - 40); y = clamp(P.y + Math.sin(a) * R, 40, WORLD - 40);
+      const bb = bldAt(x, y); ok = !hitWall(x, y) && (!bb || bb === pb);
+    }
+    if (!ok) break;
     for (let i = 0; i < pack; i++) spawnEnemy(id, x + (rnd() - .5) * 60, y + (rnd() - .5) * 60, elite && i === 0);
   }
 }
@@ -1976,6 +2022,7 @@ function killEnemy(e, o = {}) {
   }
   legOnKill(e, b);
   if (e.wanted) wantedKilled(e);
+  if (e.nest) nestDied(e);
   if (e.boss) bossDied(e);
 }
 
@@ -2055,6 +2102,7 @@ function explode(x, y, R, dmg, elem, b, o = {}) {
     hurtEnemy(e, dmg * f, elem, { b, noChain: o.noChain });
     if (b && b.elemChance && b.elemResolved && b.elemResolved !== 'explosive' && rnd() < b.elemChance) applyElem(e, b.elemResolved, dmg * f, b);
   });
+  for (const o of G.obstacles) if (o.breakable && !o.dead && dist2(o.x, o.y, x, y) < (R + o.r) ** 2) breakCrate(o);
 }
 
 // ---------------- firing ----------------
@@ -2067,8 +2115,12 @@ function fireGun(g, S, extraBurst = false, off = false) {
   const sp = spreadDeg * Math.PI / 180;
   let dmg = S.dmg * P.dmgMult;
   if (g.brand === 'dravek' && S.tier >= 2 && P.focus) dmg *= 1.2;
-  let elem = S.elem;
+  let elem = S.elem, elemChance = S.elemChance;
   if (elem === 'prism') { elem = ELEM_IDS[g.prism % 5]; g.prism++; }
+  // cursed effects
+  if (fx.unhinged) { elem = rnd() < .2 ? null : pick(ELEM_IDS); elemChance = Math.max(elemChance, .35); }
+  if (fx.starving) dmg *= 1.6;
+  if (fx.feral) dmg *= .1 + rnd() * 2.3;
   const fullSpin = B.spin && g.spin > .97;
   let n = S.pellets + (fullSpin && S.tier >= 3 ? 1 : 0);
   const conv = B.converge && g.conv > .95;
@@ -2081,10 +2133,11 @@ function fireGun(g, S, extraBurst = false, off = false) {
     let a = P.aim;
     if (S.pellets > 1 && i < S.pellets) a += ((i / (S.pellets - 1)) - .5) * sp * 1.6 + (rnd() - .5) * sp * .5;
     else a += (rnd() - .5) * 2 * sp;
+    if (fx.wayward && rnd() < 1 / 6) a = rnd() * Math.PI * 2;
     const spd = S.speed * (S.pellets > 1 ? (.85 + rnd() * .3) : 1);
     const b = {
       x: hx, y: hy, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, spd, a, dmg, crit, critDmg: S.critDmg,
-      elem: elem, elemResolved: elem, elemChance: S.elemChance, elemDmg: S.elemDmg, pierce: S.pierce, hit: [],
+      elem: elem, elemResolved: elem, elemChance, elemDmg: S.elemDmg, pierce: S.pierce, hit: [],
       splash: S.splash, life: S.range / spd * (B.gyro ? 1.4 : 1), gyro: !!B.gyro, gyT: 0, homing: fx.homing ? 1 : 0,
       bounce: conv && S.tier >= 3 ? 1 : 0, fx, brand: g.brand, tier: S.tier, gun: g,
       kind: g.type === 'launcher' ? 'rocket' : B.gyro ? 'gyro' : S.pellets > 1 ? 'pellet' : g.type === 'sniper' ? 'slug' : 'b',
@@ -2104,13 +2157,15 @@ function fireGun(g, S, extraBurst = false, off = false) {
   let use = 1;
   if (fx.infinite) use = 0;
   if (g.brand === 'scrapjaw' && S.tier >= 2 && rnd() < .15) use = 0;
-  g.ammo -= use;
+  if (fx.starving && use) use = 2;
+  g.ammo = Math.max(0, g.ammo - use);
+  if (fx.jinxed && g.ammo > 0 && rnd() < 1 / 14) { g.ammo = 0; g.burstLeft = 0; addText(P.x, P.y - 40, 'JAMMED', '#ff2e63', 1.1); AU.click(); }
 }
 
 function startReload(g, S) {
   if (g.reloadT > 0 || S.fx.infinite) return;
   if (g.ammo >= S.mag) return;
-  if (G.limitedAmmo && !G.hub && G.ammo[g.type] <= 0) { noAmmo(); return; }
+  if (G.limitedAmmo && !G.hub && G.ammo[g.type] <= 0) { if ((input.down || input.keys.KeyR) && g === curGun()) noAmmo(); return; }
   const B = BRANDS[g.brand];
   if (B.toss) { throwGun(g, S); if (G.limitedAmmo) g.ammo = 0; } // the thrown gun takes its rounds with it
   if (g.brand === 'scrapjaw' && S.tier >= 3 && g.ammo <= 0) {
@@ -2223,8 +2278,9 @@ function updateBullets(dt) {
     b.x += b.vx * dt; b.y += b.vy * dt;
     if (b.life <= 0) { bulletEnd(b); continue; }
     if (b.x < 0 || b.y < 0 || b.x > WORLD || b.y > WORLD) { b.dead = true; continue; }
-    for (const o of G.obstacles) if (dist2(b.x, b.y, o.x, o.y) < o.r * o.r) { bulletEnd(b); break; }
-    if (G.hub && !b.dead && (inWall(b.x, b.y) || b.x < HUB.x0 || b.x > HUB.x1 || b.y < HUB.y0 || b.y > HUB.y1)) bulletEnd(b);
+    for (const o of G.obstacles) if (!o.dead && dist2(b.x, b.y, o.x, o.y) < o.r * o.r) { if (o.breakable) breakCrate(o); bulletEnd(b); break; }
+    if (!b.dead && G.walls.length && hitWall(b.x, b.y)) bulletEnd(b);
+    if (G.hub && !b.dead && (b.x < HUB.x0 || b.x > HUB.x1 || b.y < HUB.y0 || b.y > HUB.y1)) bulletEnd(b);
     if (b.dead) continue;
     near(b.x, b.y, b.r + 40, e => {
       if (b.hit.includes(e) || e.under) return;
@@ -2284,6 +2340,7 @@ function updateEnemies(dt) {
     }
     if (e.maxShield > 0 && e.shield < e.maxShield) { e.shT -= dt; if (e.shT <= 0) e.shield = Math.min(e.maxShield, e.shield + e.maxShield * .25 * dt); }
     if (e.dummy) continue;
+    if (e.nest) { nestUpdate(e, dt); continue; }
     if (e.boss) { updateBoss(e, dt); continue; }
     const dec = G.leg.decoys.length ? legDecoyFor(e) : null;
     if (dec) { // Smoke & Mirrors: this enemy goes after the decoy instead of you
@@ -2300,14 +2357,19 @@ function stepEnemy(e, dt) {
   {
     const sp = e.speed * (e.slowT > 0 ? 1 - e.slow : 1);
     const dx = P.x - e.x, dy = P.y - e.y, d = Math.hypot(dx, dy) || 1;
+    // line of sight, and a way around walls (through doors, around corners)
+    e.navT = (e.navT || 0) - dt;
+    if (e.navT <= 0) { e.navT = .2 + rnd() * .12; e.wp = G.blds.length ? navTarget(e, P.x, P.y) : null; e.los = !e.wp && losClear(e.x, e.y, P.x, P.y); }
     const m = { x: 0, y: 0 };
     if (e.ai === 'melee') aiMelee(e, dt, d, dx, dy, m, sp);
+    else if (e.ai === 'brute') aiBrute(e, dt, d, dx, dy, m, sp);
     else if (e.ai === 'boomer') {
       if (e.primed && !(e.fuse > 0)) e.fuse = .12;
       if (e.fuse > 0) { e.fuse -= dt; if (e.fuse <= 0) { boomerBlast(e); return; } }
       else { approachSurround(e, dt, d, m); if (d < e.r + P.r + 22) e.fuse = .55; }
     } else if (e.ai === 'ranged') aiRanged(e, dt, d, dx, dy, m);
     else if (e.ai === 'armed') aiArmed(e, dt, d, dx, dy, m);
+    if (e.wp && e.st !== 'lunge') { const wx = e.wp.x - e.x, wy = e.wp.y - e.y, wl = Math.hypot(wx, wy) || 1; m.x = wx / wl; m.y = wy / wl; }
     // separation so they don't stack into one blob
     near(e.x, e.y, e.r * 2 + 4, o => {
       if (o === e) return;
@@ -2329,12 +2391,12 @@ function approachSurround(e, dt, d, m, ring = 95) {
 }
 // melee: surround → telegraphed wind-up → lunge (only the lunge hurts) → recover
 function aiMelee(e, dt, d, dx, dy, m, sp) {
-  const bruiser = e.id === 'bruiser', rat = e.id === 'rat';
-  const reach = e.r + P.r + (bruiser ? 170 : rat ? 70 : 85);
+  const bruiser = e.id === 'bruiser', rat = e.id === 'rat', bz = !!e.berserk;
+  const reach = e.r + P.r + (bruiser ? 170 : rat ? 70 : bz ? 110 : 85);
   switch (e.st) {
     case 'approach':
-      approachSurround(e, dt, d, m);
-      if (d < reach && e.atkCd <= 0) { e.st = 'windup'; e.stT = bruiser ? .7 : rat ? .25 : .42; e.la = Math.atan2(dy, dx); }
+      approachSurround(e, dt, d, m, bz ? 30 : 95);
+      if (d < reach && e.atkCd <= 0 && !e.wp) { e.st = 'windup'; e.stT = bruiser ? .7 : rat ? .25 : bz ? .3 : .42; e.la = Math.atan2(dy, dx); }
       break;
     case 'windup':
       e.la = Math.atan2(dy, dx); m.x = dx / d * .12; m.y = dy / d * .12;
@@ -2344,7 +2406,7 @@ function aiMelee(e, dt, d, dx, dy, m, sp) {
       const ls = bruiser ? 440 : Math.max(380, e.speed * 3.4);
       e.x += Math.cos(e.la) * ls * dt; e.y += Math.sin(e.la) * ls * dt;
       if (!e.hit && dist2(e.x, e.y, P.x, P.y) < (e.r + P.r) ** 2) { e.hit = true; hurtPlayer(e.dmg * (bruiser ? 1.6 : 1), e.affix, bruiser || e.elite); }
-      if (e.stT <= 0) { e.st = 'recover'; e.stT = rat ? .7 : bruiser ? .8 : .5; e.atkCd = 1 + rnd() * .7; }
+      if (e.stT <= 0) { e.st = 'recover'; e.stT = rat ? .7 : bruiser ? .8 : bz ? .3 : .5; e.atkCd = (bz ? .5 : 1) + rnd() * .7; }
       break;
     }
     case 'recover':
@@ -2364,14 +2426,54 @@ function leadAngle(e, spd) {
 }
 // gunners and shieldbots: keep distance, telegraph, then burst
 function aiRanged(e, dt, d, dx, dy, m) {
-  keepRange(e, dt, d, dx, dy, m, 220, 330);
+  if (e.cover) aiCover(e, dt, d, dx, dy, m, 220, 360);
+  else keepRange(e, dt, d, dx, dy, m, e.pushy ? 120 : 220, e.pushy ? 210 : 330);
   if (e.burst > 0) {
     e.burstT -= dt;
     if (e.burstT <= 0) { e.burst--; e.burstT = .14; const a = leadAngle(e, 240); const n = e.id === 'shieldbot' ? 3 : 1; for (let i = 0; i < n; i++) eBullet(e.x, e.y, a + (i - (n - 1) / 2) * .18, 240, e.dmg, 5, { aff: e.affix }); }
     return;
   }
-  e.shootCd -= dt; e.aiming = e.shootCd < .35 && d < 560;
-  if (e.shootCd <= 0 && d < 560) { e.burst = e.id === 'shieldbot' ? 2 : 3; e.burstT = 0; e.shootCd = 2.3 + rnd() * .9; }
+  e.shootCd -= dt * (e.pushy ? 1.35 : 1); e.aiming = e.shootCd < .35 && d < 560 && e.los;
+  if (e.shootCd <= 0 && d < 560) { if (!e.los) { e.shootCd = 0; return; } e.burst = e.id === 'shieldbot' ? 2 : 3; e.burstT = 0; e.shootCd = 2.3 + rnd() * .9; }
+}
+// take cover behind the nearest solid thing, lean out to shoot, duck back
+function findCover(e, lo, hi) {
+  let best = null, bd = 1e18;
+  for (const o of G.obstacles) {
+    if (o.dead || o.low || o.r < 22) continue;
+    const de = dist2(o.x, o.y, e.x, e.y); if (de > 460 * 460 || de > bd) continue;
+    const dp = Math.sqrt(dist2(o.x, o.y, P.x, P.y)); if (dp < lo - 40 || dp > hi + 170) continue;
+    bd = de; best = o;
+  }
+  return best;
+}
+function aiCover(e, dt, d, dx, dy, m, lo, hi) {
+  e.cvT = (e.cvT || 0) - dt;
+  if (e.cvT <= 0 || (e.cv && (e.cv.dead || dist2(e.cv.x, e.cv.y, P.x, P.y) < 170 * 170))) { e.cv = findCover(e, lo, hi); e.cvT = 2 + rnd() * 1.5; }
+  const o = e.cv;
+  if (!o) { keepRange(e, dt, d, dx, dy, m, lo, hi); return; }
+  const ox = o.x - P.x, oy = o.y - P.y, ol = Math.hypot(ox, oy) || 1, k = o.r + e.r + 4;
+  let tx = o.x + ox / ol * k, ty = o.y + oy / ol * k;
+  e.peek = e.shootCd < .7 || e.burst > 0 || e.aiming;
+  if (e.peek) { const s = (o.r + e.r + 8) * e.strafe; tx += -oy / ol * s; ty += ox / ol * s; }
+  const ddx = tx - e.x, ddy = ty - e.y, dl = Math.hypot(ddx, ddy);
+  if (dl > 6) { m.x = ddx / dl; m.y = ddy / dl; }
+  e.inCover = dl < 14 && !e.peek;
+}
+// the square robot: keeps its distance and lobs slow heavy shots; get too close and it tackles you
+function aiBrute(e, dt, d, dx, dy, m, sp) {
+  if (e.st === 'windup' || e.st === 'lunge' || e.st === 'recover') { aiMelee(e, dt, d, dx, dy, m, sp); return; }
+  e.st = 'approach';
+  if (d < e.r + P.r + 150 && e.atkCd <= 0 && !e.wp) { e.st = 'windup'; e.stT = .6; e.la = Math.atan2(dy, dx); e.aiming = false; return; }
+  keepRange(e, dt, d, dx, dy, m, 240, 360); m.x *= .85; m.y *= .85;
+  e.shootCd -= dt;
+  e.aiming = e.shootCd < .6 && e.los && d < 640;
+  if (e.shootCd > 0) return;
+  if (!e.los || d > 640) { e.shootCd = .3; return; }
+  const a = leadAngle(e, 230), n = e.elite ? 3 : 1;
+  for (let i = 0; i < n; i++) eBullet(e.x + Math.cos(a) * (e.r + 6), e.y + Math.sin(a) * (e.r + 6), a + (i - (n - 1) / 2) * .22, 230, e.dmg * .75, 9, { aff: e.affix, col: '#ffd23f' });
+  addFx({ kind: 'flash', x: e.x + Math.cos(a) * (e.r + 6), y: e.y + Math.sin(a) * (e.r + 6), a, t: 0, life: .08, col: '#ffd23f', big: true });
+  e.shootCd = 2.8 + rnd() * 1.2; AU.shot('launcher', 'blastwerk');
 }
 // scavs carrying a gun fight like that gun: pistol taps, SMG sprays, shotgun closes in, sniper lasers then fires
 function aiArmed(e, dt, d, dx, dy, m) {
@@ -2392,7 +2494,8 @@ function aiArmed(e, dt, d, dx, dy, m) {
     if (e.burst <= 0) e.aiming = false;
     return;
   }
-  keepRange(e, dt, d, dx, dy, m, A.range[0], A.range[1]);
+  if (e.cover) aiCover(e, dt, d, dx, dy, m, A.range[0], A.range[1]);
+  else keepRange(e, dt, d, dx, dy, m, A.range[0], A.range[1]);
   if (e.aiming) {
     e.aimT -= dt; m.x *= .2; m.y *= .2;
     if (!A.laser) e.lockA = Math.atan2(dy, dx);
@@ -2400,7 +2503,7 @@ function aiArmed(e, dt, d, dx, dy, m) {
     return;
   }
   e.shootCd -= dt;
-  if (e.shootCd <= 0 && d < A.range[1] + 140) { e.aiming = true; e.aimT = A.tele; e.lockA = leadAngle(e, A.spd); }
+  if (e.shootCd <= 0 && d < A.range[1] + 140) { if (!e.los) { e.shootCd = 0; return; } e.aiming = true; e.aimT = A.tele; e.lockA = leadAngle(e, A.spd); }
 }
 // boomers blow up their friends too; fire or explosives set them off early
 function boomerBlast(e) {
@@ -2414,7 +2517,7 @@ function pushOut(e) {
     const dx = e.x - o.x, dy = e.y - o.y, rr = o.r + e.r, dd = dx * dx + dy * dy;
     if (dd < rr * rr) { const d = Math.sqrt(dd) || 1; e.x = o.x + dx / d * rr; e.y = o.y + dy / d * rr; }
   }
-  if (G.walls && G.walls.length) for (const w of G.walls) pushOutRect(e, w);
+  if (G.walls && G.walls.length) pushOutWalls(e);
   const Bd = G.bounds;
   if (Bd) { e.x = clamp(e.x, Bd.x0 + e.r, Bd.x1 - e.r); e.y = clamp(e.y, Bd.y0 + e.r, Bd.y1 - e.r); }
   else { e.x = clamp(e.x, e.r, WORLD - e.r); e.y = clamp(e.y, e.r, WORLD - e.r); }
@@ -2429,7 +2532,8 @@ function updateEBullets(dt) {
     if (b.bomb) { b.t = (b.t || 0) + dt; const k = Math.min(1, b.t / b.fly); b.x = lerp(b.sx, b.tx, k); b.y = lerp(b.sy, b.ty, k); if (k >= 1) { b.life = 0; } }
     else { b.x += b.vx * dt; b.y += b.vy * dt; }
     if (b.life <= 0) { if (b.pool) G.hazards.push({ x: b.x, y: b.y, r: b.blast, t: 0, life: 5 }); else if (b.blast) enemyBlast(b); b.dead = true; continue; }
-    if (!b.bomb) for (const o of G.obstacles) if (dist2(b.x, b.y, o.x, o.y) < o.r * o.r) { if (b.blast) enemyBlast(b); b.dead = true; break; }
+    if (!b.bomb) for (const o of G.obstacles) if (!o.dead && dist2(b.x, b.y, o.x, o.y) < o.r * o.r) { if (o.breakable) breakCrate(o); if (b.blast) enemyBlast(b); b.dead = true; break; }
+    if (!b.bomb && !b.dead && G.walls.length && hitWall(b.x, b.y)) { if (b.blast) enemyBlast(b); b.dead = true; }
     if (b.dead) continue;
     if (!b.bomb && dist2(b.x, b.y, P.x, P.y) < (b.r + P.r - 3) ** 2) {
       if (b.blast) enemyBlast(b); else hurtPlayer(b.dmg, b.aff, b.heavy);
@@ -2579,6 +2683,7 @@ function updatePlayer(dt) {
     P.dashT -= dt;
     P.x += P.dx * 1050 * dt; P.y += P.dy * 1050 * dt;
     if (rnd() < .7) addFx({ kind: 'ghost', x: P.x, y: P.y, t: 0, life: .2 });
+    for (const o of G.obstacles) if (o.breakable && !o.dead && dist2(o.x, o.y, P.x, P.y) < (o.r + P.r + 8) ** 2) breakCrate(o);
     if (S && S.fx.bayonet) near(P.x, P.y, P.r + 30, e => { if (P.dashHit.includes(e) || dist2(P.x, P.y, e.x, e.y) > (P.r + e.r + 6) ** 2) return; P.dashHit.push(e); hurtEnemy(e, S.dmg * S.pellets * P.dmgMult * 3, null, { crit: true, b: { fx: S.fx, gun: g, brand: g.brand, tier: S.tier } }); addFx({ kind: 'slash', x: e.x, y: e.y, a: Math.atan2(P.dy, P.dx), t: 0, life: .2 }); });
   } else {
     P.vx = mx * spd; P.vy = my * spd;
@@ -2628,6 +2733,8 @@ function findInteract() {
   const consider = (d, max, obj) => { if (d < max * max && d < bd) { bd = d; best = obj; } };
   if (G.hub) { for (const s of G.stations) consider(dist2(s.x, s.y, P.x, P.y), s.r, { kind: 'station', s }); return best; }
   for (const L of G.loot) if (!L.dead && L.t > .35) consider(dist2(L.x, L.y, P.x, P.y), 58, { kind: 'loot', L });
+  for (const l of G.lootables) if (!l.open && dist2(l.x, l.y, P.x, P.y) < 60 * 60 && !wallBetween(P.x, P.y, l.x, l.y)) consider(dist2(l.x, l.y, P.x, P.y), 60, { kind: 'lootable', l });
+  for (const m of G.missions) if (m.type === 'bounty' && m.state === 'idle') consider(dist2(m.x, m.y, P.x, P.y), 85, { kind: 'beacon', m });
   for (const ch of G.chests) {
     if (ch.open) continue;
     if (ch.kind === 'fence') { for (const o of ch.offers) if (!o.gone) consider(dist2(o.x, o.y, P.x, P.y), 70, { kind: 'offer', ch, o }); continue; }
@@ -2641,6 +2748,8 @@ function interactDown() {
   const it = findInteract(); if (!it) return;
   if (it.kind === 'loot') { G.eHold = { L: it.L, t: 0, done: false }; return; }
   if (it.kind === 'station') { if (it.s.kind === 'exit') tryLeaveHub(); else UI.openStation(it.s.kind); return; }
+  if (it.kind === 'lootable') { openLootable(it.l); return; }
+  if (it.kind === 'beacon') { pressBeacon(it.m); return; }
   if (it.kind === 'chest') openChest(it.ch);
   else if (it.kind === 'offer') buyOffer(it.ch, it.o);
   else if (it.kind === 'portal') {
@@ -2695,7 +2804,7 @@ function updateFx(dt) {
 }
 
 // ---------------- first-stage hints ----------------
-const HINTS = [[1.5, 'Kill enemies for gold. Press E at a crate to buy it, then E again to pick up what drops. Hold E on a gun to equip it.'], [75, 'Colored rings mark elites. Each one resists an element, so keep a second gun with a different element.'], [16, 'Hold right mouse to focus: tighter aim and more crits. Space dashes.'], [34, 'Found parts wait in your bin. You can only bolt them on at the Hideout, after the boss.'], [55, 'The purple arrow points to the portal. Press E there when you are ready for the boss.'], [95, 'Enemy level rises with time. Guns drop at the enemy level, and a gun that falls 3+ levels behind shows in red.'], [130, 'Melee enemies flash red before they lunge. Dash through, or step aside.']];
+const HINTS = [[1.5, 'Explore. The portal is hidden somewhere on the map, and the minimap only shows where you have been. Gun crates are free; press E to open, E again to take. Hold E on a gun to equip it.'], [24, 'Walk into buildings: lockers and boxes inside hold gold, ammo, health and sometimes gems. Shoot or dash into supply crates to break them.'], [44, 'Optional missions show up under your hearts once you find them. They pay out gems and better guns.'], [75, 'Colored rings mark elites. Each one resists an element, so keep a second gun with a different element.'], [16, 'Hold right mouse to focus: tighter aim and more crits. Space dashes.'], [34, 'Found parts wait in your bin. You can only bolt them on at the Hideout, after the boss.'], [60, 'Gold is for the Hideout: ammo, healing, gems and the fence stalls. Press E at the portal when you are ready for the boss.'], [110, 'Health bar colors: red is flesh (fire hurts it most), yellow is armor (corrosive), blue is shield (shock).'], [95, 'Enemy level rises with time. Guns drop at the enemy level, and a gun that falls 3+ levels behind shows in red.'], [130, 'Melee enemies flash red before they lunge. Dash through, or step aside.']];
 function hints() {
   if (G.stage !== 1) return;
   if (G.limitedAmmo && G.stageTime >= 8 && G.stageTime - G.dt0 < 8) UI.toast('Ammo is limited and nothing in a stage drops it. Each weapon type has its own reserve, shown next to your magazine. Restock at Boomtown Ammo in the Hideout.', 'tip', 10000);
@@ -2727,6 +2836,11 @@ function update(dt) {
   if (G.hub) hubUpdate(dt);
   updatePickups(dt);
   ammoSafety(dt);
+  missionTick(dt);
+  curseUpdate(dt);
+  if (G.obsDirty) { G.obstacles = G.obstacles.filter(o => !o.dead); G.obsDirty = false; }
+  G.fogT = (G.fogT || 0) - dt; if (G.fogT <= 0 && !G.hub) { G.fogT = .1; fogReveal(); }
+  G.dtR = dt;
   updateFx(dt);
   G.portal.t += dt;
   for (const ch of G.chests) ch.t += dt;
@@ -3011,6 +3125,86 @@ function drawLegScreen() {
 }
 
 // ============================================================
+// CURSED PARTS: as rare as legendaries. Huge, erratic stats that
+// reshuffle every few seconds, one unhinged effect, and once bolted
+// to a gun they never come off.
+// ============================================================
+const CURSES = {
+  feral:     { adj: 'Feral',     dps: 1.2,  desc: 'Every shot deals anywhere from a tenth to 2.4× damage.' },
+  wayward:   { adj: 'Wayward',   dps: .88,  desc: '1 in 6 shots flies off in a random direction.' },
+  possessed: { adj: 'Possessed', dps: 1.05, desc: 'When you stop shooting, it sometimes fires a burst on its own at whatever is closest. It uses your ammo.' },
+  starving:  { adj: 'Starving',  dps: 1.1,  desc: 'Every shot eats 2 rounds and hits 60% harder.' },
+  jinxed:    { adj: 'Jinxed',    dps: .9,   desc: '1 in 14 shots jams the gun: the rest of the magazine is lost and it reloads.' },
+  unhinged:  { adj: 'Unhinged',  dps: 1.05, desc: 'Every shot picks a random element, or none at all.' },
+};
+const CURSE_IDS = Object.keys(CURSES);
+// each stat a cursed part touches swings anywhere inside its range
+const CURSE_STATS = {
+  dmg: [-.45, 1.3], rate: [-.5, 1.1], mag: [-.55, 1.3], reload: [-.6, .7], spread: [-.6, 1.6],
+  crit: [-.08, .25], critDmg: [-.6, 1.5], speed: [-.4, .9], move: [-.15, .2], elem: [-.3, .8],
+};
+const CURSE_NOUN = { barrel: 'Barrel', mag: 'Magazine', grip: 'Grip', sight: 'Sight', stock: 'Stock', accessory: 'Rig', element: 'Chip' };
+
+function makeCursed(p, o = {}) {
+  p.rarity = 5; p.cursed = true; p.uni = true; p.type = null;
+  p.curse = o.curse || pick(CURSE_IDS);
+  if (p.slot === 'element') p.elem = pick(ELEM_IDS);
+  const keys = Object.keys(CURSE_STATS).filter(k => !(k === 'elem' && p.slot !== 'element' && rnd() < .5));
+  p.cstats = [];
+  while (p.cstats.length < 3 + (rnd() < .5 ? 1 : 0)) { const k = pick(keys); if (!p.cstats.includes(k)) p.cstats.push(k); }
+  p.name = CURSES[p.curse].adj + ' ' + CURSE_NOUN[p.slot];
+  p.shiftT = 4 + rnd() * 5;
+  curseRoll(p);
+  return p;
+}
+// reshuffle the numbers: big swings both ways, with at least one good and one bad
+function curseRoll(p) {
+  p.mods = {};
+  const sgn = p.cstats.map(() => rnd() < .55 ? 1 : -1);
+  if (!sgn.includes(1)) sgn[0] = 1; if (!sgn.includes(-1)) sgn[sgn.length - 1] = -1;
+  p.cstats.forEach((k, i) => {
+    const [lo, hi] = CURSE_STATS[k], good = sgn[i] > 0;
+    const v = good ? (STAT_INVERT[k] ? lo : hi) * (.35 + rnd() * .65) : (STAT_INVERT[k] ? hi : lo) * (.35 + rnd() * .65);
+    p.mods[k] = Math.round(v * 100) / 100;
+  });
+}
+function curseRangeText(p) {
+  return p.cstats.map(k => { const [lo, hi] = CURSE_STATS[k]; return STAT_LABEL[k] + ' ' + (lo < 0 ? '−' : '+') + Math.round(Math.abs(lo) * 100) + '% to +' + Math.round(hi * 100) + '%'; }).join(' · ');
+}
+
+// called every frame while playing: cursed stats shift, possessed guns fire on their own
+function curseUpdate(dt) {
+  for (const g of G.loadout) {
+    if (!g) continue;
+    for (const s of SLOTS) {
+      const p = g.parts[s]; if (!p || !p.cursed) continue;
+      p.shiftT -= dt;
+      if (p.shiftT > 0) continue;
+      p.shiftT = 4 + rnd() * 5;
+      const am = g.ammo; curseRoll(p); touch(g);
+      const m = stats(g).mag;
+      if (G.limitedAmmo && am != null && am > m) { G.ammo[g.type] = Math.min(G.ammoMax[g.type], G.ammo[g.type] + am - m); g.ammo = m; } // spare rounds go back to the reserve
+      if (g === curGun() && !G.hub) { addText(P.x, P.y - 44, 'CURSE SHIFTS', '#ff2e63', .9); UI.dirty = true; }
+    }
+  }
+  // Possessed: if you leave it alone, it finds something to shoot
+  const g = curGun(); if (!g) return;
+  const S = stats(g);
+  if (!S.fx.possessed || g.reloadT > 0 || g.ammo <= 0 || G.hub) { g.possT = Math.max(g.possT || 0, 1.5); g.possN = 0; return; }
+  if (input.down) { g.possT = 2 + rnd() * 2; g.possN = 0; return; }
+  if (g.possN > 0) {
+    g.possGap -= dt; if (g.possGap > 0) return;
+    const t = nearestEnemy(P.x, P.y, 520);
+    const a = t ? Math.atan2(t.y - P.y, t.x - P.x) : (g.possA != null ? g.possA : rnd() * 6.28);
+    const keep = P.aim; P.aim = a; fireGun(g, S); P.aim = keep;
+    g.possN--; g.possGap = .09;
+    return;
+  }
+  g.possT = (g.possT == null ? 3 : g.possT) - dt;
+  if (g.possT <= 0) { g.possN = 3; g.possGap = 0; g.possA = rnd() * 6.28; g.possT = 3 + rnd() * 3; addText(P.x, P.y - 40, 'IT FIRES ON ITS OWN', '#ff2e63', .8); }
+}
+
+// ============================================================
 // Run objective, bounties and the newer bosses
 // ============================================================
 function isFinalStage(st = G.stage) { return st % FINAL_STAGE === 0; }
@@ -3022,7 +3216,7 @@ function bossForStage(st = G.stage) {
 function biomeForStage(st = G.stage) { return isFinalStage(st) ? FINAL_BIOME : BIOMES[((st - 1) % FINAL_STAGE) % BIOMES.length]; }
 
 function armScav(e, type) {
-  e.gun = makeGun({ level: Math.max(1, e.lvl || 1), pool: 'world', type }); e.gun.enemyGun = true; e.ai = 'armed';
+  e.gun = makeGun({ level: Math.max(1, e.lvl || 1), pool: 'world', type }); e.gun.enemyGun = true; e.ai = 'armed'; e.cover = rnd() < .5;
   e.ag = ARMED[e.gun.type]; e.shootCd = .8 + rnd() * 1.2;
   const el = stats(e.gun).elem; e.bcol = el && ELEMENTS[el] && el !== 'explosive' ? ELEMENTS[el].color : null;
 }
@@ -3030,20 +3224,24 @@ function armScav(e, type) {
 // ---------------- WANTED: one named target per stage ----------------
 function setupWanted() {
   G.hazards = [];
-  G.wanted = { name: pick(WANTED_NAMES), kind: pick(['bruiser', 'gunner', 'scav', 'shieldbot']), spawnT: 18 + rnd() * 22, e: null, done: false, bounty: Math.round(70 * costScale()) };
+  // the bounty only shows up when you press the button on its beacon (an optional mission)
+  G.wanted = { name: pick(WANTED_NAMES), kind: pick(['bruiser', 'gunner', 'scav', 'shieldbot']), spawnT: Infinity, e: null, done: false, called: false, bounty: Math.round(70 * costScale()) };
   if (G.stage < 2 && G.wanted.kind === 'shieldbot') G.wanted.kind = 'bruiser';
 }
 function updateWanted() {
-  const W = G.wanted; if (!W || W.done || W.e || G.stageTime < W.spawnT || G.portal.state !== 'idle') return;
+  const W = G.wanted; if (!W || W.done || W.e || !W.called || G.stageTime < W.spawnT || G.hub) return;
   let s = null;
-  for (let i = 0; i < 30; i++) { const c = freeSpot(30, 0); if (dist2(c.x, c.y, P.x, P.y) > 900 * 900) { s = c; break; } }
+  for (let i = 0; i < 40; i++) {
+    const a = rnd() * Math.PI * 2, R = 620 + rnd() * 260, x = clamp(P.x + Math.cos(a) * R, 60, WORLD - 60), y = clamp(P.y + Math.sin(a) * R, 60, WORLD - 60);
+    if (!hitWall(x, y) && !bldAt(x, y)) { s = { x, y }; break; }
+  }
   if (!s) s = freeSpot(30, 0);
   const e = spawnEnemy(W.kind, s.x, s.y, true);
   e.wanted = W.name; e.r *= 1.3; e.hp *= 4; e.shield *= 3; e.maxHp = e.hp; e.maxShield = e.shield;
-  e.speed *= 1.08; e.dmg *= 1.15; e.gold *= 5; e.wx = e.x; e.wy = e.y;
+  e.speed *= 1.08; e.dmg *= 1.15; e.gold *= 5; e.wx = e.x; e.wy = e.y; e.aggro = true;
   if (W.kind === 'scav') armScav(e, pick(['shotgun', 'smg', 'ar', 'sniper']));
   W.e = e;
-  UI.toast(`WANTED: ${W.name} is somewhere on this stage. Bounty: ${W.bounty}g and a rare-or-better gun.`, 'tip', 8000);
+  UI.toast(`WANTED: ${W.name} is here and coming for you.`, 'tip', 5000);
   AU.boss();
 }
 // the target strolls around the map until you get close
@@ -3288,6 +3486,471 @@ function drawNewBoss(e, face) {
 }
 
 // ============================================================
+// THE STAGE WORLD: buildings you walk into (lockers and boxes inside),
+// breakable supply crates, fog of war, line of sight and simple
+// navigation, and optional missions you only learn about by finding them.
+// ============================================================
+const WT = 18, DOOR = 104;   // wall thickness, door width
+const FOG_CELL = 110;
+const BLD_STYLES = [
+  { name: 'warehouse', floor: '#4a4236', tile: '#3d362c', wall: '#2b2a2e', top: '#55525a', roof: '#5b6068', roofHi: '#737980' },
+  { name: 'diner',     floor: '#5a4a3c', tile: '#c8c2b6', wall: '#3a2a26', top: '#6a4a40', roof: '#7a3b2c', roofHi: '#93503d' },
+  { name: 'garage',    floor: '#3d3f42', tile: '#33363a', wall: '#24262a', top: '#4a4e55', roof: '#3f4a3a', roofHi: '#566650' },
+  { name: 'office',    floor: '#40464d', tile: '#4b525a', wall: '#262b31', top: '#4e5a66', roof: '#4a4560', roofHi: '#625c7d' },
+];
+
+// ---------------- geometry ----------------
+function segRect(x1, y1, x2, y2, rx, ry, rw, rh) { // Liang-Barsky: does the segment touch the rectangle?
+  let t0 = 0, t1 = 1; const dx = x2 - x1, dy = y2 - y1;
+  const p = [-dx, dx, -dy, dy], q = [x1 - rx, rx + rw - x1, y1 - ry, ry + rh - y1];
+  for (let i = 0; i < 4; i++) {
+    if (p[i] === 0) { if (q[i] < 0) return false; continue; }
+    const t = q[i] / p[i];
+    if (p[i] < 0) { if (t > t1) return false; if (t > t0) t0 = t; }
+    else { if (t < t0) return false; if (t < t1) t1 = t; }
+  }
+  return true;
+}
+function segCircle(x1, y1, x2, y2, cx, cy, r) {
+  const dx = x2 - x1, dy = y2 - y1, l2 = dx * dx + dy * dy || 1;
+  const t = clamp(((cx - x1) * dx + (cy - y1) * dy) / l2, 0, 1);
+  return dist2(x1 + dx * t, y1 + dy * t, cx, cy) < r * r;
+}
+function wallBetween(x1, y1, x2, y2) {
+  for (const b of G.blds) {
+    if (!segRect(x1, y1, x2, y2, b.x, b.y, b.w, b.h)) continue;
+    for (const w of b.walls) if (segRect(x1, y1, x2, y2, w.x, w.y, w.w, w.h)) return b;
+  }
+  return null;
+}
+function losClear(x1, y1, x2, y2) {
+  if (G.blds.length && wallBetween(x1, y1, x2, y2)) return false;
+  for (const o of G.obstacles) if (!o.dead && !o.low && segCircle(x1, y1, x2, y2, o.x, o.y, o.r * .8)) return false;
+  return true;
+}
+function bldAt(x, y) { for (const b of G.blds) if (x > b.x + WT * .5 && x < b.x + b.w - WT * .5 && y > b.y + WT * .5 && y < b.y + b.h - WT * .5) return b; return null; }
+function hitWall(x, y) {
+  if (!G.blds.length) return G.walls.length ? inWall(x, y) : null;
+  for (const b of G.blds) {
+    if (x < b.x || x > b.x + b.w || y < b.y || y > b.y + b.h) continue;
+    for (const w of b.walls) if (x > w.x && x < w.x + w.w && y > w.y && y < w.y + w.h) return w;
+  }
+  return null;
+}
+function pushOutWalls(e) {
+  if (!G.blds.length) { for (const w of G.walls) pushOutRect(e, w); return; }
+  for (const b of G.blds) {
+    if (e.x < b.x - e.r || e.x > b.x + b.w + e.r || e.y < b.y - e.r || e.y > b.y + b.h + e.r) continue;
+    for (const w of b.walls) pushOutRect(e, w);
+  }
+}
+function inBldBox(x, y, m) { for (const b of G.blds || []) if (x > b.x - m && x < b.x + b.w + m && y > b.y - m && y < b.y + b.h + m) return b; return null; }
+
+// ---------------- navigation: doors and corners ----------------
+function doorPts(b, d) {
+  const c = d.c, k = 36;
+  if (d.side === 'n') return [{ x: c, y: b.y - k }, { x: c, y: b.y + WT + k }];
+  if (d.side === 's') return [{ x: c, y: b.y + b.h + k }, { x: c, y: b.y + b.h - WT - k }];
+  if (d.side === 'w') return [{ x: b.x - k, y: c }, { x: b.x + WT + k, y: c }];
+  return [{ x: b.x + b.w + k, y: c }, { x: b.x + b.w - WT - k, y: c }];
+}
+function bestDoor(b, x, y, tx, ty) {
+  let best = null, bd = 1e18;
+  for (const d of b.doors) { const [o, i] = doorPts(b, d); const c = Math.hypot(o.x - x, o.y - y) + Math.hypot(o.x - tx, o.y - ty); if (c < bd) { bd = c; best = [o, i]; } }
+  return best;
+}
+// where an enemy should walk to get at (tx, ty), or null if it can just go straight
+function navTarget(e, tx, ty) {
+  const be = bldAt(e.x, e.y), bt = bldAt(tx, ty);
+  let gx = tx, gy = ty;
+  if (be && be !== bt) { const [o, i] = bestDoor(be, e.x, e.y, tx, ty); return wallBetween(e.x, e.y, o.x, o.y) ? i : o; } // inside: walk to the door, then out
+  if (bt && bt !== be) { const [o, i] = bestDoor(bt, e.x, e.y, tx, ty); if (!wallBetween(e.x, e.y, i.x, i.y)) return i; gx = o.x; gy = o.y; } // outside: head for the door
+  const b = wallBetween(e.x, e.y, gx, gy);
+  if (!b || b === be) return gx === tx && gy === ty ? null : { x: gx, y: gy };
+  // a building is in the way: shortest walk around its corners (tiny graph: you, 4 corners, the goal)
+  const m = e.r + 28, sx = b.x + 3, sy = b.y + 3, sw = b.w - 6, sh = b.h - 6;
+  const N = [{ x: e.x, y: e.y }, { x: b.x - m, y: b.y - m }, { x: b.x + b.w + m, y: b.y - m }, { x: b.x - m, y: b.y + b.h + m }, { x: b.x + b.w + m, y: b.y + b.h + m }, { x: gx, y: gy }];
+  const clear = (a, c) => !segRect(a.x, a.y, c.x, c.y, sx, sy, sw, sh);
+  const D = [0, 1e18, 1e18, 1e18, 1e18, 1e18], prev = [-1, -1, -1, -1, -1, -1], done = [];
+  for (let k = 0; k < 6; k++) {
+    let u = -1; for (let v = 0; v < 6; v++) if (!done[v] && (u < 0 || D[v] < D[u])) u = v;
+    if (D[u] >= 1e18) break; done[u] = true;
+    for (let v = 0; v < 6; v++) if (!done[v] && clear(N[u], N[v])) { const c = D[u] + Math.hypot(N[u].x - N[v].x, N[u].y - N[v].y); if (c < D[v]) { D[v] = c; prev[v] = u; } }
+  }
+  let v = 5; if (prev[v] < 0) return null;
+  while (prev[v] > 0) v = prev[v];
+  if (v !== 5 && Math.hypot(N[v].x - e.x, N[v].y - e.y) < 10) { let w = 5; while (prev[w] > 0 && prev[w] !== v) w = prev[w]; return N[w]; }
+  return v === 5 && gx === tx && gy === ty ? null : N[v];
+}
+
+// ---------------- buildings ----------------
+function genBuildings() {
+  G.blds = []; G.walls = []; G.lootables = [];
+  const want = 6 + (rnd() < .5 ? 1 : 0);
+  for (let tries = 0; tries < 400 && G.blds.length < want; tries++) {
+    const w = Math.round(380 + rnd() * 180), h = Math.round(300 + rnd() * 130);
+    const x = 140 + rnd() * (WORLD - 280 - w), y = 140 + rnd() * (WORLD - 280 - h);
+    if (Math.abs(x + w / 2 - WORLD / 2) < w / 2 + 420 && Math.abs(y + h / 2 - WORLD / 2) < h / 2 + 420) continue; // keep the start clear
+    if (G.blds.some(b => x < b.x + b.w + 200 && x + w + 200 > b.x && y < b.y + b.h + 200 && y + h + 200 > b.y)) continue;
+    G.blds.push(makeBuilding(x, y, w, h));
+  }
+  for (const b of G.blds) G.walls.push(...b.walls);
+}
+function makeBuilding(x, y, w, h) {
+  const b = { x, y, w, h, style: pick(BLD_STYLES), doors: [], walls: [], roofA: 1, id: G.blds.length, seed: rnd() };
+  const sides = ['n', 's', 'e', 'w'].sort(() => rnd() - .5).slice(0, rnd() < .55 ? 2 : 1);
+  for (const side of sides) {
+    const len = side === 'n' || side === 's' ? w : h;
+    const at = WT + 50 + rnd() * (len - 2 * WT - 100 - DOOR);
+    b.doors.push({ side, at, c: (side === 'n' || side === 's' ? x : y) + at + DOOR / 2 });
+  }
+  const side = (s, rect) => {
+    const d = b.doors.find(o => o.side === s);
+    if (!d) { b.walls.push(rect); return; }
+    if (s === 'n' || s === 's') { b.walls.push({ x: rect.x, y: rect.y, w: d.at, h: rect.h }, { x: rect.x + d.at + DOOR, y: rect.y, w: rect.w - d.at - DOOR, h: rect.h }); }
+    else { b.walls.push({ x: rect.x, y: rect.y, w: rect.w, h: d.at }, { x: rect.x, y: rect.y + d.at + DOOR, w: rect.w, h: rect.h - d.at - DOOR }); }
+  };
+  side('n', { x, y, w, h: WT }); side('s', { x, y: y + h - WT, w, h: WT });
+  side('w', { x, y, w: WT, h }); side('e', { x: x + w - WT, y, w: WT, h });
+  for (const wl of b.walls) wl.kind = 'wall';
+  // furniture (cover) along a wall without a door, plus a table
+  const free = ['n', 's', 'e', 'w'].filter(s => !b.doors.some(d => d.side === s));
+  const ix0 = x + WT, iy0 = y + WT, iw = w - 2 * WT, ih = h - 2 * WT;
+  if (free.length) {
+    const s = pick(free), L = (s === 'n' || s === 's' ? iw : ih) * (.35 + rnd() * .2), off = 40 + rnd() * ((s === 'n' || s === 's' ? iw : ih) - L - 80);
+    const f = s === 'n' ? { x: ix0 + off, y: iy0 + 4, w: L, h: 34 } : s === 's' ? { x: ix0 + off, y: iy0 + ih - 38, w: L, h: 34 } : s === 'w' ? { x: ix0 + 4, y: iy0 + off, w: 34, h: L } : { x: ix0 + iw - 38, y: iy0 + off, w: 34, h: L };
+    f.kind = 'shelf'; b.walls.push(f);
+  }
+  const tw = 96, th = 52, tx = ix0 + iw * (.3 + rnd() * .4) - tw / 2, ty = iy0 + ih * (.35 + rnd() * .3) - th / 2;
+  b.walls.push({ x: tx, y: ty, w: tw, h: th, kind: 'table' });
+  // lockers against the walls, boxes on the floor
+  const nL = ri(1, 2), nB = ri(1, 2);
+  for (let i = 0; i < nL + nB; i++) {
+    const locker = i < nL;
+    for (let k = 0; k < 30; k++) {
+      let px, py, rot = 0;
+      if (locker) { const s = pick(['n', 's', 'e', 'w']); if (s === 'n') { px = ix0 + 30 + rnd() * (iw - 60); py = iy0 + 16; } else if (s === 's') { px = ix0 + 30 + rnd() * (iw - 60); py = iy0 + ih - 16; rot = Math.PI; } else if (s === 'w') { px = ix0 + 16; py = iy0 + 30 + rnd() * (ih - 60); rot = -Math.PI / 2; } else { px = ix0 + iw - 16; py = iy0 + 30 + rnd() * (ih - 60); rot = Math.PI / 2; } }
+      else { px = ix0 + 50 + rnd() * (iw - 100); py = iy0 + 50 + rnd() * (ih - 100); }
+      const blocked = b.walls.some(wl => wl.kind !== 'wall' && px > wl.x - 30 && px < wl.x + wl.w + 30 && py > wl.y - 30 && py < wl.y + wl.h + 30)
+        || b.doors.some(d => { const [o, ins] = doorPts(b, d); return dist2(px, py, ins.x, ins.y) < 70 * 70; })
+        || G.lootables.some(l => dist2(px, py, l.x, l.y) < 60 * 60);
+      if (blocked) continue;
+      G.lootables.push({ x: px, y: py, kind: locker ? 'locker' : 'box', open: false, rot, b });
+      break;
+    }
+  }
+  return b;
+}
+// a free spot on a building's floor (for a gun crate)
+function bldFloorSpot(b) {
+  for (let k = 0; k < 40; k++) {
+    const px = b.x + WT + 60 + rnd() * (b.w - 2 * WT - 120), py = b.y + WT + 60 + rnd() * (b.h - 2 * WT - 120);
+    if (b.walls.some(wl => wl.kind !== 'wall' && px > wl.x - 45 && px < wl.x + wl.w + 45 && py > wl.y - 45 && py < wl.y + wl.h + 45)) continue;
+    if (G.lootables.some(l => dist2(px, py, l.x, l.y) < 70 * 70)) continue;
+    return { x: px, y: py };
+  }
+  return null;
+}
+
+// ---------------- lockers, boxes and breakable crates ----------------
+function openLootable(l) {
+  l.open = true; AU.open();
+  addFx({ kind: 'ring', x: l.x, y: l.y, r: 6, R: 34, t: 0, life: .3, col: '#e8d27a' });
+  smallLoot(l.x, l.y, l.kind === 'locker');
+  G.stats.lockers = (G.stats.lockers || 0) + 1;
+}
+// a small, random handout: mostly gold, some ammo or health, rarely a gem or a part
+function smallLoot(x, y, locker) {
+  const r = rnd(), cs = costScale();
+  if (r < (locker ? .06 : .04)) { dropGems(x, y, 1); return; }
+  if (locker && r < .14) { dropLoot(makePart({ luck: luckNow(), pool: 'crate' }), x, y, .6); return; }
+  if (r < .38) {
+    const types = ammoTypes(); if (types.length) {
+      const t = pick(types), g = G.loadout.find(q => q && q.type === t), m = g ? stats(g).mag : 10;
+      G.pickups.push({ kind: 'ammo', at: t, v: Math.max(1, Math.round(m * (.35 + rnd() * .35))), x, y, vx: (rnd() - .5) * 120, vy: (rnd() - .5) * 120, t: 0 });
+      return;
+    }
+  }
+  if (r < .5) { G.pickups.push({ kind: 'heal', v: 12, x, y, vx: (rnd() - .5) * 120, vy: (rnd() - .5) * 120, t: 0 }); return; }
+  const tot = Math.max(3, Math.round((6 + rnd() * 10) * cs * (locker ? 1.4 : 1))), n = 3;
+  for (let i = 0; i < n; i++) G.pickups.push({ kind: 'gold', v: Math.max(1, Math.round(tot / n)), x, y, vx: (rnd() - .5) * 160, vy: (rnd() - .5) * 160, t: 0 });
+}
+function genBreakables() {
+  for (const [kind, n] of [['bammo', 4], ['bhealth', 2]]) for (let i = 0; i < n; i++) {
+    const s = freeSpot(18, 420);
+    G.obstacles.push({ x: s.x, y: s.y, r: 17, kind, breakable: true, low: true, rot: (rnd() - .5) * .5, seed: rnd() });
+  }
+}
+function breakCrate(o) {
+  if (o.dead) return; o.dead = true; G.obsDirty = true; AU.open();
+  addFx({ kind: 'burst', x: o.x, y: o.y, t: 0, life: .35, col: o.kind === 'bammo' ? '#e8d27a' : '#ff6a7a', n: 10, r: 14 });
+  if (o.kind === 'bhealth') { for (let i = 0; i < 2; i++) G.pickups.push({ kind: 'heal', v: 12, x: o.x, y: o.y, vx: (rnd() - .5) * 140, vy: (rnd() - .5) * 140, t: 0 }); return; }
+  const types = ammoTypes(), cur = curGun();
+  const order = cur ? [cur.type, ...types.filter(t => t !== cur.type)] : types;
+  order.slice(0, 2).forEach((t, i) => {
+    const g = G.loadout.find(q => q && q.type === t), m = g ? stats(g).mag : 10;
+    G.pickups.push({ kind: 'ammo', at: t, v: Math.max(1, Math.round(m * (i ? .6 : 1.2))), x: o.x, y: o.y, vx: (rnd() - .5) * 140, vy: (rnd() - .5) * 140, t: 0 });
+  });
+}
+
+// ---------------- fog of war ----------------
+function fogInit() { G.fogN = Math.ceil(WORLD / FOG_CELL); G.fog = new Uint8Array(G.fogN * G.fogN); G.fogT = 0; }
+function fogReveal() {
+  if (!G.fog) return;
+  const n = G.fogN, R = clamp(Math.hypot(VW, VH) / 2 / ZOOM * .85, 420, 900), R2 = R * R;
+  const i0 = Math.max(0, Math.floor((P.x - R) / FOG_CELL)), i1 = Math.min(n - 1, Math.floor((P.x + R) / FOG_CELL));
+  const j0 = Math.max(0, Math.floor((P.y - R) / FOG_CELL)), j1 = Math.min(n - 1, Math.floor((P.y + R) / FOG_CELL));
+  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) if (dist2((i + .5) * FOG_CELL, (j + .5) * FOG_CELL, P.x, P.y) < R2) G.fog[j * n + i] = 1;
+}
+function seen(x, y) {
+  if (!G.fog) return true;
+  const n = G.fogN, i = clamp(Math.floor(x / FOG_CELL), 0, n - 1), j = clamp(Math.floor(y / FOG_CELL), 0, n - 1);
+  return G.fog[j * n + i] === 1;
+}
+function onScreen(x, y, m = 0) { return Math.abs(x - G.cam.x) < VW / 2 / ZOOM + m && Math.abs(y - G.cam.y) < VH / 2 / ZOOM + m; }
+
+// ---------------- optional missions ----------------
+const MISSION_INFO = {
+  bounty: { name: 'Bounty beacon', col: '#ffcf3a' },
+  hold:   { name: 'Uplink',        col: '#5ff2ff' },
+  nest:   { name: 'Scav den',      col: '#ff7a5a' },
+};
+function genMissions() {
+  G.missions = [];
+  const types = ['bounty', 'hold', 'nest'].sort(() => rnd() - .5).slice(0, rnd() < .65 ? 3 : 2);
+  for (const type of types) {
+    let s = null;
+    for (let k = 0; k < 40; k++) { const c = freeSpot(70, 800); if (!G.missions.some(m => dist2(c.x, c.y, m.x, m.y) < 1000 * 1000)) { s = c; break; } }
+    if (!s) s = freeSpot(70, 700);
+    const m = { type, x: s.x, y: s.y, found: false, state: 'idle', charge: 0, waveT: 0, t: 0 };
+    G.missions.push(m);
+    if (type === 'bounty') G.obstacles.push({ x: s.x, y: s.y, r: 20, kind: 'beacon', low: true, rot: 0, seed: 0, m });
+    if (type === 'hold') G.obstacles.push({ x: s.x, y: s.y, r: 18, kind: 'pylon', low: true, rot: 0, seed: 0, m });
+    if (type === 'nest') {
+      const e = spawnEnemy('bruiser', s.x, s.y);
+      const lv = enemyLevelF();
+      Object.assign(e, { nest: m, ai: 'nest', id: 'nest', r: 50, hx: s.x, hy: s.y, speed: 0, elite: false, immune: null, affix: null, gun: null, ag: null, hpType: 'armor', shield: 0, maxShield: 0, spawnT: 2, kids: [] });
+      e.hp = e.maxHp = 285 * Math.pow(LEVEL_GROWTH, lv - 1) * 5 * (1 + .15 * (G.stage - 1));
+      e.gold = 2 * GOLD_K * diffNow() * 20;
+      m.e = e;
+    }
+  }
+}
+function missionTick(dt) {
+  if (!G.missions || G.hub) return;
+  for (const m of G.missions) {
+    m.t += dt;
+    if (!m.found && (dist2(m.x, m.y, P.x, P.y) < 560 * 560 || onScreen(m.x, m.y, -40))) {
+      m.found = true; AU.loot(2);
+      UI.toast({ bounty: `Found a bounty beacon. Press its button to call ${G.wanted ? G.wanted.name : 'the target'} in.`, hold: 'Found an uplink. Stand in its ring to charge it, and hold off whatever comes.', nest: 'Found a scav den. It keeps spitting out scavs until you wreck it.' }[m.type] + ' Optional, with better rewards.', 'tip', 7000);
+    }
+    if (m.type === 'bounty' && m.state !== 'done' && G.wanted && G.wanted.done) { m.state = 'done'; }
+    if (m.type === 'hold' && m.state !== 'done') holdTick(m, dt);
+  }
+  // the portal hides until you find it
+  const p = G.portal;
+  if (p && !p.found && (dist2(p.x, p.y, P.x, P.y) < 520 * 520 || onScreen(p.x, p.y, -60))) {
+    p.found = true; AU.portal();
+    UI.toast('You found the portal. It stays on your minimap now.', 'tip', 5000);
+  }
+}
+const HOLD_R = 190, HOLD_TIME = 38;
+function holdTick(m, dt) {
+  const inside = dist2(m.x, m.y, P.x, P.y) < HOLD_R * HOLD_R;
+  if (m.state === 'idle') { if (inside) { m.state = 'active'; m.waveT = 1.5; UI.toast('Uplink charging. Stay in the ring.', 'tip', 4000); AU.boss(); } return; }
+  m.inside = inside;
+  m.charge = clamp(m.charge + (inside ? dt / HOLD_TIME : -dt / 90), 0, 1);
+  m.waveT -= dt;
+  if (m.waveT <= 0) { // waves come at the uplink from every side
+    m.waveT = 5.5 + rnd() * 2;
+    const pool = ['scav', 'scav', 'rat', 'gunner', ...(G.stage > 1 || G.stageTime > 50 ? ['bruiser', 'boomer'] : [])];
+    const n = 2 + Math.min(3, Math.floor(G.stage / 2)) + (rnd() < .4 ? 1 : 0);
+    for (let i = 0; i < n && G.enemies.length < 70; i++) {
+      const a = rnd() * Math.PI * 2, R = 650 + rnd() * 150;
+      const x = clamp(m.x + Math.cos(a) * R, 40, WORLD - 40), y = clamp(m.y + Math.sin(a) * R, 40, WORLD - 40);
+      if (hitWall(x, y) || bldAt(x, y)) continue;
+      const e = spawnEnemy(pick(pool), x, y, rnd() < .08); e.rush = true;
+    }
+  }
+  if (m.charge >= 1) { m.state = 'done'; missionReward(m, m.x, m.y); }
+}
+function nestUpdate(e, dt) {
+  e.x = e.hx; e.y = e.hy; e.kx = 0; e.ky = 0;
+  const m = e.nest; if (!m.found) return;
+  e.kids = e.kids.filter(k => !k.dead);
+  if (dist2(e.x, e.y, P.x, P.y) > 1150 * 1150 || e.kids.length >= 6) return;
+  e.spawnT -= dt;
+  if (e.spawnT > 0) return;
+  e.spawnT = 4 + rnd() * 1.5;
+  const n = rnd() < .4 ? 2 : 1;
+  e.spawned = (e.spawned || 0) + n;
+  for (let i = 0; i < n; i++) {
+    const id = rnd() < .2 && G.stageTime > 25 ? 'gunner' : rnd() < .3 ? 'rat' : 'scav';
+    const k = spawnEnemy(id, e.x + (rnd() - .5) * 50, e.y + e.r + 18 + rnd() * 10, false); k.gold *= .5; e.kids.push(k);
+  }
+  addFx({ kind: 'ring', x: e.x, y: e.y + e.r, r: 6, R: 40, t: 0, life: .3, col: '#ff7a5a' });
+}
+function nestDied(e) {
+  const m = e.nest; m.state = 'done';
+  explode(e.x, e.y, 120, 0, 'explosive', null, { noChain: true });
+  G.cam.shake = Math.max(G.cam.shake, 10);
+  missionReward(m, e.x, e.y);
+}
+function missionReward(m, x, y) {
+  dropGems(x, y, 2);
+  if (m.type === 'hold') dropLoot(makeGun({ level: itemLevel(), luck: luckNow() + .1, floor: 2, pool: 'elite' }), x, y, 1.3);
+  if (m.type === 'nest') { dropLoot(makePart({ luck: luckNow() + .1, floor: 2, pool: 'market' }), x, y, 1.3); dropLoot(makeGun({ level: itemLevel(), luck: luckNow(), floor: 1, pool: 'crate' }), x, y, 1.3); }
+  const tot = Math.round(60 * costScale());
+  for (let i = 0; i < 8; i++) G.pickups.push({ kind: 'gold', v: Math.round(tot / 8), x, y, vx: (rnd() - .5) * 360, vy: (rnd() - .5) * 360, t: 0 });
+  G.stats.missions = (G.stats.missions || 0) + 1;
+  addText(x, y - 60, 'MISSION COMPLETE', MISSION_INFO[m.type].col, 1.5);
+  UI.toast(`Mission complete: ${MISSION_INFO[m.type].name}. Rewards dropped.`, 'tip', 5000);
+  AU.lvl();
+}
+function pressBeacon(m) {
+  const W = G.wanted; if (!W || m.state !== 'idle') return;
+  m.state = 'called'; W.called = true; W.spawnT = G.stageTime + 2.5;
+  AU.boss(); addFx({ kind: 'ring', x: m.x, y: m.y, r: 10, R: 160, t: 0, life: .6, col: '#ffcf3a' });
+  UI.toast(`You called ${W.name}. They're on the way. Bounty: ${W.bounty}g, gems and a rare-or-better gun.`, 'tip', 6000);
+}
+function missionLines() {
+  if (!G.missions || G.hub) return [];
+  return G.missions.filter(m => m.found).map(m => {
+    const I = MISSION_INFO[m.type], W = G.wanted;
+    let t = '', done = m.state === 'done';
+    if (m.type === 'bounty') t = done ? 'Bounty collected' : m.state === 'idle' ? `Bounty beacon · press it to call ${W ? W.name : 'the target'}` : W && W.e ? `Kill ${W.name} · ${W.bounty}g bounty` : `${W ? W.name : 'Target'} is on the way`;
+    if (m.type === 'hold') t = done ? 'Uplink charged' : m.state === 'idle' ? 'Uplink · stand in the ring to charge it' : `Hold the uplink · ${Math.floor(m.charge * 100)}%${m.inside ? '' : ' · get back in the ring'}`;
+    if (m.type === 'nest') t = done ? 'Scav den destroyed' : `Destroy the scav den · ${Math.ceil(m.e ? m.e.hp / m.e.maxHp * 100 : 0)}% left`;
+    return { t, done, col: I.col };
+  });
+}
+
+// ---------------- drawing ----------------
+function drawBldFloors(vis) {
+  for (const b of G.blds) {
+    if (!vis(b.x + b.w / 2, b.y + b.h / 2, Math.max(b.w, b.h))) continue;
+    const S = b.style;
+    ctx.fillStyle = 'rgba(0,0,0,.35)'; fr(b.x + 10, b.y + 12, b.w, b.h);
+    ctx.fillStyle = S.floor; fr(b.x, b.y, b.w, b.h);
+    ctx.save(); ctx.beginPath(); ctx.rect(b.x + WT, b.y + WT, b.w - 2 * WT, b.h - 2 * WT); ctx.clip();
+    ctx.fillStyle = S.tile; const T = S.name === 'diner' ? 36 : 48;
+    for (let yy = b.y; yy < b.y + b.h; yy += T) for (let xx = b.x; xx < b.x + b.w; xx += T) if (S.name === 'diner' ? ((xx - b.x) / T + (yy - b.y) / T) % 2 < 1 : (((xx * 7 + yy * 13) | 0) % 5 === 0)) fr(xx + 1, yy + 1, T - 2, T - 2);
+    ctx.restore();
+    for (const d of b.doors) { // door mats
+      const [o] = doorPts(b, d); ctx.fillStyle = 'rgba(0,0,0,.3)';
+      if (d.side === 'n' || d.side === 's') fr(d.c - DOOR / 2 + 8, (d.side === 'n' ? b.y - 22 : b.y + b.h + 4), DOOR - 16, 18); else fr((d.side === 'w' ? b.x - 22 : b.x + b.w + 4), d.c - DOOR / 2 + 8, 18, DOOR - 16);
+    }
+  }
+  for (const l of G.lootables) if (vis(l.x, l.y, 40)) drawLootable(l);
+}
+function drawBldWalls(vis) {
+  for (const b of G.blds) {
+    if (!vis(b.x + b.w / 2, b.y + b.h / 2, Math.max(b.w, b.h))) continue;
+    const S = b.style;
+    ctx.lineWidth = 2.5; ctx.strokeStyle = '#0c0c0e';
+    for (const w of b.walls) {
+      if (w.kind === 'wall') { ctx.fillStyle = S.wall; fr(w.x, w.y, w.w, w.h); ctx.strokeRect(w.x, w.y, w.w, w.h); ctx.fillStyle = S.top; fr(w.x + 3, w.y + 3, w.w - 6, Math.min(5, w.h - 6)); }
+      else if (w.kind === 'shelf') {
+        ctx.fillStyle = '#4a3a26'; fr(w.x, w.y, w.w, w.h); ctx.strokeRect(w.x, w.y, w.w, w.h);
+        const n = Math.floor(Math.max(w.w, w.h) / 22);
+        for (let i = 0; i < n; i++) { ctx.fillStyle = ['#8a6a3e', '#5c6b4a', '#7a2f25', '#2f4a6b'][(i + b.id) % 4]; const along = 6 + i * 22; if (w.w > w.h) fr(w.x + along, w.y + 6, 14, w.h - 12); else fr(w.x + 6, w.y + along, w.w - 12, 14); }
+      } else if (w.kind === 'table') {
+        ctx.fillStyle = 'rgba(0,0,0,.3)'; fr(w.x + 5, w.y + 6, w.w, w.h);
+        ctx.fillStyle = '#6b4a2c'; fr(w.x, w.y, w.w, w.h); ctx.strokeRect(w.x, w.y, w.w, w.h);
+        ctx.fillStyle = '#d9d6cc'; fr(w.x + 12, w.y + 10, 16, 12); ctx.fillStyle = '#2f4a6b'; fr(w.x + w.w - 34, w.y + w.h - 22, 20, 12);
+      }
+    }
+  }
+}
+function drawBldRoofs(vis) {
+  const inB = bldAt(P.x, P.y);
+  for (const b of G.blds) {
+    b.roofA += ((b === inB ? 0 : 1) - b.roofA) * Math.min(1, G.dtR * 9 || .15);
+    if (b.roofA < .02 || !vis(b.x + b.w / 2, b.y + b.h / 2, Math.max(b.w, b.h))) continue;
+    const S = b.style;
+    ctx.save(); ctx.globalAlpha = b.roofA;
+    ctx.fillStyle = S.roof; fr(b.x - 6, b.y - 6, b.w + 12, b.h + 12);
+    ctx.strokeStyle = '#0c0c0e'; ctx.lineWidth = 3; ctx.strokeRect(b.x - 6, b.y - 6, b.w + 12, b.h + 12);
+    ctx.strokeStyle = S.roofHi; ctx.lineWidth = 2;
+    for (let xx = b.x + 10; xx < b.x + b.w; xx += 18) { ctx.beginPath(); ctx.moveTo(xx, b.y); ctx.lineTo(xx, b.y + b.h); ctx.stroke(); }
+    ctx.fillStyle = 'rgba(0,0,0,.25)'; fr(b.x + b.w * .2, b.y + b.h * .3, 46, 34); fr(b.x + b.w * .65, b.y + b.h * .55, 30, 30); // vents
+    ctx.strokeStyle = '#0c0c0e'; ctx.strokeRect(b.x + b.w * .2, b.y + b.h * .3, 46, 34); ctx.strokeRect(b.x + b.w * .65, b.y + b.h * .55, 30, 30);
+    for (const d of b.doors) { // awnings over the doors
+      ctx.fillStyle = '#e2b13c';
+      if (d.side === 'n' || d.side === 's') fr(d.c - DOOR / 2, d.side === 'n' ? b.y - 10 : b.y + b.h - 2, DOOR, 12); else fr(d.side === 'w' ? b.x - 10 : b.x + b.w - 2, d.c - DOOR / 2, 12, DOOR);
+    }
+    if (b.roofA > .5) { ctx.font = 'bold 16px "Chakra Petch", sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(255,255,255,.28)'; ctx.fillText(S.name.toUpperCase(), b.x + b.w / 2, b.y + b.h / 2 + 6); }
+    ctx.restore();
+  }
+}
+function drawLootable(l) {
+  ctx.save(); ctx.translate(l.x, l.y); ctx.lineWidth = 2.5; ctx.strokeStyle = '#111';
+  if (l.kind === 'locker') {
+    ctx.rotate(l.rot);
+    ctx.fillStyle = l.open ? '#3d454d' : '#5b6b78'; fr(-18, -12, 36, 22); ctx.strokeRect(-18, -12, 36, 22);
+    ctx.strokeStyle = 'rgba(0,0,0,.5)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(0, -12); ctx.lineTo(0, 10); ctx.stroke();
+    if (l.open) { ctx.fillStyle = '#1b1f24'; fr(-16, -2, 32, 10); ctx.fillStyle = '#7a8a98'; fr(-26, 6, 10, 18); fr(16, 6, 10, 18); }
+    else { ctx.fillStyle = '#f3c544'; fr(-4, 0, 3, 5); fr(2, 0, 3, 5); ctx.fillStyle = 'rgba(0,0,0,.35)'; for (let i = 0; i < 3; i++) { fr(-14, -8 + i * 3, 10, 1.5); fr(4, -8 + i * 3, 10, 1.5); } }
+  } else {
+    ctx.fillStyle = l.open ? '#4a3a26' : '#8a6a3e'; fr(-13, -10, 26, 20); ctx.strokeRect(-13, -10, 26, 20);
+    if (!l.open) { ctx.strokeStyle = 'rgba(0,0,0,.45)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(-13, -10); ctx.lineTo(13, 10); ctx.moveTo(13, -10); ctx.lineTo(-13, 10); ctx.stroke(); }
+    else { ctx.fillStyle = '#1b1610'; fr(-10, -7, 20, 14); }
+  }
+  ctx.restore();
+  if (!l.open && dist2(l.x, l.y, P.x, P.y) < 300 * 300) { ctx.save(); ctx.globalAlpha = .45 + .35 * Math.sin(G.time * 4 + l.x); ctx.fillStyle = '#f3c544'; ctx.beginPath(); ctx.arc(l.x, l.y - 22, 3, 0, 7); ctx.fill(); ctx.restore(); }
+}
+function drawSupplyCrate(o) {
+  const ammo = o.kind === 'bammo';
+  ctx.save(); ctx.translate(o.x, o.y); ctx.rotate(o.rot);
+  ctx.lineWidth = 2.5; ctx.strokeStyle = '#111';
+  ctx.fillStyle = ammo ? '#4f5d3a' : '#e8e4da'; fr(-17, -13, 34, 26); ctx.strokeRect(-17, -13, 34, 26);
+  ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 1.5; for (const yy of [-6, 6]) { ctx.beginPath(); ctx.moveTo(-17, yy); ctx.lineTo(17, yy); ctx.stroke(); }
+  if (ammo) { ctx.fillStyle = '#e8d27a'; for (let i = 0; i < 4; i++) fr(-12 + i * 7, -4, 4, 8); }
+  else { ctx.fillStyle = '#c23a3a'; fr(-3, -9, 6, 18); fr(-9, -3, 18, 6); }
+  ctx.restore();
+}
+function drawBeacon(o) {
+  const m = o.m, on = m.state === 'idle', t = G.time;
+  ctx.save(); ctx.translate(o.x, o.y); ctx.lineWidth = 3; ctx.strokeStyle = '#111';
+  ctx.fillStyle = '#3a3a40'; fr(-22, -6, 44, 22); ctx.strokeRect(-22, -6, 44, 22); // base box
+  ctx.fillStyle = on ? (Math.sin(t * 6) > 0 ? '#ff3b2f' : '#8a1a14') : '#3a5a3a'; ctx.beginPath(); ctx.arc(0, 5, 6, 0, 7); ctx.fill(); ctx.stroke(); // the button
+  ctx.strokeStyle = '#8a8f99'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(0, -6); ctx.lineTo(0, -70); ctx.stroke(); // mast
+  ctx.lineWidth = 2; for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.moveTo(-10 + i * 2, -20 - i * 14); ctx.lineTo(10 - i * 2, -20 - i * 14); ctx.stroke(); }
+  ctx.fillStyle = '#ffcf3a'; ctx.shadowColor = '#ffcf3a'; ctx.shadowBlur = on ? 14 : 4; ctx.beginPath(); ctx.arc(0, -72, 4, 0, 7); ctx.fill();
+  if (on) for (let i = 0; i < 2; i++) { const k = (t * .8 + i / 2) % 1; ctx.globalAlpha = (1 - k) * .6; ctx.strokeStyle = '#ffcf3a'; ctx.lineWidth = 2; ctx.shadowBlur = 0; ctx.beginPath(); ctx.arc(0, -72, 8 + k * 40, -2.4, -.7); ctx.stroke(); }
+  ctx.restore();
+}
+function drawPylon(o) {
+  const m = o.m, t = G.time, col = m.state === 'done' ? '#8fe38a' : '#5ff2ff';
+  ctx.save(); ctx.translate(o.x, o.y);
+  ctx.globalAlpha = m.state === 'active' ? .22 + .08 * Math.sin(t * 5) : .12; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(0, 0, HOLD_R, 0, 7); ctx.fill();
+  ctx.globalAlpha = .8; ctx.strokeStyle = col; ctx.lineWidth = 4; ctx.setLineDash([18, 12]); ctx.lineDashOffset = -t * 30; ctx.beginPath(); ctx.arc(0, 0, HOLD_R, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+  if (m.charge > 0) { ctx.globalAlpha = 1; ctx.lineWidth = 9; ctx.beginPath(); ctx.arc(0, 0, HOLD_R - 12, -Math.PI / 2, -Math.PI / 2 + m.charge * Math.PI * 2); ctx.stroke(); }
+  ctx.globalAlpha = 1; ctx.lineWidth = 3; ctx.strokeStyle = '#111';
+  ctx.fillStyle = '#2b3138'; ctx.beginPath(); ctx.moveTo(-16, 14); ctx.lineTo(16, 14); ctx.lineTo(8, -40); ctx.lineTo(-8, -40); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = col; ctx.shadowColor = col; ctx.shadowBlur = 16; fr(-4, -36, 8, 40 * Math.max(.1, m.charge));
+  ctx.beginPath(); ctx.arc(0, -46, 7 + 2 * Math.sin(t * 4), 0, 7); ctx.fill();
+  ctx.restore();
+  if (m.charge > 0 && m.state !== 'done') { ctx.save(); ctx.font = 'bold 18px "Chakra Petch", sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = '#000'; const s = Math.floor(m.charge * 100) + '%'; ctx.strokeText(s, o.x, o.y + 40); ctx.fillStyle = col; ctx.fillText(s, o.x, o.y + 40); ctx.restore(); }
+}
+function drawNest(e) {
+  const t = G.time, w = 108, h = 84, x = e.x, y = e.y;
+  ctx.save(); ctx.translate(x, y); ctx.lineWidth = 3; ctx.strokeStyle = '#111';
+  shadow(6, 30, 60, 22);
+  ctx.fillStyle = '#5a4630'; fr(-w / 2, -h / 2, w, h); ctx.strokeRect(-w / 2, -h / 2, w, h);
+  ctx.fillStyle = '#7a5a3a'; for (let i = 0; i < 5; i++) fr(-w / 2 + 4 + i * 21, -h / 2 + 4, 17, h - 8);
+  ctx.fillStyle = '#3a3a40'; fr(-w / 2 - 6, -h / 2 - 8, w + 12, 14); ctx.strokeRect(-w / 2 - 6, -h / 2 - 8, w + 12, 14); // tin roof edge
+  ctx.fillStyle = '#120d0a'; fr(-18, h / 2 - 34, 36, 34); ctx.strokeRect(-18, h / 2 - 34, 36, 34); // doorway
+  ctx.fillStyle = '#ff5a3a'; ctx.globalAlpha = .5 + .4 * Math.sin(t * 5); fr(-10, h / 2 - 26, 4, 4); fr(5, h / 2 - 26, 4, 4); ctx.globalAlpha = 1; // eyes in the dark
+  ctx.fillStyle = '#c0281d'; ctx.font = 'bold 13px "Black Ops One", Impact, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('KEEP OUT', 0, -h / 2 + 30);
+  if (e.flash > 0) { ctx.globalAlpha = .35; ctx.fillStyle = '#fff'; fr(-w / 2, -h / 2, w, h); ctx.globalAlpha = 1; }
+  ctx.restore();
+  if (e.corr) { ctx.fillStyle = '#9be32e'; for (let i = 0; i < 3; i++) fr(x - 30 + i * 30, y + ((t * 25 + i * 9) % 20), 3, 6); }
+  if (e.burn) { ctx.fillStyle = '#ff6a2b'; for (let i = 0; i < 4; i++) fr(x - 40 + i * 26, y - 40 - ((t * 40 + i * 7) % 18), 5, 5); }
+  if (e.hp < e.maxHp) { const bw = 110, by = y - h / 2 - 22; ctx.fillStyle = 'rgba(0,0,0,.7)'; fr(x - bw / 2 - 1, by - 1, bw + 2, 7); ctx.fillStyle = '#e8c23a'; fr(x - bw / 2, by, bw * clamp(e.hp / e.maxHp, 0, 1), 5); }
+}
+
+// ============================================================
 // THE HIDEOUT: a walkable rest stop between stages.
 // Shops you walk up to, a test range, your lockup and the van out.
 // ============================================================
@@ -3297,9 +3960,9 @@ const HUB_BIOME = { name: 'The Hideout', ground: '#34322e', speck: '#403d37', da
 // the people who run the place
 const STORES = {
   chop: {
-    name: "Rusty's Chop Shop", owner: 'Rusty', role: 'gun mechanic', col: '#f08a2b', tabs: [['bench', 'Workbench'], ['market', 'Back room']],
+    name: "Rusty's Chop Shop", owner: 'Rusty', role: 'gun mechanic', col: '#f08a2b', tabs: [['bench', 'Workbench']],
     sign: "RUSTY'S CHOP SHOP", look: { skin: '#e0b38c', shirt: '#2f5a6b', hat: '#f08a2b', hair: '#3a2a1c', extra: 'mustache' },
-    quips: ['Bring them in. I make them illegal-er.', "That barrel's crying. You hear it? Crying.", 'Matching parts. Like socks, but for murder.', 'No receipts. No questions. No refunds.', 'You break it, you bolt it.', 'Back room has the good stuff. Keep your voice down.'],
+    quips: ['Bring them in. I make them illegal-er.', "That barrel's crying. You hear it? Crying.", 'Matching parts. Like socks, but for murder.', 'No receipts. No questions. No refunds.', 'You break it, you bolt it.', 'Parts go in, legends come out.'],
   },
   ammo: {
     name: 'Boomtown Ammo', owner: 'Big Bertha', role: 'ammo dealer', col: '#e8c33a', tabs: [['ammo', 'Ammo']],
@@ -3314,7 +3977,17 @@ const STORES = {
   gems: {
     name: "Madame Violet's Parlor", owner: 'Madame Violet', role: 'gem tuner', col: '#b36bff', tabs: [['gems', 'Tuning']],
     sign: 'MADAME VIOLET', look: { skin: '#d9a98a', shirt: '#5b2a8f', hat: '#7a3dc8', hair: '#141018', extra: 'orb' },
-    quips: ['The gems whisper. They say: pick a side.', "Spread yourself thin and the gems won't love you back.", 'One brand. One barrel. One destiny.', 'Bring me purple and I bring you power.', 'I see a shotgun in your future. Or a pistol. Mostly purple.', 'Elites and bosses carry gems. Take them. They will not mind. They are dead.'],
+    quips: ['The gems whisper. They say: pick a side.', 'Gold for gems? Of course. Gems for gold? Never.', 'One brand. One barrel. One destiny.', 'Bring me purple and I bring you power.', 'I see a shotgun in your future. Or a pistol. Mostly purple.', 'Elites and bosses carry gems. Take them. They will not mind. They are dead.'],
+  },
+  fparts: {
+    name: "Nico's Parts Stall", owner: 'Nine-Finger Nico', role: 'parts fence', col: '#3ad1c4', tabs: [['fparts', 'Parts']],
+    sign: 'NICO · PARTS', look: { skin: '#d9a98a', shirt: '#1f4f4a', hat: '#3ad1c4', hair: '#2a1a10', extra: 'mustache' },
+    quips: ['Every part genuine. Genuinely stolen.', "Don't ask about the other finger.", 'Fresh off a truck. The truck is also for sale.', 'No receipts. No regrets. Some regrets.', 'I sell. Rusty bolts. Everybody wins.', 'Want different stock? I got cousins with more trucks.'],
+  },
+  fguns: {
+    name: "Lady Lux's Gun Rack", owner: 'Lady Lux', role: 'gun fence', col: '#ff6fb1', tabs: [['fguns', 'Guns']],
+    sign: 'LUX · HOT GUNS', look: { skin: '#c98d5e', shirt: '#5a1f3f', hat: '#ff6fb1', hair: '#f3e0c0', extra: 'shades' },
+    quips: ['Pre-owned. Pre-loved. Pre-fired.', 'Every one of these has a story. Most end badly.', 'Serial numbers? Never heard of them, darling.', 'Try it on the range. Then pay me.', 'I only sell to people I like. Today I like gold.', 'That one used to belong to a cop. Long story.'],
   },
   lockup: { name: 'Your Lockup', owner: null, role: 'storage', col: '#9aa3ad', tabs: [['lockup', 'Lockup']], quips: [] },
   exit: { name: 'The Van', owner: 'Wheels', role: 'driver', col: '#5ff2ff', tabs: [], quips: ['Engine\'s warm. Say the word.', 'Seatbelts are for people with plans.', 'Next stop: trouble.'] },
@@ -3324,6 +3997,11 @@ const HUB_BUILDINGS = [
   { kind: 'ammo', x: 1320, y: 1030, w: 280, h: 230 },
   { kind: 'medic', x: 1680, y: 1030, w: 280, h: 230 },
   { kind: 'gems', x: 2040, y: 1020, w: 300, h: 240 },
+];
+// open-air fence stalls: one for parts, one for guns
+const HUB_STALLS = [
+  { kind: 'fparts', x: 1290, y: 1700, w: 200, h: 78 },
+  { kind: 'fguns', x: 2170, y: 1580, w: 200, h: 78 },
 ];
 
 // ---------------- gems + focus upgrades ----------------
@@ -3393,13 +4071,14 @@ function genGemOffers() {
   while (out.length < 3 && out.length < all.length) take(all);
   G.gemOffers = out;
 }
+function gemGoldPrice() { return Math.round(55 * costScale() * Math.pow(1.35, UI.bench.gemBuys || 0)); }
 function dropGems(x, y, n) {
   for (let i = 0; i < n; i++) G.pickups.push({ kind: 'gem', v: 1, x, y, vx: (rnd() - .5) * 260, vy: (rnd() - .5) * 260, t: 0 });
 }
 
 // ---------------- the hideout world ----------------
 function startHub() {
-  G.hub = true; G.state = 'play';
+  G.hub = true; G.state = 'play'; G.blds = []; G.lootables = []; G.missions = []; G.fog = null;
   G.enemies = []; G.bullets = []; G.ebullets = []; G.pickups = []; G.loot = []; G.fx = []; G.texts = []; G.boss = null; G.hazards = []; G.wanted = null; G.chests = [];
   G.eHold = null; G.leaveWarn = -99;
   legReset();
@@ -3421,6 +4100,10 @@ function genHub() {
     G.stations.push({ kind: b.kind, x: b.x + b.w / 2, y: b.y + b.h + 36, r: 85, b });
   }
   // the range: fenced lane on the left
+  for (const b of HUB_STALLS) {
+    G.walls.push({ ...b, kind: 'stall', store: b.kind });
+    G.stations.push({ kind: b.kind, x: b.x + b.w / 2, y: b.y + b.h + 36, r: 85, b });
+  }
   G.walls.push({ kind: 'fence', x: 810, y: 1400, w: 420, h: 12 }, { kind: 'fence', x: 1222, y: 1400, w: 12, h: 120 }, { kind: 'fence', x: 1222, y: 2010, w: 12, h: 140 });
   // lockup, couch, van
   G.walls.push({ kind: 'lockup', x: 1560, y: 1578, w: 80, h: 46 });
@@ -3487,6 +4170,7 @@ function drawNPC(c, kind, x, y, s, t) {
   if (L.hair && kind !== 'gems') { c.fillStyle = L.hair; c.beginPath(); c.arc(0, -11, 12, Math.PI * 1.05, Math.PI * 1.95); c.fill(); }
   // eyes
   c.fillStyle = '#111'; c.beginPath(); c.arc(-4.2, -8, 1.7, 0, 7); c.arc(4.2, -8, 1.7, 0, 7); c.fill();
+  if (L.extra === 'shades') { c.fillStyle = '#111'; c.fillRect(-9, -11, 7, 4); c.fillRect(2, -11, 7, 4); c.fillRect(-2, -10, 4, 1.5); c.fillStyle = '#ff6fb1'; c.fillRect(-8, -10.5, 2, 1); c.fillRect(3, -10.5, 2, 1); }
   if (L.extra === 'mustache') { c.fillStyle = L.hair; c.beginPath(); c.ellipse(-3.5, -2, 4.5, 2, .2, 0, 7); c.ellipse(3.5, -2, 4.5, 2, -.2, 0, 7); c.fill(); }
   else { c.strokeStyle = '#3a2018'; c.lineWidth = 1.6; c.beginPath(); c.arc(0, -3, 3.5, .3, Math.PI - .3); c.stroke(); c.strokeStyle = '#111'; c.lineWidth = 2.2; }
   if (kind === 'medic') { // head mirror + stitches
@@ -3494,6 +4178,8 @@ function drawNPC(c, kind, x, y, s, t) {
     c.strokeStyle = '#8a2b2b'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(4, -14); c.lineTo(9, -6); for (let i = 0; i < 3; i++) { c.moveTo(5 + i * 1.6, -12 + i * 2.6 - 1.5); c.lineTo(8 + i * 1.6, -12 + i * 2.6 - 2.5); } c.stroke();
   }
   if (kind === 'chop') { c.fillStyle = L.hat; c.beginPath(); c.arc(0, -12, 12.5, Math.PI, 0); c.fill(); c.stroke(); c.fillRect(-2, -14, 20, 4); c.strokeRect(-2, -14, 20, 4); }
+  if (kind === 'fparts') { c.fillStyle = L.hat; c.beginPath(); c.ellipse(0, -18, 15, 4, 0, 0, 7); c.fill(); c.stroke(); c.beginPath(); c.rect(-9, -28, 18, 10); c.fill(); c.stroke(); c.fillStyle = '#111'; c.fillRect(-9, -21, 18, 2.5); }
+  if (kind === 'fguns') { c.fillStyle = L.hair; c.beginPath(); c.ellipse(-12, -2, 5, 10, .2, 0, 7); c.ellipse(12, -2, 5, 10, -.2, 0, 7); c.fill(); c.fillStyle = '#ffcf3a'; c.beginPath(); c.arc(-12, 3, 2, 0, 7); c.arc(12, 3, 2, 0, 7); c.fill(); }
   if (kind === 'ammo') { c.fillStyle = L.hat; c.beginPath(); c.arc(0, -12, 12.4, Math.PI, 0); c.fill(); c.stroke(); c.beginPath(); c.moveTo(10, -14); c.lineTo(18, -18); c.lineTo(16, -10); c.closePath(); c.fill(); c.stroke(); c.fillStyle = '#fff'; c.beginPath(); c.arc(-5, -17, 1.4, 0, 7); c.arc(2, -19, 1.4, 0, 7); c.fill(); }
   if (kind === 'gems') {
     c.fillStyle = L.hat; c.beginPath(); c.moveTo(-14, -6); c.quadraticCurveTo(-16, -26, 0, -24); c.quadraticCurveTo(16, -26, 14, -6); c.quadraticCurveTo(0, -18, -14, -6); c.fill(); c.stroke();
@@ -3589,6 +4275,29 @@ function drawBuilding(w) {
   if (k === 'ammo') { ctx.fillStyle = '#8a6a3e'; for (let i = 0; i < 3; i++) { fr(w.x + 10 + i * 26, fy + fh - 22, 22, 18); ctx.strokeStyle = '#111'; ctx.lineWidth = 2; ctx.strokeRect(w.x + 10 + i * 26, fy + fh - 22, 22, 18); } }
   ctx.restore();
 }
+function drawStall(w) {
+  const k = w.store, S = STORES[k], t = G.time, parts = k === 'fparts';
+  ctx.save(); ctx.lineJoin = 'round'; ctx.lineWidth = 3; ctx.strokeStyle = '#111';
+  ctx.fillStyle = 'rgba(0,0,0,.35)'; fr(w.x + 8, w.y + 10, w.w, w.h);
+  // poles and striped awning
+  ctx.fillStyle = '#3a3a40'; fr(w.x + 4, w.y - 60, 6, 84); fr(w.x + w.w - 10, w.y - 60, 6, 84);
+  drawNPC(ctx, k, w.x + w.w / 2, w.y + 4, 1.05, t);
+  const cols = parts ? ['#3ad1c4', '#123a36'] : ['#ff6fb1', '#3a1228'], n = 9, aw = w.w + 24, ax = w.x - 12;
+  for (let i = 0; i < n; i++) { ctx.fillStyle = cols[i % 2]; fr(ax + i * aw / n, w.y - 74, aw / n + .5, 18); }
+  ctx.strokeRect(ax, w.y - 74, aw, 18);
+  for (let i = 0; i < n; i++) { ctx.fillStyle = cols[i % 2]; ctx.beginPath(); ctx.arc(ax + (i + .5) * aw / n, w.y - 56, aw / n / 2, 0, Math.PI); ctx.fill(); }
+  // the table, with this visit's stock laid out on it
+  ctx.fillStyle = parts ? '#2a4a46' : '#4a2038'; fr(w.x, w.y + 22, w.w, w.h - 22); ctx.strokeRect(w.x, w.y + 22, w.w, w.h - 22);
+  ctx.fillStyle = parts ? '#1b302d' : '#2e1424'; fr(w.x, w.y + 22, w.w, 8);
+  ctx.restore();
+  const stock = (parts ? UI.bench.fparts : UI.bench.fguns) || [];
+  stock.forEach((m, i) => { if (m.sold) return; const sx = w.x + (i + .5) * w.w / stock.length; drawItemIcon(m.it, sx, w.y + 46 + (i % 2) * 6, parts ? 20 : 26); });
+  // sign
+  ctx.save(); ctx.font = 'bold 17px "Chakra Petch", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const sw = ctx.measureText(S.sign).width + 28, sx = w.x + w.w / 2 - sw / 2, sy = w.y - 108;
+  ctx.fillStyle = '#121418'; fr(sx, sy, sw, 30); ctx.strokeStyle = S.col; ctx.lineWidth = 2.5; ctx.strokeRect(sx, sy, sw, 30);
+  ctx.shadowColor = S.col; ctx.shadowBlur = 12; ctx.fillStyle = S.col; ctx.fillText(S.sign, w.x + w.w / 2, sy + 16); ctx.restore();
+}
 function drawHubFloor() {
   const H = HUB;
   ctx.fillStyle = groundPat || HUB_BIOME.ground; fr(H.x0, H.y0, H.x1 - H.x0, H.y1 - H.y0);
@@ -3612,6 +4321,7 @@ function drawHubProps() {
   const t = G.time;
   for (const w of G.walls) {
     if (w.kind === 'building') drawBuilding(w);
+    else if (w.kind === 'stall') drawStall(w);
     else if (w.kind === 'fence') { ctx.fillStyle = '#5c6168'; fr(w.x, w.y, w.w, w.h); ctx.strokeStyle = '#111'; ctx.lineWidth = 2; ctx.strokeRect(w.x, w.y, w.w, w.h); }
     else if (w.kind === 'lockup') drawLockupChest(ctx, w.x + w.w / 2, w.y + w.h / 2 + 4, 1.15, t);
     else if (w.kind === 'couch') {
@@ -3643,7 +4353,7 @@ function drawHubOver() {
   for (const s of G.stations) {
     const d = Math.hypot(P.x - s.x, P.y - s.y), q = G.quips[s.kind];
     if (!q || d > 260) continue;
-    if (s.b) bubble(s.x, s.b.y + s.b.h - 150, q, STORES[s.kind].col);
+    if (s.b) bubble(s.x, s.b.kind === 'fparts' || s.b.kind === 'fguns' ? s.b.y - 130 : s.b.y + s.b.h - 150, q, STORES[s.kind].col);
     else if (s.kind === 'exit') bubble(2255, 2000, q, STORES.exit.col);
   }
 }
@@ -3728,11 +4438,13 @@ function draw() {
   const hw = VW / 2 / ZOOM + 120, hh = VH / 2 / ZOOM + 120;
   const vis = (x, y, r = 0) => Math.abs(x - cx) < hw + r && Math.abs(y - cy) < hh + r;
 
+  if (!G.hub) drawBldFloors(vis);
   if (G.hub) drawHubProps(); else drawPortal(vis);
   for (const ch of G.chests) if (vis(ch.x, ch.y, 80)) drawChest(ch);
   for (const L of G.loot) if (vis(L.x, L.y)) drawLoot(L);
   for (const p of G.pickups) if (vis(p.x, p.y)) drawPickup(p);
-  for (const o of G.obstacles) if (vis(o.x, o.y, o.r)) drawObstacle(o);
+  for (const o of G.obstacles) if (vis(o.x, o.y, o.kind === 'pylon' ? HOLD_R : o.r + 70)) drawObstacle(o);
+  if (!G.hub) drawBldWalls(vis);
   // bomb telegraphs
   drawHazards();
   for (const b of G.ebullets) if (b.bomb) { ctx.save(); ctx.globalAlpha = .25 + .2 * Math.sin(G.time * 20); ctx.fillStyle = b.pool ? '#7bd32e' : '#ff3b2f'; ctx.beginPath(); ctx.arc(b.tx, b.ty, b.blast, 0, 7); ctx.fill(); ctx.restore(); }
@@ -3744,6 +4456,7 @@ function draw() {
   for (const b of G.bullets) if (vis(b.x, b.y)) drawBullet(b);
   for (const b of G.ebullets) if (vis(b.x, b.y)) drawEBullet(b);
   for (const f of G.fx) if (vis(f.x, f.y, 120)) drawFx(f);
+  if (!G.hub) drawBldRoofs(vis);
   if (G.hub) drawHubOver();
   drawTexts();
   drawPrompt();
@@ -3759,6 +4472,9 @@ function fr(x, y, w, h) { ctx.beginPath(); ctx.rect(x, y, w, h); ctx.fill(); }
 function shadow(x, y, rx, ry) { ctx.fillStyle = 'rgba(0,0,0,.32)'; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); ctx.fill(); }
 
 function drawObstacle(o) {
+  if (o.kind === 'bammo' || o.kind === 'bhealth') { drawSupplyCrate(o); return; }
+  if (o.kind === 'beacon') { drawBeacon(o); return; }
+  if (o.kind === 'pylon') { drawPylon(o); return; }
   const B = G.biome;
   shadow(o.x + 6, o.y + 8, o.r * 1.02, o.r * .9);
   ctx.save(); ctx.translate(o.x, o.y); ctx.rotate(o.rot);
@@ -3853,6 +4569,7 @@ function drawChest(ch) {
   if (!open) costLabel(ch, ch.y + 30);
 }
 function costLabel(ch, y) {
+  if (!ch.cost) return;
   const can = G.gold >= ch.cost;
   ctx.save(); ctx.font = 'bold 13px "Chakra Petch", sans-serif'; ctx.textAlign = 'center';
   ctx.lineWidth = 3; ctx.strokeStyle = '#000'; ctx.strokeText(ch.cost + 'g', ch.x, y);
@@ -3964,6 +4681,7 @@ function drawEnemyBody(e, r) {
 }
 function drawEnemy(e) {
   if (e.dummy) { drawDummy(e); return; }
+  if (e.nest) { drawNest(e); return; }
   const t = e.t;
   if (e.boss) {
     ctx.save(); ctx.translate(e.x, e.y); ctx.globalAlpha = e.alpha != null ? e.alpha : 1;
@@ -4003,7 +4721,8 @@ function drawEnemy(e) {
     ctx.scale(.58, .58); ctx.lineWidth = 1.8; drawGun(ctx, e.gun, { glow: false }); ctx.restore();
     if (e.aiming) { ctx.save(); ctx.globalAlpha = .6 + .4 * Math.sin(G.time * 40); ctx.fillStyle = e.bcol || '#ff5a3a'; ctx.beginPath(); ctx.arc(x + Math.cos(face) * (r + 22), y + Math.sin(face) * (r + 22), 4, 0, 7); ctx.fill(); ctx.restore(); }
   }
-  if (e.ai === 'ranged' && e.aiming) { ctx.save(); ctx.globalAlpha = .5 + .4 * Math.sin(G.time * 40); ctx.strokeStyle = '#ff5a3a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, r + 6, 0, 7); ctx.stroke(); ctx.restore(); }
+  if (e.berserk) { ctx.save(); ctx.translate(x, y); ctx.rotate(face); ctx.fillStyle = '#d8202a'; fr(-r * .2, -r * .95, r * .5, r * 1.9); ctx.fillRect(-r * .9, -3, r * .7, 3); ctx.restore(); }
+  if ((e.ai === 'ranged' || e.ai === 'brute') && e.aiming) { ctx.save(); ctx.globalAlpha = .5 + .4 * Math.sin(G.time * 40); ctx.strokeStyle = '#ff5a3a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, r + 6, 0, 7); ctx.stroke(); ctx.restore(); }
   if (e.id === 'boomer') {
     ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.arc(x, y - r - 7, 2.5 + Math.random() * 1.5, 0, 7); ctx.fill();
     if (e.fuse > 0 && Math.sin(t * 50) > 0) { ctx.globalAlpha = .7; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
@@ -4014,11 +4733,11 @@ function drawEnemy(e) {
   if (e.corr) { ctx.fillStyle = '#9be32e'; for (let i = 0; i < 2; i++) fr(x - r * .5 + i * r, y + r * .2 + ((t * 25 + i * 9) % 12), 3, 5); }
   if (e.slowT > 0) { ctx.globalAlpha = .35; ctx.fillStyle = '#aef0ff'; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
   if (e.slagT > 0) { ctx.globalAlpha = .55; ctx.strokeStyle = '#c66bff'; ctx.lineWidth = 3; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.arc(x, y, r + 2, t * 2, t * 2 + 6); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1; }
-  if (e.hp < e.maxHp || e.shield < e.maxShield) {
-    const w = Math.max(24, r * 2), by = y - r - 10;
-    ctx.fillStyle = 'rgba(0,0,0,.7)'; fr(x - w / 2 - 1, by - 1, w + 2, 5);
-    ctx.fillStyle = e.hpType === 'armor' ? '#e8c23a' : '#e54b3c'; fr(x - w / 2, by, w * clamp(e.hp / e.maxHp, 0, 1), 3);
-    if (e.maxShield > 0) { ctx.fillStyle = '#5fb8ff'; fr(x - w / 2, by - 3, w * clamp(e.shield / e.maxShield, 0, 1), 2); }
+  if (e.hp < e.maxHp || e.shield < e.maxShield) { // red = flesh, yellow = armor, blue = shield
+    const w = Math.max(28, r * 2.2), by = y - r - 11, sh = e.maxShield > 0;
+    ctx.fillStyle = 'rgba(0,0,0,.75)'; fr(x - w / 2 - 1, by - (sh ? 4 : 1), w + 2, sh ? 9 : 6);
+    ctx.fillStyle = e.hpType === 'armor' ? '#f0c32e' : '#e54b3c'; fr(x - w / 2, by, w * clamp(e.hp / e.maxHp, 0, 1), 4);
+    if (sh) { ctx.fillStyle = '#5fb8ff'; fr(x - w / 2, by - 3, w * clamp(e.shield / e.maxShield, 0, 1), 2.5); }
   }
 }
 
@@ -4206,7 +4925,9 @@ function drawPrompt() {
     const h = G.eHold;
     if (h && h.L === L && !h.done && item.kind === 'gun') { ctx.save(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(L.x, L.y - 6, 26, -Math.PI / 2, -Math.PI / 2 + Math.min(1, h.t / .45) * Math.PI * 2); ctx.stroke(); ctx.restore(); }
   }
-  else if (it.kind === 'chest') { const D = CHESTS[it.ch.kind]; x = it.ch.x; y = it.ch.y - 52; txt = (it.ch.kind === 'brand' ? BRANDS[it.ch.brand].name + ' Locker' : D.name) + ' · ' + it.ch.cost + 'g'; if (G.gold < it.ch.cost) col = '#ff7a5a'; }
+  else if (it.kind === 'chest') { const D = CHESTS[it.ch.kind]; x = it.ch.x; y = it.ch.y - 52; txt = (it.ch.cost ? '' : 'Open ') + (it.ch.kind === 'brand' ? BRANDS[it.ch.brand].name + ' Locker' : D.name) + (it.ch.cost ? ' · ' + it.ch.cost + 'g' : ''); if (G.gold < it.ch.cost) col = '#ff7a5a'; }
+  else if (it.kind === 'lootable') { x = it.l.x; y = it.l.y - 34; txt = it.l.kind === 'locker' ? 'Open locker' : 'Open box'; }
+  else if (it.kind === 'beacon') { x = it.m.x; y = it.m.y - 96; col = '#ffcf3a'; txt = 'Call the bounty'; sub = G.wanted ? G.wanted.name + ' · ' + G.wanted.bounty + 'g bounty, gems and a rare gun' : null; }
   else if (it.kind === 'offer') { x = it.o.x; y = it.o.y - 34; txt = 'Buy · ' + it.ch.cost + 'g'; if (G.gold < it.ch.cost) col = '#ff7a5a'; }
   else if (it.kind === 'station') { const st = it.s, S = STORES[st.kind]; x = st.x; y = st.y - 44; col = S.col; txt = st.kind === 'exit' ? 'Ride to stage ' + (G.stage + 1) : st.kind === 'lockup' ? 'Open your lockup' : S.name; if (st.kind === 'exit') sub = 'Press twice. The shops stay here.'; }
   else { x = G.portal.x; y = G.portal.y - 84; txt = G.portal.state === 'idle' ? 'Summon the boss' : 'Leave for the Hideout'; col = G.portal.state === 'open' ? '#5ff2ff' : '#c991ff'; }
@@ -4215,14 +4936,13 @@ function drawPrompt() {
   ctx.fillStyle = 'rgba(10,10,12,.85)'; fr(x - w / 2, y - 18, w, 26);
   ctx.strokeStyle = col; ctx.lineWidth = 1.5; ctx.strokeRect(x - w / 2, y - 18, w, 26);
   ctx.fillStyle = col; ctx.fillText(label, x, y);
-  if (it.kind === 'chest') sub = CHESTS[it.ch.kind].desc;
+  if (it.kind === 'chest') sub = it.ch.kind === 'brand' ? 'A ' + BRANDS[it.ch.brand].name + ' gun, mostly its own parts' : CHESTS[it.ch.kind].desc.replace(' · free', '').replace(' Free.', '');
   if (sub) { ctx.font = '13px "Chakra Petch", sans-serif'; ctx.lineWidth = 3; ctx.strokeStyle = '#000'; ctx.strokeText(sub, x, y + 22); ctx.fillStyle = subCol; ctx.fillText(sub, x, y + 22); }
   ctx.restore();
 }
 
 function drawOffscreen(cx, cy) {
   const targets = [];
-  if (!G.hub && G.portal.state !== 'boss') targets.push({ x: G.portal.x, y: G.portal.y, col: G.portal.state === 'open' ? '#5ff2ff' : '#a86bff' });
   if (G.boss && !G.boss.dead) targets.push({ x: G.boss.x, y: G.boss.y, col: '#ff3b2f' });
   if (G.wanted && G.wanted.e && !G.wanted.e.dead) targets.push({ x: G.wanted.e.x, y: G.wanted.e.y, col: '#ffcf3a' });
   for (const t of targets) {
@@ -4339,6 +5059,7 @@ function modsHTML(p) {
 function partExtra(p) {
   let h = '';
   if (p.leg) { const L = LEG[p.leg]; h += `<div class="c-red">${esc(L.desc)}</div><div class="c-flav">“${esc(L.flavor)}”</div>`; }
+  if (p.cursed) h += `<div class="c-red cursed">${esc(CURSES[p.curse].desc)}</div><div class="c-fit">Erratic: the numbers above reshuffle every few seconds. ${esc(curseRangeText(p))}.</div><div class="c-curse">Once bolted to a gun, it never comes off.</div>`;
   if (p.special && SPECIAL_DESC[p.special]) h += `<div class="c-red">${esc(SPECIAL_DESC[p.special])}</div>`;
   if (p.slot === 'accessory' && p.prefix) h += `<div class="c-fit">Gives the gun the <b>${esc(p.prefix)}</b> prefix</div>`;
   if (p.slot === 'element' && p.elem && p.elem !== 'prism') h += `<div class="c-fit" style="color:${elemCol(p.elem)}">${esc(ELEMENTS[p.elem].desc)}</div>`;
@@ -4350,7 +5071,7 @@ function partCard(p, o = {}) {
   <div class="c-sub">${RAR[r].name} · ${esc(partSub(p))}</div>
   <img class="c-img" style="max-width:150px" src="${partImage(p, 150, 90)}" alt="">
   ${modsHTML(p)}${partExtra(p)}
-  <div class="c-fit">Factory fit on ${esc(BRANDS[p.brand].name)} guns: bonuses ×1.5</div>${o.note ? `<div class="c-fit">${esc(o.note)}</div>` : ''}${o.cmp ? partCompareHTML(p, o.cmp) : ''}</div>`;
+  ${p.cursed ? '' : `<div class="c-fit">Factory fit on ${esc(BRANDS[p.brand].name)} guns: bonuses ×1.5</div>`}${o.note ? `<div class="c-fit">${esc(o.note)}</div>` : ''}${o.cmp ? partCompareHTML(p, o.cmp) : ''}</div>`;
 }
 function statGrid(S) {
   const cells = [['DMG', fmtNum(S.dmg) + (S.pellets > 1 ? '×' + S.pellets : '')], ['RATE', S.rate.toFixed(1)], ['MAG', S.mag], ['RELOAD', S.reload.toFixed(1) + 's'], ['ACC', S.acc], ['CRIT', pct(S.crit)]];
@@ -4469,11 +5190,13 @@ const UI = {
     if (!P) return;
     if (a === 'gold') G.gold += 500;
     if (a === 'loot') { for (let i = 0; i < 6; i++) dropLoot(makePart({ luck: 1 }), P.x, P.y, 1.4); for (let i = 0; i < 2; i++) dropLoot(makeGun({ level: itemLevel(), luck: 1 }), P.x, P.y, 1.4); }
-    if (a === 'legend') dropLoot(rnd() < .5 ? makePart({ rarity: 4 }) : makeGun({ rarity: 4, level: itemLevel() }), P.x, P.y, 1.2);
+    if (a === 'legend') dropLoot(rnd() < .5 ? makePart({ rarity: 4, noCursed: true }) : makeGun({ rarity: 4, level: itemLevel() }), P.x, P.y, 1.2);
+    if (a === 'cursed') dropLoot(makePart({ rarity: 5 }), P.x, P.y, 1.2);
+    if (a === 'reveal' && G.fog) { G.fog.fill(1); if (G.portal) G.portal.found = true; for (const m of G.missions) m.found = true; }
     if (a === 'boss' && G.portal.state === 'idle') summonBoss();
-    if (a === 'kill') for (const e of G.enemies) if (!e.boss) killEnemy(e);
+    if (a === 'kill') for (const e of G.enemies) if (!e.boss && !e.nest) killEnemy(e);
     if (a === 'god') { G.god = !G.god; this.toast('God mode ' + (G.god ? 'ON' : 'OFF')); }
-    if (a === 'wanted' && G.wanted && !G.wanted.e && !G.wanted.done) { G.wanted.spawnT = 0; G.portal.state === 'idle' && updateWanted(); }
+    if (a === 'wanted' && G.wanted && !G.wanted.e && !G.wanted.done) { G.wanted.called = true; G.wanted.spawnT = 0; const m = G.missions.find(q => q.type === 'bounty'); if (m) { m.found = true; m.state = 'called'; } updateWanted(); }
     if (a === 'stage') { $('pause').classList.add('hidden'); G.stage++; startStage(); return; }
     if (a === 'gems') { G.gems += 10; this.toast('+10 gems'); }
     if (a === 'shop') { $('pause').classList.add('hidden'); G.enemies = []; G.boss = null; G.portal.state = 'open'; G.state = 'play'; enterPortal(); return; }
@@ -4522,7 +5245,9 @@ const UI = {
       this.sb('hpBar', P.hp / P.maxHp); this.st('hpTxt', Math.ceil(P.hp) + ' / ' + P.maxHp);
     }
     if (G.hub) this.st('stageTxt', 'The Hideout · next up: stage ' + (G.stage + 1)); else this.st('stageTxt', (G.endless || G.stage > FINAL_STAGE ? 'Stage ' + G.stage + ' · endless' : 'Stage ' + G.stage + '/' + FINAL_STAGE) + ' · ' + G.biome.name);
-    const W = G.wanted; this.st('wantedTxt', !W ? '' : W.done ? 'Bounty collected: ' + W.name : W.e ? 'WANTED: ' + W.name + ' · ' + W.bounty + 'g bounty' : ''); $('wantedTxt').classList.toggle('done', !!(W && W.done));
+    this.st('wantedTxt', '');
+    const ml = missionLines(), mh = ml.length ? '<h4>Missions <small>optional</small></h4>' + ml.map(l => `<div class="ms ${l.done ? 'done' : ''}" style="--mc:${l.col}"><i></i>${esc(l.t)}</div>`).join('') : '';
+    if (mh !== this.mhLast) { this.mhLast = mh; $('missions').innerHTML = mh; $('missions').classList.toggle('hidden', !mh); }
     this.st('timerTxt', mmss(G.runTime));
     const d = diffNow(); let i = 0; while (d > DIFFS[i][0]) i++;
     const lo = i ? DIFFS[i - 1][0] : 1;
@@ -4531,7 +5256,7 @@ const UI = {
     this.sb('diffBar', (d - lo) / (DIFFS[i][0] - lo)); this.el.diffBar.style.background = DIFFS[i][2];
     const b = G.boss && !G.boss.dead ? G.boss : null;
     $('bossBox').classList.toggle('hidden', !b);
-    if (b) { this.st('bossName', b.D.name); this.sb('bossHp', b.hp / b.maxHp); this.sb('bossSh', b.maxShield ? b.shield / b.maxShield : 0);
+    if (b) { this.st('bossName', b.D.name); this.sb('bossHp', b.hp / b.maxHp); this.el.bossHp.classList.toggle('armor', b.hpType === 'armor'); this.sb('bossSh', b.maxShield ? b.shield / b.maxShield : 0);
       this.st('bossFlaw', G.hearts ? (G.bossHit ? 'Hit taken · no heart container' : 'Flawless so far · heart container on the line') : ''); $('bossFlaw').classList.toggle('lost', !!G.bossHit); }
     this.st('goldTxt', String(G.gold)); this.st('gemTxt', String(G.gems || 0)); $('mini').style.display = G.hub ? 'none' : '';
     const g = curGun();
@@ -4554,15 +5279,20 @@ const UI = {
     }
     if (this.frame % 6 === 0) this.minimap();
   },
+  // the minimap only shows what you've explored (fog of war); the portal appears once you've found it
   minimap() {
-    const c = $('mini'), x = c.getContext('2d'), s = 150 / WORLD;
-    x.fillStyle = '#0d0f12'; x.fillRect(0, 0, 150, 150);
-    x.fillStyle = '#2c2f35'; for (const o of G.obstacles) x.fillRect(o.x * s - 1.5, o.y * s - 1.5, 3, 3);
-    for (const ch of G.chests) { x.fillStyle = ch.open ? '#3a3a3a' : G.gold >= ch.cost ? '#f3c544' : '#8a7a4a'; x.fillRect(ch.x * s - 2, ch.y * s - 2, 4, 4); }
+    const c = $('mini'), x = c.getContext('2d'), M = c.width, s = M / WORLD;
+    x.fillStyle = '#050607'; x.fillRect(0, 0, M, M);
+    if (G.fog) { const n = G.fogN, cs = FOG_CELL * s; x.fillStyle = '#272b31'; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) if (G.fog[j * n + i]) x.fillRect(i * cs, j * cs, cs + .6, cs + .6); }
+    x.fillStyle = '#3a3e46'; for (const o of G.obstacles) if (seen(o.x, o.y) && !o.breakable) x.fillRect(o.x * s - 1.5, o.y * s - 1.5, 3, 3);
+    for (const b of G.blds) if (seen(b.x + b.w / 2, b.y + b.h / 2) || seen(b.x, b.y) || seen(b.x + b.w, b.y + b.h)) { x.fillStyle = '#4a4236'; x.fillRect(b.x * s, b.y * s, b.w * s, b.h * s); x.strokeStyle = '#8a8070'; x.lineWidth = 1; x.strokeRect(b.x * s, b.y * s, b.w * s, b.h * s); }
+    for (const o of G.obstacles) if (o.breakable && seen(o.x, o.y)) { x.fillStyle = o.kind === 'bammo' ? '#e8d27a' : '#ff6a7a'; x.fillRect(o.x * s - 1.5, o.y * s - 1.5, 3, 3); }
+    for (const ch of G.chests) if (seen(ch.x, ch.y)) { x.fillStyle = ch.open ? '#3a3a3a' : '#f3c544'; x.fillRect(ch.x * s - 2.5, ch.y * s - 2.5, 5, 5); }
     for (const L of G.loot) { x.fillStyle = RAR[itemRarity(L.item)].color; x.fillRect(L.x * s - 1.5, L.y * s - 1.5, 3, 3); }
-    x.fillStyle = '#e54b3c88'; for (const e of G.enemies) if (!e.boss) x.fillRect(e.x * s, e.y * s, 1.5, 1.5);
-    const p = G.portal; x.fillStyle = p.state === 'open' ? '#5ff2ff' : p.state === 'boss' ? '#ff3b2f' : '#a86bff';
-    x.beginPath(); x.arc(p.x * s, p.y * s, 5, 0, 7); x.fill();
+    x.fillStyle = '#e54b3c99'; for (const e of G.enemies) if (!e.boss && !e.nest && dist2(e.x, e.y, P.x, P.y) < 900 * 900) x.fillRect(e.x * s, e.y * s, 2, 2);
+    for (const m of G.missions || []) if (m.found) { const I = MISSION_INFO[m.type]; x.fillStyle = m.state === 'done' ? '#5a6a5a' : I.col; x.strokeStyle = '#000'; x.lineWidth = 1; x.beginPath(); x.moveTo(m.x * s, m.y * s - 5); x.lineTo(m.x * s + 5, m.y * s); x.lineTo(m.x * s, m.y * s + 5); x.lineTo(m.x * s - 5, m.y * s); x.closePath(); x.fill(); x.stroke(); }
+    const p = G.portal;
+    if (p.found || p.state !== 'idle') { x.fillStyle = p.state === 'open' ? '#5ff2ff' : p.state === 'boss' ? '#ff3b2f' : '#a86bff'; x.beginPath(); x.arc(p.x * s, p.y * s, 5, 0, 7); x.fill(); x.strokeStyle = '#000'; x.stroke(); }
     if (G.boss && !G.boss.dead) { x.fillStyle = '#ff3b2f'; x.beginPath(); x.arc(G.boss.x * s, G.boss.y * s, 4, 0, 7); x.fill(); }
     const we = G.wanted && G.wanted.e; if (we && !we.dead) { x.fillStyle = '#ffcf3a'; x.strokeStyle = '#000'; x.lineWidth = 1; x.beginPath(); x.moveTo(we.x * s - 5, we.y * s + 3); x.lineTo(we.x * s - 5, we.y * s - 3); x.lineTo(we.x * s - 2, we.y * s); x.lineTo(we.x * s, we.y * s - 4); x.lineTo(we.x * s + 2, we.y * s); x.lineTo(we.x * s + 5, we.y * s - 3); x.lineTo(we.x * s + 5, we.y * s + 3); x.closePath(); x.fill(); x.stroke(); }
     x.strokeStyle = '#ffffff55'; x.strokeRect((G.cam.x - VW / 2 / ZOOM) * s, (G.cam.y - VH / 2 / ZOOM) * s, VW / ZOOM * s, VH / ZOOM * s);
@@ -4597,7 +5327,7 @@ const UI = {
 
   // ---------------- WORKBENCH ----------------
   // a fresh visit to the hideout: new stock, new gem cards
-  hubRefresh() { this.genMarket(); this.bench.rerolls = 0; genGemOffers(); },
+  hubRefresh() { const B = this.bench; B.rerolls = { fparts: 0, fguns: 0 }; B.gemBuys = 0; this.genMarket(); genGemOffers(); },
   openStation(kind) {
     const B = this.bench, S = STORES[kind];
     G.state = 'shop'; B.mode = 'shop'; B.store = kind; B.tab = S.tabs[0][0]; B.sel = curGun() || G.loadout.find(Boolean); B.filter = 'all'; B.hover = null; B.pending = null;
@@ -4617,25 +5347,29 @@ const UI = {
     this.showScreen('bench'); $('hud').classList.add('hidden'); this.renderBench();
   },
   closeInv() { if (G.state !== 'inv') return; this.showScreen(null); G.state = 'play'; this.dirty = true; input.down = false; },
+  // the two fence stalls: Nico sells parts, Lux sells guns
+  genFence(k) {
+    const cs = costScale(), parts = k === 'fparts';
+    this.bench[k] = Array.from({ length: parts ? 4 : 3 }, () => {
+      const it = parts ? makePart({ pool: 'market', luck: luckNow() }) : makeGun({ level: itemLevel(), pool: 'market', luck: luckNow() });
+      return { it, price: Math.round((parts ? 25 : 50) * [1, 1.8, 3.4, 6.5, 12, 9][itemRarity(it)] * cs), sold: false };
+    });
+  },
   genMarket() {
     const cs = costScale();
-    this.bench.market = [0, 1, 2, 3].map(i => {
-      const it = i >= 2 ? makeGun({ level: itemLevel(), pool: 'market', luck: luckNow() }) : makePart({ pool: 'market', luck: luckNow() });
-      const r = itemRarity(it);
-      return { it, price: Math.round((it.kind === 'gun' ? 50 : 25) * [1, 1.8, 3.4, 6.5, 12][r] * cs), sold: false };
-    });
+    this.genFence('fparts'); this.genFence('fguns');
     this.bench.supplies = G.hearts ? [
       { k: 'heart', name: 'Bandage', desc: 'Heal 1 heart', price: Math.round(40 * cs), icon: 'full' },
       { k: 'armor', name: 'Armor plate', desc: 'Blocks one hit', price: Math.round(60 * cs), icon: 'armor' },
       { k: 'container', name: 'Heart container', desc: '+1 max heart (one per visit)', price: Math.round(260 * cs), icon: 'half' },
     ] : [];
   },
-  rerollCost() { return Math.round(20 * costScale() * (1 + this.bench.rerolls)); },
+  rerollCost(k) { const R = this.bench.rerolls || {}; return Math.round(20 * costScale() * (1 + (R[k] || 0))); },
   findItem(id) {
     for (const g of [...G.loadout, ...G.stash]) { if (!g) continue; if (g.id === id) return g; for (const s of SLOTS) if (g.parts[s] && g.parts[s].id === id) return g.parts[s]; }
     for (const p of G.bin) if (p.id === id) return p;
     if (G.lockup) { for (const g of G.lockup.guns) { if (g.id === id) return g; for (const s of SLOTS) if (g.parts[s] && g.parts[s].id === id) return g.parts[s]; } for (const p of G.lockup.parts) if (p.id === id) return p; }
-    for (const m of this.bench.market) if (m.it.id === id) return m.it;
+    for (const m of [...(this.bench.fparts || []), ...(this.bench.fguns || [])]) if (m.it.id === id) return m.it;
     if (this.starters) for (const g of this.starters) if (g.id === id) return g;
     return null;
   },
@@ -4656,7 +5390,7 @@ const UI = {
     h += `<div class="spacer"></div><span class="goldtag" id="goldTag">${G.gold}g</span><span class="gemtag" id="gemTag">${GEM_ICON}${G.gems}</span>`;
     h += shop ? `<button class="btn big" data-act="continue">Back to the hideout</button>` : `<button class="btn big" data-act="closeinv">${G.hub ? 'Back to the hideout' : 'Back to the fight'}</button>`;
     h += `</div>`;
-    if (B.tab === 'market') h += this.marketHTML();
+    if (B.tab === 'fparts' || B.tab === 'fguns') h += this.fenceHTML(B.tab);
     else if (B.tab === 'medic') h += this.medicHTML();
     else if (B.tab === 'ammo') h += this.ammoHTML();
     else if (B.tab === 'gems') h += this.gemsHTML();
@@ -4683,12 +5417,12 @@ const UI = {
     let h = `<div class="bcols">` + this.rackHTML(shop);
     const Br = BRANDS[g.brand], r = gunRarity(g);
     const binFull = G.bin.length >= G.binCap;
-    const filled = SLOTS.filter(s => g.parts[s]), stripFee = filled.reduce((t, s) => t + unboltFee(g.parts[s]), 0);
+    const filled = SLOTS.filter(s => g.parts[s] && !g.parts[s].cursed), stripFee = filled.reduce((t, s) => t + unboltFee(g.parts[s]), 0);
     const stripBtn = shop && filled.length ? `<button class="btn xs ${G.bin.length + filled.length > G.binCap ? 'warn' : ''}" data-act="strip">${G.bin.length + filled.length > G.binCap ? 'Strip all · bin too full' : 'Strip all · ' + stripFee + 'g'}</button>` : '';
     h += `<div class="table"><div class="mat"><canvas id="benchCv"></canvas>
       <div class="gtitle"><div class="c-name" style="color:${RAR[r].color}">${esc(gunName(g))}</div><div class="c-sub">${lvlTag(g)} · ${RAR[r].name} ${esc(Br.name)} ${esc(TYPES[g.type].name)}</div></div>
       <div class="gimmick">${esc(Br.gimmick)}</div><div class="actions">${stripBtn}</div>${this.pendHTML('strip')}</div>`;
-    h += `<div class="slotzone">${shop && binFull ? `<div class="warnbar">Parts bin full (${G.bin.length}/${G.binCap}): you can't unbolt right now. Swapping still works. Scrap a loose part, or expand the bin at the Black Market.</div>` : ''}<div class="pslots">${SLOTS.map(s => this.slotTile(g, s, shop)).join('')}</div></div>`;
+    h += `<div class="slotzone">${shop && binFull ? `<div class="warnbar">Parts bin full (${G.bin.length}/${G.binCap}): you can't unbolt right now. Swapping still works. Scrap a loose part, or expand the bin at Nico’s parts stall.</div>` : ''}<div class="pslots">${SLOTS.map(s => this.slotTile(g, s, shop)).join('')}</div></div>`;
     h += `<div class="tbottom"><div class="pane"><h3>Stats <small>hover a part or gun to compare</small></h3><div id="sheet"></div></div><div class="pane syn" id="syn"></div></div></div>`;
     const entries = this.binEntries(g);
     const counts = {}; for (const e of entries) counts[e.p.slot] = (counts[e.p.slot] || 0) + 1;
@@ -4705,7 +5439,7 @@ const UI = {
     list.sort((a, b) => (a.grp - b.grp) || (b.p.rarity - a.p.rarity) || (!!a.host - !!b.host) || (SLOTS.indexOf(a.p.slot) - SLOTS.indexOf(b.p.slot)));
     const heads = [`${esc(BRANDS[g.brand].name)} parts · factory fit ×1.5`, 'Other brands', "Doesn't fit this gun"];
     let lastG = -1;
-    h += list.length ? list.map(e => { let hd = ''; if (e.grp !== lastG) { lastG = e.grp; hd = `<div class="bgroup g${e.grp}">${heads[e.grp]}<span>${list.filter(x => x.grp === e.grp).length}</span></div>`; } return hd + this.binPartHTML(e.p, g, shop, e.host); }).join('') : `<div class="empty-note">${entries.length ? 'Nothing here for this filter.' : 'No loose parts yet. Strip a spare gun, or buy from a fence stall.'}</div>`;
+    h += list.length ? list.map(e => { let hd = ''; if (e.grp !== lastG) { lastG = e.grp; hd = `<div class="bgroup g${e.grp}">${heads[e.grp]}<span>${list.filter(x => x.grp === e.grp).length}</span></div>`; } return hd + this.binPartHTML(e.p, g, shop, e.host); }).join('') : `<div class="empty-note">${entries.length ? 'Nothing here for this filter.' : 'No loose parts yet. Strip a spare gun, or buy from Nico’s parts stall.'}</div>`;
     h += `</div>${shop ? `<p class="feenote">Bolting into an empty slot is free. Taking a part off a gun costs gold.</p>` : ''}</div></div>`;
     return h;
   },
@@ -4715,13 +5449,13 @@ const UI = {
     return out;
   },
   findHost(p) { for (const h of [...G.loadout, ...G.stash]) if (h && h.parts[p.slot] === p) return h; return null; },
-  marketHTML() {
-    const B = this.bench, g = B.sel;
-    let h = `<div class="placebody market-place"><div class="mk-top"><div class="place-intro"><h3>The back room</h3><p>"Fell off a truck. Several trucks." Restocks every visit. Guns compare against <b style="color:${RAR[gunRarity(g)].color}">${esc(gunName(g))}</b>.</p></div>`;
-    h += `<button class="btn sm" data-act="reroll" ${G.gold < this.rerollCost() ? 'disabled' : ''}>Reroll offers · ${this.rerollCost()}g</button>`;
-    h += `<div class="locker"><b>Stash</b><span>${G.stash.length} / ${G.stashCap}</span>${G.stashUp < 4 ? `<button class="btn xs gold" data-act="upstash" ${G.gold < stashUpCost() ? 'disabled' : ''}>+1 slot · ${stashUpCost()}g</button>` : '<span class="small">Maxed</span>'}</div>`;
-    h += `<div class="locker"><b>Parts bin</b><span>${G.bin.length} / ${G.binCap}</span>${G.binUp < 4 ? `<button class="btn xs gold" data-act="upbin" ${G.gold < binUpCost() ? 'disabled' : ''}>+4 slots · ${binUpCost()}g</button>` : '<span class="small">Maxed</span>'}</div></div>`;
-    h += `<div class="mk-grid">${B.market.map((m, i) => `<div class="mk-card ${m.sold ? 'sold' : ''}">${itemCard(m.it, { cmp: g })}<div class="mk-buy">${m.sold ? '<span class="small">Sold</span>' : `<button class="btn gold" data-act="buy" data-i="${i}" ${G.gold < m.price ? 'disabled' : ''}>Buy · ${m.price}g</button>`}</div></div>`).join('')}</div></div>`;
+  fenceHTML(k) {
+    const B = this.bench, g = curGun() || B.sel, parts = k === 'fparts', list = B[k] || [];
+    let h = `<div class="placebody market-place fence-place ${k}"><div class="mk-top"><div class="place-intro"><h3>${parts ? 'Parts on the table' : 'Guns on the rack'}</h3><p>${parts ? '"Fell off a truck. Several trucks." New stock every visit.' : '"Clean, quiet, and absolutely not stolen. Ish." New stock every visit.'} Compared against the gun in your hands, <b style="color:${RAR[gunRarity(g)].color}">${esc(gunName(g))}</b>.</p></div>`;
+    h += `<button class="btn sm" data-act="reroll" data-k="${k}" ${G.gold < this.rerollCost(k) ? 'disabled' : ''}>New stock · ${this.rerollCost(k)}g</button>`;
+    h += parts ? `<div class="locker"><b>Parts bin</b><span>${G.bin.length} / ${G.binCap}</span>${G.binUp < 4 ? `<button class="btn xs gold" data-act="upbin" ${G.gold < binUpCost() ? 'disabled' : ''}>+4 slots · ${binUpCost()}g</button>` : '<span class="small">Maxed</span>'}</div></div>`
+      : `<div class="locker"><b>Stash</b><span>${G.stash.length} / ${G.stashCap}</span>${G.stashUp < 4 ? `<button class="btn xs gold" data-act="upstash" ${G.gold < stashUpCost() ? 'disabled' : ''}>+1 slot · ${stashUpCost()}g</button>` : '<span class="small">Maxed</span>'}</div></div>`;
+    h += `<div class="mk-grid">${list.map((m, i) => `<div class="mk-card ${m.sold ? 'sold' : ''}">${itemCard(m.it, { cmp: g })}<div class="mk-buy">${m.sold ? '<span class="small">Sold</span>' : `<button class="btn gold" data-act="buy" data-k="${k}" data-i="${i}" ${G.gold < m.price ? 'disabled' : ''}>Buy · ${m.price}g</button>`}</div></div>`).join('')}</div></div>`;
     return h;
   },
   medicHTML() {
@@ -4759,6 +5493,7 @@ const UI = {
     if (B.mode !== 'shop') { this.toast('Parts are locked until the Chop Shop', 'bad'); AU.click(); return; }
     const ok = canInstall(g, p); if (!ok.ok) { this.toast(ok.why, 'bad'); AU.click(); return; }
     const host = G.bin.includes(p) ? null : this.findHost(p), old = g.parts[p.slot];
+    if (host && p.cursed) { this.toast(`${partName(p)} is cursed. It never comes off ${gunName(host)}.`, 'bad', 5000); AU.click(); return; }
     let cost, text, sub = '';
     if (host) {
       const back = old && canInstall(host, old).ok;
@@ -4772,6 +5507,7 @@ const UI = {
       if (old) sub = `${partName(old)} goes to your bin.`;
     }
     if (G.gold < cost) { this.toast(`That costs ${cost}g and you have ${G.gold}g`, 'bad'); AU.click(); return; }
+    if (p.cursed) sub = `Cursed: once it's on, it never comes off ${gunName(g)}.` + (sub ? ' ' + sub : '');
     B.pending = { type: host ? 'move' : 'install', id: p.id, anchor, cost, text, sub };
     AU.click();
   },
@@ -4793,14 +5529,14 @@ const UI = {
     if (G.gold !== before) this.goldFx(G.gold - before);
   },
   doRemove(s) {
-    const g = this.bench.sel; if (!g.parts[s]) return;
+    const g = this.bench.sel; if (!g.parts[s] || g.parts[s].cursed) return;
     const fee = unboltFee(g.parts[s]);
-    if (G.bin.length >= G.binCap) { this.toast(`Can't unbolt: your parts bin is full (${G.bin.length}/${G.binCap}). Scrap a loose part or expand the bin at the Black Market.`, 'bad', 6000); AU.click(); return; }
+    if (G.bin.length >= G.binCap) { this.toast(`Can't unbolt: your parts bin is full (${G.bin.length}/${G.binCap}). Scrap a loose part or expand the bin at Nico’s parts stall.`, 'bad', 6000); AU.click(); return; }
     if (G.gold < fee) { this.toast(`Unbolting costs ${fee}g`, 'bad'); AU.click(); return; }
     G.gold -= fee; G.bin.push(g.parts[s]); g.parts[s] = null; touch(g); fixMag(g); this.bench.hoverRemove = null; AU.install();
   },
   doStrip() {
-    const g = this.bench.sel, ps = SLOTS.filter(s => g.parts[s]), fee = ps.reduce((t, s) => t + unboltFee(g.parts[s]), 0);
+    const g = this.bench.sel, ps = SLOTS.filter(s => g.parts[s] && !g.parts[s].cursed), fee = ps.reduce((t, s) => t + unboltFee(g.parts[s]), 0);
     if (G.bin.length + ps.length > G.binCap) { this.toast(`Can't strip: ${ps.length} parts won't fit in your bin (${G.bin.length}/${G.binCap}).`, 'bad', 6000); AU.click(); return; }
     if (G.gold < fee) { this.toast(`Stripping this gun costs ${fee}g`, 'bad'); AU.click(); return; }
     G.gold -= fee; for (const s of ps) { G.bin.push(g.parts[s]); g.parts[s] = null; } touch(g); fixMag(g); AU.install();
@@ -4827,8 +5563,9 @@ const UI = {
   },
   gemsHTML() {
     const offers = G.gemOffers || [];
-    let h = `<div class="placebody gem-place"><div class="gem-top"><div class="place-intro"><h3>Pick one card</h3><p>Gems drop from elites, bounties and bosses. Each card tunes one brand or one gun type for good, up to rank 5. Ranks 3 and 5 unlock perks, so the gems go furthest on the one or two brands and gun types you actually use.</p></div>
+    let h = `<div class="placebody gem-place"><div class="gem-top"><div class="place-intro"><h3>Pick one card</h3><p>Gems drop from elites, bosses and missions, and Madame Violet sells them for gold (the price climbs with each one you buy per visit). Each card tunes one brand or one gun type for good, up to rank 5. Ranks 3 and 5 unlock perks, so the gems go furthest on the one or two brands and gun types you actually use.</p></div>
       <div class="gem-actions"><div class="gem-bank">${GEM_ICON}<b>${G.gems}</b><span>gems</span></div>
+      <button class="btn sm gold" data-act="gemgold" ${G.gold < gemGoldPrice() ? 'disabled' : ''} title="Each gem you buy this visit costs more">Buy a gem · ${gemGoldPrice()}g</button>
       <button class="btn sm" data-act="gemreroll" ${G.gems < 1 || !offers.length ? 'disabled' : ''}>Draw new cards · ${GEM_ICON}1</button></div></div>`;
     h += `<div class="gem-offers">${offers.map((o, i) => this.gemCardHTML(o, i)).join('') || '<div class="empty-note">Everything is maxed. Madame Violet is impressed. Slightly.</div>'}</div>`;
     return h + this.focusHTML() + `</div>`;
@@ -4910,7 +5647,7 @@ const UI = {
     const allowed = slotAllowed(g, s), p = g.parts[s], B = this.bench;
     const binFull = G.bin.length >= G.binCap;
     let cls = 'ps' + (p ? ' filled' : '') + (!allowed ? ' dis' : '') + (B.filter === s ? ' filter-on' : '');
-    let inner = `<div class="pl"><span>${SLOT_NAMES[s].replace(' Chip', '')}</span>${p && shop ? `<button class="btn xs rm ${binFull ? 'warn' : ''}" data-act="remove" data-slot="${s}" title="${binFull ? 'Parts bin is full' : 'Take this part off (it goes to your bin)'}">${binFull ? 'Bin full' : 'Unbolt ' + unboltFee(p) + 'g'}</button>` : ''}</div>`;
+    let inner = `<div class="pl"><span>${SLOT_NAMES[s].replace(' Chip', '')}</span>${p && p.cursed ? '<span class="stucktag">Cursed · stuck</span>' : p && shop ? `<button class="btn xs rm ${binFull ? 'warn' : ''}" data-act="remove" data-slot="${s}" title="${binFull ? 'Parts bin is full' : 'Take this part off (it goes to your bin)'}">${binFull ? 'Bin full' : 'Unbolt ' + unboltFee(p) + 'g'}</button>` : ''}</div>`;
     if (!allowed) inner += `<div class="pm" style="color:var(--mute)">${esc(s === 'stock' ? "Pistols don't take stocks" : BRANDS[g.brand].name + ' refuses element chips')}</div>`;
     else if (p) {
       inner += `<div class="pbody"><img src="${partImage(p)}" alt=""><div><div class="pn" style="color:${RAR[p.rarity].color}">${esc(partName(p))}</div><div class="pbrand ${p.brand === g.brand ? 'fit' : ''}">${esc(BRANDS[p.brand].name)}</div></div></div>`;
@@ -4925,7 +5662,8 @@ const UI = {
     const ok = canInstall(g, p), r = p.rarity, v = scrapValue(p);
     const old = ok.ok ? g.parts[p.slot] : null;
     let action = '';
-    if (host && ok.ok && shop) { const fee = unboltFee(p) + (old ? unboltFee(old) : 0); action = `<button class="btn xs gold act move" data-act="bolt" data-id="${p.id}" title="Take it off ${esc(gunName(host))} and put it on ${esc(gunName(g))}">Move from ${esc(gunName(host))} → ${esc(gunName(g))} · ${fee}g</button>`; }
+    if (host && p.cursed) action = `<span class="stuck">Cursed · stuck on ${esc(gunName(host))}</span>`;
+    else if (host && ok.ok && shop) { const fee = unboltFee(p) + (old ? unboltFee(old) : 0); action = `<button class="btn xs gold act move" data-act="bolt" data-id="${p.id}" title="Take it off ${esc(gunName(host))} and put it on ${esc(gunName(g))}">Move from ${esc(gunName(host))} → ${esc(gunName(g))} · ${fee}g</button>`; }
     else if (!host && ok.ok && shop) action = `<button class="btn xs gold act" data-act="bolt" data-id="${p.id}">${old ? 'Swap in · ' + unboltFee(old) + 'g' : 'Bolt on · free'}</button>`;
     const side = host ? '' : shop ? `<button class="btn xs sc" data-act="scrap" data-id="${p.id}" title="Scrap for ${v} gold">Scrap</button>` : `<button class="btn xs sc" data-act="droppart" data-id="${p.id}">Drop</button>`;
     const kind = p.slot === 'barrel' || p.slot === 'accessory' ? (p.uni ? SLOT_NAMES[p.slot] : TYPES[p.type].name + ' ' + SLOT_NAMES[p.slot].toLowerCase()) : SLOT_NAMES[p.slot];
@@ -4950,7 +5688,7 @@ const UI = {
     const hp = this.bench.hover && this.bench.hover.kind === 'part' ? this.bench.hover : null;
     let note = '';
     if (hp) {
-      const ok = canInstall(g, hp), eff = hp.leg ? LEG[hp.leg].desc : hp.special && SPECIAL_DESC[hp.special] ? SPECIAL_DESC[hp.special] : hp.slot === 'accessory' && hp.prefix ? 'Prefix: ' + hp.prefix : '';
+      const ok = canInstall(g, hp), eff = hp.cursed ? 'Cursed: ' + CURSES[hp.curse].desc + ' Never comes off.' : hp.leg ? LEG[hp.leg].desc : hp.special && SPECIAL_DESC[hp.special] ? SPECIAL_DESC[hp.special] : hp.slot === 'accessory' && hp.prefix ? 'Prefix: ' + hp.prefix : '';
       note = `<div class="pv-note"><b style="color:${RAR[hp.rarity].color}">${esc(partName(hp))}</b> ${ok.ok ? (eff ? '· ' + esc(eff) : '· green and red show what changes') : '· <span class="why">' + esc(ok.why) + '</span>'}</div>`;
     }
     $('sheet').innerHTML = `<div class="sheet2">${col(core.slice(0, half))}${col(core.slice(half))}</div><div class="sheet sheetw">${wide.map(row).join('')}</div>${note}`;
@@ -5064,12 +5802,14 @@ const UI = {
       case 'slot': if (e.target.closest('button')) return; B.filter = B.filter === a.dataset.slot ? 'all' : a.dataset.slot; break;
       case 'remove': {
         const s = a.dataset.slot, g = B.sel, p = g.parts[s]; if (!shop || !p) return;
-        if (G.bin.length >= G.binCap) { this.toast(`Can't unbolt: your parts bin is full (${G.bin.length}/${G.binCap}). Scrap a loose part or expand the bin at the Black Market.`, 'bad', 6000); AU.click(); break; }
+        if (p.cursed) { this.toast(`${partName(p)} is cursed. It never comes off.`, 'bad'); AU.click(); break; }
+        if (G.bin.length >= G.binCap) { this.toast(`Can't unbolt: your parts bin is full (${G.bin.length}/${G.binCap}). Scrap a loose part or expand the bin at Nico’s parts stall.`, 'bad', 6000); AU.click(); break; }
         const fee = unboltFee(p); if (G.gold < fee) { this.toast(`Unbolting costs ${fee}g and you have ${G.gold}g`, 'bad'); AU.click(); break; }
         B.pending = { type: 'remove', slot: s, anchor: 'slot:' + s, cost: fee, text: `Unbolt ${partName(p)}?`, sub: 'It goes to your parts bin.' }; AU.click(); break;
       }
       case 'strip': {
-        const g = B.sel, ps = SLOTS.filter(s => g.parts[s]), fee = ps.reduce((t, s) => t + unboltFee(g.parts[s]), 0);
+        const g = B.sel, ps = SLOTS.filter(s => g.parts[s] && !g.parts[s].cursed), fee = ps.reduce((t, s) => t + unboltFee(g.parts[s]), 0);
+        if (!ps.length) { this.toast('Nothing to strip: cursed parts never come off.', 'bad'); AU.click(); break; }
         if (G.bin.length + ps.length > G.binCap) { this.toast(`Can't strip: ${ps.length} parts won't fit in your bin (${G.bin.length}/${G.binCap}).`, 'bad', 6000); AU.click(); break; }
         if (G.gold < fee) { this.toast(`Stripping this gun costs ${fee}g`, 'bad'); AU.click(); break; }
         B.pending = { type: 'strip', anchor: 'strip', cost: fee, text: `Strip all ${ps.length} parts off ${gunName(g)}?`, sub: 'They all go to your parts bin.' }; AU.click(); break;
@@ -5101,7 +5841,7 @@ const UI = {
       case 'ammo': { const t = a.dataset.t, n = Math.min(+a.dataset.n, G.ammoMax[t] - G.ammo[t]), c = this.ammoPrice(t, n); if (n <= 0 || G.gold < c) return; G.gold -= c; G.ammo[t] += n; AU.reload(); this.renderBench(); this.goldFx(-c); return; }
       case 'capUp': { const t = a.dataset.t, c = this.capPrice(t); if (G.gold < c || G.capUp[t] >= 4) return; G.gold -= c; G.capUp[t]++; G.ammoMax[t] += AMMO[t].capUp; AU.install(); this.renderBench(); this.goldFx(-c); return; }
       case 'buy': {
-        const m = B.market[+a.dataset.i]; if (!m || m.sold || G.gold < m.price) return;
+        const m = (B[a.dataset.k] || [])[+a.dataset.i]; if (!m || m.sold || G.gold < m.price) return;
         if (!lootSpace(m.it)) { this.toast(m.it.kind === 'gun' ? 'No room: loadout and stash are full' : 'No room: parts bin is full', 'bad'); AU.click(); return; }
         G.gold -= m.price; m.sold = true; AU.loot(itemRarity(m.it));
         if (m.it.kind === 'gun') { resetGunState(m.it); m.it.ammo = stats(m.it).mag; const fi = G.loadout.indexOf(null); if (fi >= 0) G.loadout[fi] = m.it; else G.stash.unshift(m.it); } else G.bin.push(m.it);
@@ -5114,7 +5854,8 @@ const UI = {
         if (s.k === 'container') { P.maxHearts += 2; P.hearts += 2; s.sold = true; }
         G.gold -= s.price; AU.lvl(); this.renderBench(); this.goldFx(-s.price); return;
       }
-      case 'reroll': { const c = this.rerollCost(); if (G.gold < c) return; G.gold -= c; B.rerolls++; this.genMarket(); AU.click(); this.renderBench(); this.goldFx(-c); return; }
+      case 'reroll': { const k = a.dataset.k, c = this.rerollCost(k); if (G.gold < c) return; G.gold -= c; B.rerolls[k] = (B.rerolls[k] || 0) + 1; this.genFence(k); AU.click(); this.renderBench(); this.goldFx(-c); return; }
+      case 'gemgold': { const c = gemGoldPrice(); if (G.gold < c) return; G.gold -= c; G.gems++; B.gemBuys = (B.gemBuys || 0) + 1; G.stats.gems = (G.stats.gems || 0) + 1; AU.loot(3); this.renderBench(); this.goldFx(-c); this.gemFx(1); return; }
     }
     $('tip').classList.add('hidden');
     this.renderBench();
@@ -5278,7 +6019,7 @@ function boot() {
   UI.showTitle();
   requestAnimationFrame(loop);
   // handle for testing / tinkering from the console
-  window.IGP = { G, get P() { return P; }, UI, startHub, leaveHub, genGemOffers, buyUpgrade, upCost, trackRank, STORES, HUB, LEGENDARIES, offhandGun, legFx, bossForStage, updateWanted, BOSSES, isFinalStage, LEGENDARIES, offhandGun, legFx, makeGun, makePart, stats, computeStats, input, update, draw, newRun, startStage, enterPortal, summonBoss, killEnemy, spawnEnemy, slotAllowed, touch, LEG, BRANDS, SLOTS, ZOOM: () => ZOOM, diffNow, itemLevel, canInstall, previewInstall, doInteract, interactDown, interactUp, nextStage, gunRarity, dropLoot, findInteract, unboltFee, enemyLevel, costScale, hurtPlayer, stats };
+  window.IGP = { G, get P() { return P; }, UI, WORLD, CURSES, gunName, missionLines, navTarget, losClear, genMissions, startHub, leaveHub, genGemOffers, buyUpgrade, upCost, trackRank, STORES, HUB, LEGENDARIES, offhandGun, legFx, bossForStage, updateWanted, BOSSES, isFinalStage, LEGENDARIES, offhandGun, legFx, makeGun, makePart, stats, computeStats, input, update, draw, newRun, startStage, enterPortal, summonBoss, killEnemy, spawnEnemy, slotAllowed, touch, LEG, BRANDS, SLOTS, ZOOM: () => ZOOM, diffNow, itemLevel, canInstall, previewInstall, doInteract, interactDown, interactUp, nextStage, gunRarity, dropLoot, findInteract, unboltFee, enemyLevel, costScale, hurtPlayer, stats };
 }
 boot();
 

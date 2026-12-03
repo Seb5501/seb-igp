@@ -1,10 +1,20 @@
-# Illegal Gun Parts — Prototype design reference (v8)
+# Illegal Gun Parts — Prototype design reference (v9)
 
 Playable prototype: https://claude.ai/artifact/1egW7J9PwjcB6MADBJkBPg (single HTML file, keyboard + mouse).
 
 Hosted: https://seb-igp.vercel.app, deployed automatically by Vercel from the `main` branch of GitHub repo `Seb5501/seb-igp` (game in `index.html`, source in `src/`, build with `python3 build.py`). Naming convention for Seb's projects: `seb-<project>`.
 
 ## Changelog
+- **v9 (the "huge update", 3 Dec 2026)**:
+  - **Bigger map** (4400 px, was 3200) with **walk-in buildings**: walls stop bullets and movement, roofs hide the inside until you walk in, and lockers and boxes inside hold small rewards.
+  - **Fog of war** on a bigger minimap, and the **portal is hidden**: no arrow; it shows on the minimap once you've seen it.
+  - **Stage crates**: no fence stalls, no health vendors, no paid crates. At most **2 gun boxes per stage, both free** (one usually inside a building). A few **breakable** ammo and health crates (shoot or dash into them).
+  - **Optional missions** (2–3 per stage, shown only once discovered): bounty beacon, uplink to hold, scav den to destroy.
+  - **Smarter enemies**: shooters use cover or push in, berserker scavs rush, the square robot (bruiser) keeps its distance, shoots slowly and tackles when you close in. Enemies path through doors and around buildings.
+  - **Health bars by layer**: red flesh, yellow armor (robots), blue shield. Armored bosses now get a yellow bar too.
+  - **Cursed parts**: a new rarity, as rare as legendaries. Erratic stats that reshuffle every few seconds, one chaotic effect, and they never come off.
+  - **Hideout**: two fence stalls (Nico's parts, Lady Lux's guns) with paid restocks; the Chop Shop back room is gone; Madame Violet sells gems for gold.
+  - "NO AMMO" only appears when you pull the trigger (or press R) with nothing left.
 - **v8 (playtest notes, 3 Dec 2026)**:
   - Fixed: holding the mouse to shoot no longer selects the page like an image (no text selection, dragging or double-click select on the game).
   - **No ammo in stages.** Enemies and bosses never drop ammo, and stages have no Ammo Cache crates. Ammo comes only from Boomtown Ammo in the Hideout. The anti-softlock box (when every gun is completely dry) stays.
@@ -49,13 +59,7 @@ Hosted: https://seb-igp.vercel.app, deployed automatically by Vercel from the `m
 Source: Risk of Rain 2 wiki, "Difficulty" page (riskofrain2.wiki.gg/wiki/Difficulty).
 - **coeff** = (1 + minutes × 0.1012) × 1.15^stagesCompleted (solo, Rainstorm).
 - **Enemy level** = 1 + (coeff − 1) / 0.33, shown on the HUD.
-- **Crate prices** = base × coeff^1.25, fixed when a stage loads. Bases:
-  - Gun Crate 40
-  - Brand Locker 60
-  - Fence Stall 40
-  - Med Vendor 30
-  - Black Market Case 180
-  - There is no Parts Box.
+- **Stage crates are free (v9).** Gold is spent only at the Hideout (prices = base × coeff^1.25). Each stage has 2 gun boxes: a Gun Crate (70% inside a building) and a Brand Locker (85%) or Black Market Case (15%). There are no fence stalls, health vendors or parts boxes in stages.
 - **Enemy gold** = 2 × coeff × monsterValue × 1.4.
 - **Director**: 0.34 × coeff × (1 + stageTime/300) credits/s, half during the boss, max 60 alive, stops once the portal opens.
 - Chop Shop market, expansions, medic, ammo and scrap value scale with coeff^1.25.
@@ -70,8 +74,9 @@ Source: Risk of Rain 2 wiki, "Difficulty" page (riskofrain2.wiki.gg/wiki/Difficu
 ## Where parts come from
 - Parts sources:
   - Stripping guns you find (main source).
-  - Fence Stalls (pick 1 of 3).
-  - The Black Market (2 parts + 2 guns per stage).
+  - Nico's parts stall in the Hideout (4 parts, restock for gold).
+  - Lockers inside buildings (8% chance of a part).
+  - Mission rewards (uplink: rare+ gun; scav den: rare+ part and a gun).
   - Enemy drops (50% part / 50% gun).
   - 3 starter parts.
 - These give **guns only**:
@@ -85,15 +90,17 @@ Sources:
 - Gearbox, "Inside the Box: The Borderlands 2 Loot System": Common 89.92%, Uncommon 8.99%, Rare 0.89%, Very Rare 0.09%, Legendary 0.009%.
 - BL2 bosses ≈10% dedicated legendary (community data).
 
-| Pool | C | U | R | E | L | Used by |
+Since v9 the last column is "legendary **or cursed**": its weight was doubled and a top roll is split 50/50, so legendaries keep their old odds and cursed parts are exactly as rare.
+
+| Pool | C | U | R | E | L+Cursed | Used by |
 |---|---|---|---|---|---|---|
-| world | 100 | 10 | 1 | 0.1 | 0.01 | enemy drops (1.5% per kill) |
-| crate | 100 | 30 | 6 | 0.8 | 0.03 | Gun Crate, Fence Stall |
-| brand | 60 | 30 | 8 | 1.2 | 0.05 | Brand Locker |
-| elite | 60 | 30 | 8 | 1 | 0.05 | elites (30% drop) |
-| market | 100 | 40 | 12 | 2 | 0.1 | Chop Shop black market |
-| black | 0 | 0 | 100 | 15 | 0.6 | Black Market Case |
-| boss | 0 | 0 | 100 | 18 | 0 | boss gun (+5% dedicated legendary) |
+| world | 100 | 10 | 1 | 0.1 | 0.02 | enemy drops (1.5% per kill) |
+| crate | 100 | 30 | 6 | 0.8 | 0.06 | Gun Crate, lockers |
+| brand | 60 | 30 | 8 | 1.2 | 0.1 | Brand Locker |
+| elite | 60 | 30 | 8 | 1 | 0.1 | elites (30% drop), bounty and uplink rewards |
+| market | 100 | 40 | 12 | 2 | 0.2 | Nico's and Lady Lux's fence stalls, scav den reward |
+| black | 0 | 0 | 100 | 15 | 1.2 | Black Market Case |
+| boss | 0 | 0 | 100 | 18 | 0 | boss gun (+5% dedicated legendary, never cursed) |
 
 ## Health
 - **Hearts** (always on): 3 hearts.
@@ -105,7 +112,8 @@ Sources:
   - Earned only by beating a boss without taking any damage during the fight (armor loss counts).
   - The boss bar shows "Flawless so far" / "Hit taken".
   - The Medic also sells one container per shop.
-- Chop Shop arrival heals 1 heart; the Medic sells Bandage (1 heart) and Armor plate.
+- Hideout arrival heals 1 heart; Doc Stitches sells Bandage (1 heart), Armor plate and a heart container.
+- In stages (v9): no health vendors. Health crates (2 per stage, break them) drop 1 heart; lockers and boxes sometimes drop ½ heart.
 
 ## Limited ammo (always on)
 - Every run uses limited ammo; there is no option to turn it off.
@@ -116,7 +124,8 @@ Sources:
   - Start: the starter's type is full, others half.
   - Magazines carry over between stages and when moving guns (no free refills).
   - Reloading draws from the pool; Toss-Co throws lose the rounds left in the magazine.
-- **No ammo in stages (v8)**: enemies, elites and bosses drop none, and there are no Ammo Cache crates. (The drop code is still in the source, unused.)
+- **No ammo drops in stages (v8)**: enemies, elites and bosses drop none, and there are no Ammo Cache crates.
+- **v9 scraps of ammo**: 4 breakable ammo crates per stage (1.2 magazines of your current type + 0.6 of another), and lockers and boxes (24% chance of 35–70% of a magazine).
 - **Buying ammo**: only at Boomtown Ammo in the Hideout: +25% or Fill (base 60–90g for a full pool × coeff^1.25), and capacity.
 - **Anti-softlock**: if every carried gun is empty with an empty pool, a small box (60% of a magazine) appears every 5 s.
 - **Bot check** (v8, no stage ammo): a bot that holds fire at the nearest enemy all the time and never switches guns empties its starting pool in about 1–3 minutes, then lives on the anti-softlock box (dry for 90–140 s of the first 4 minutes). A real player who aims, picks up a second gun type and stocks up at Boomtown lasts much longer, but ammo is now a real budget. Knobs if it's too tight: starting reserve, the safety box size, Boomtown prices.
@@ -137,6 +146,7 @@ Sources:
   - Gold, bin-space and fit checks run on the first click, so a blocked action explains itself with a toast instead of opening a confirm.
 - **Gold feedback**: every gold change pops "−Xg" (red) or "+Xg" (green) beside the gold counter, which bumps. This covers the shop, chests and fence stalls in the stage.
 - **Parts bin order**: fits the selected gun and same brand (factory fit) → fits, other brands → doesn't fit, each with a header and count. Within a group: rarity, then loose before bolted.
+- **Cursed parts (v9)**: slot tile shows "Cursed · stuck" instead of Unbolt; Strip all skips them; a cursed part bolted to another gun shows "stuck on X" and can't be moved; bolting one asks for confirmation with "it never comes off".
 - **Parts bin cards** (v8 clean layout, same as the lockup): image, rarity color bar on the left, name in rarity color, "Brand · part type" (brand highlighted when it matches the gun), "on <gun>" for bolted parts, and one action button. No stat lines: hovering a card previews the change in the stats sheet, with a one-line note (legendary effect, why it doesn't fit, or "green and red show what changes"). Slot tiles show image, name and brand only. Buttons:
   - "Bolt on · free" for an empty slot.
   - "Replace <part> · Ng" when the slot is filled.
@@ -148,17 +158,19 @@ Sources:
   - Moving costs the part's unbolt fee plus the fee for the part it replaces.
   - The replaced part goes onto the donor gun if it fits, otherwise into the bin.
 - **Full bin**: red warning bar, Unbolt buttons read "Bin full", and a toast explains why (swapping still works).
-- **Black Market**: one top row (intro, reroll, stash/bin expansions) and 4 cards (2 parts + 2 guns) compared against the selected gun.
+- **Back room removed (v9)**: its stock moved to the two fence stalls in the Hideout.
 - **Medic** (Hearts only; its tab shows current hearts) and **Ammo Dump** (Limited ammo only).
 
 ## The Hideout (v7)
 Between stages the portal leads to a walkable hideout instead of a menu. Time and difficulty don't advance there.
 - **Arrival:** Doc Stitches heals 1 heart. Stock, gem cards and prices refresh once per visit.
 - **Stores** (walk up and press E; each opens its own screen with the owner's portrait, a quip and its color; Esc or "Back to the hideout" closes it):
-  - **Rusty's Chop Shop** (orange; Rusty, gruff mechanic): the Workbench, plus the **Back room** (the old Black Market: 2 parts + 2 guns, reroll, stash/bin expansions).
+  - **Rusty's Chop Shop** (orange; Rusty, gruff mechanic): the Workbench.
+  - **Nico's Parts Stall** (teal; Nine-Finger Nico, parts fence, v9): 4 parts, "New stock" reroll (20g × coeff^1.25, +1× per reroll this visit), +4 bin slots. His table shows the actual stock.
+  - **Lady Lux's Gun Rack** (pink; Lady Lux, gun fence, v9): 3 guns, reroll, +1 stash slot. Prices: parts 25g, guns 50g × rarity (1 / 1.8 / 3.4 / 6.5 / 12, cursed 9) × coeff^1.25. Cards compare against the gun in your hands.
   - **Boomtown Ammo** (yellow; Big Bertha, loud ammo dealer): ammo refills and capacity upgrades.
   - **Doc Stitches' Clinic** (red and white; dark-humor back-alley medic): bandage, armor plate, heart container (one per visit).
-  - **Madame Violet's Parlor** (purple tent; mystic gem tuner): spend gems on brand and gun-type upgrades.
+  - **Madame Violet's Parlor** (purple tent; mystic gem tuner): spend gems on brand and gun-type upgrades, and **buy gems for gold** (v9): 55g × coeff^1.25, ×1.35 for each gem bought in the same visit.
 - **Your lockup** (chest in the middle): stores up to 6 guns and 30 parts that stay at the hideout. Moving things in and out is free. You must keep at least one gun on you.
 - **The range** (fenced lane on the left): three dummies (flesh, armor, shield) that never die. Each shows live DPS over the last 3 s and total damage, so you can test guns and elements. The shield dummy's shield refills after 2 s without hits. Ammo is free in the hideout (reloads don't use your pools).
 - **Rest corner:** couch, fire barrel, string lights. Decoration only.
@@ -245,19 +257,49 @@ Removed in v6 (they overlapped with brands or plain stats): Twin Fang, Railspike
   - Phase 3 (33% health): a gold rush of coin rings, blinks and 2 elite bodyguards.
   - He drops 2 black-market guns.
 - Boss phase changes interrupt the current attack, so damage bursts can't skip a phase.
-- **WANTED**: every stage, a named elite (bruiser, gunner, armed scav or shieldbot) appears 18–40 s in.
-  - It has ×4 elite health, a gold crown and name tag, a gold off-screen arrow and a minimap marker. The HUD reads "WANTED: name · Ng bounty".
-  - It wanders until you get within 650 px or hurt it.
+- **WANTED** (v9: only via the bounty beacon mission): a named elite (bruiser, gunner, armed scav or shieldbot) arrives 2.5 s after you press the beacon, 620–880 px away, and comes straight for you.
+  - It has ×4 elite health, a gold crown and name tag, a gold off-screen arrow and a minimap marker.
   - Bounty: 70g × coeff^1.25, a rare-or-better gun (elite pool) and a black-market-pool part.
   - Bounties collected appear on the end screens.
 
+## The stage world (v9)
+- **Size**: 4400 × 4400 (was 3200), ~74 props, 6–7 buildings.
+- **Buildings**: 380–560 × 300–430 px, 18 px walls, 1–2 doors (104 px gaps), a shelf and a table inside (cover), 2–4 lockers/boxes. Styles: warehouse, diner, garage, office.
+  - Walls block players, enemies and both sides' bullets. Roofs cover the inside and fade out when you walk in; the building you're in has no roof.
+  - Lockers and boxes (press E): 4–6% gem, 8% part (lockers only), 24% ammo, 12% ½ heart, else 6–16g × coeff^1.25 (×1.4 for lockers). Can't be opened through a wall.
+- **Supply crates**: 4 ammo + 2 health per stage, out in the open. Shooting, explosions or dashing into one breaks it. They don't block line of sight.
+- **Fog of war**: 110 px cells, revealed within ~85% of half the screen diagonal (420–900 px). The minimap (180 px) shows only revealed ground, props, buildings, crates and found missions; enemies show within 900 px.
+- **Hidden portal**: 1350–2000 px from the start, no off-screen arrow. It's "found" when it's on screen or within 520 px; then it appears on the minimap (toast).
+
+## Optional missions (v9)
+- 2 (35%) or 3 (65%) per stage, one of each type at most, ≥ 800 px from the start and ≥ 1000 px apart.
+- Hidden until discovered (on screen or within 560 px). Then a toast and a line in the **Missions** panel under the hearts; a diamond marks it on the minimap.
+- **Bounty beacon**: an antenna with a blinking button. Press E to call the WANTED target (see bounties). Reward: 70g × coeff^1.25, 2 gems, rare+ elite gun, market-pool part.
+- **Uplink**: a 190 px ring around a pylon. Standing inside charges it in 38 s; outside it drains (1/90 per s). Every 5.5–7.5 s a wave of 2–5 enemies arrives from 650–800 px. Reward: rare+ elite gun, 2 gems, 60g × coeff^1.25.
+- **Scav den**: an armored shack (5× bruiser health, yellow bar) that spawns 1–2 scavs/rats/gunners every 4–5.5 s while you're within 1150 px (max 6 alive). Reward: rare+ market part, a crate gun, 2 gems, 60g × coeff^1.25.
+
 ## Enemies
-Unchanged from v3:
-- Surround and telegraphed lunges.
-- Bruiser charge lanes; rat hit-and-run.
-- Burst-firing gunners and shieldbots.
-- Armed scavs (18%+): they fight like their gun and don't drop it.
-- Elemental elites; boomer chain reactions.
+- Surround and telegraphed lunges; rat hit-and-run; burst-firing gunners and shieldbots; armed scavs fight like their gun; elemental elites; boomer chain reactions.
+- **Line of sight and pathing (v9)**: every ~0.25 s each enemy checks for walls between it and you. If a building is in the way it walks around the corners (shortest path over the 4 corners) or through the nearest door. Shooters only fire with a clear line.
+- **Personalities (v9)**:
+  - Berserker scavs (22% + 3%/stage, red headband): +25% speed, longer reach, faster wind-ups, half the cooldown, charge straight in.
+  - Cover users (55% of gunners and ~50% of armed scavs): pick the nearest big prop 220–360 px from you, hide behind it, lean out when about to fire, duck back.
+  - Pushy gunners (the rest, 60%): hold 120–210 px and fire 35% more often.
+  - **The square robot (bruiser)**: keeps 240–360 px away, fires a slow heavy shot every 2.8–4 s (elites: 3-shot spread), and tackles (0.6 s wind-up, charge) if you get within ~185 px.
+- **Health bar colors**: red = flesh (fire ×1.5), yellow = armor (corrosive ×1.6), blue = shield (shock ×2). Robots (bruiser, shieldbot, Warden, Assembler, Scrap King, Kingpin, scav den) are armor.
+
+## Cursed parts (v9)
+- Rarity 6, color #ff2e63, as rare as legendary (see drop rates). Fit any gun.
+- Name = curse adjective + slot noun (Possessed Grip, Starving Magazine…). The gun takes the adjective as its prefix unless it has a legendary.
+- **Erratic stats**: 3–4 stats, each swinging inside a wide range (e.g. damage −45% to +130%, fire rate −50% to +110%, spread −60% to +160%); at least one good and one bad. They reshuffle every 4–9 s ("CURSE SHIFTS"). If the magazine shrinks, the spare rounds go back to the reserve.
+- **One curse effect**:
+  - Feral: each shot deals 0.1× to 2.4× damage.
+  - Wayward: 1 in 6 shots flies in a random direction.
+  - Possessed: when you stop shooting, it fires 3-round bursts on its own every 3–6 s at the nearest enemy within 520 px (uses ammo).
+  - Starving: each shot uses 2 rounds and hits 60% harder.
+  - Jinxed: 1 in 14 shots jams (the rest of the magazine is lost, it reloads).
+  - Unhinged: each shot gets a random element (or none), with at least 35% proc chance.
+- **Permanent**: once bolted on it can't be unbolted, replaced, moved or stripped. The whole gun can still be scrapped, stashed or stored.
 
 ## Gun anatomy and brands
 - The body sets brand, type and gimmick; 7 slots; the accessory sets the prefix.

@@ -59,7 +59,7 @@ async def main():
         check('unbolt with full bin explains why (visible toast)', 'Bin full' in (lbl or '') and 'full' in toast and vis, (lbl, toast[:90], vis))
         await pg.screenshot(path=str(OUT / 'v4_03_binfull.png'))
         await ev("() => { IGP.G.bin = IGP.G.bin.slice(0, 5); IGP.UI.renderBench(); }")
-        await pg.click('[data-act="tab"][data-t="market"]'); await pg.wait_for_timeout(300); await pg.screenshot(path=str(OUT / 'v4_04_market.png'))
+        await ev("() => { IGP.UI.closeStation(); IGP.UI.openStation('fparts'); }"); await pg.wait_for_timeout(300); await pg.screenshot(path=str(OUT / 'v4_04_market.png'))
         for st, name in [('medic', 'v4_05_medic'), ('ammo', 'v4_06_ammo')]:
             await ev(f"() => {{ IGP.UI.closeStation(); IGP.UI.openStation('{st}'); }}"); await pg.wait_for_timeout(300)
             await pg.screenshot(path=str(OUT / f'{name}.png'))

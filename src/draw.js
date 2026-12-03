@@ -266,6 +266,7 @@ function drawGun(c, g, opts = {}) {
     c.save();
     if (ex) { const o = EXPLODE[s]; c.translate(o[0] * ex, o[1] * ex); }
     if (p.leg && opts.glow !== false) { c.shadowColor = '#ff9c27'; c.shadowBlur = opts.glow || 6; }
+    if (p.cursed && opts.glow !== false) { c.shadowColor = '#ff2e63'; c.shadowBlur = (opts.glow || 6) + 2; }
     drawPartOn(c, G, p, t);
     c.restore();
   }
@@ -319,6 +320,7 @@ function partImage(p, W = 84, H = 56) {
       if (p.slot === 'element') { drawChip(c, p); return; }
       const G = GEO[p.type || (p.slot === 'stock' ? 'ar' : 'ar')];
       if (p.leg) { c.shadowColor = '#ff9c27'; c.shadowBlur = 10; }
+      if (p.cursed) { c.shadowColor = '#ff2e63'; c.shadowBlur = 12; }
       if (p.slot === 'accessory') { // draw a ghost barrel for context
         c.save(); c.globalAlpha = .25; box(c, G.x1 - 1, G.cy - G.th / 2, G.L, G.th, '#888', 0, null); c.restore();
       }

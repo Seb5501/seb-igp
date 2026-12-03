@@ -1,7 +1,7 @@
 // ============================================================
 // Core game: state, world gen, combat, enemies, bosses
 // ============================================================
-const WORLD = 3200;
+const WORLD = 4400; // bigger map: more to explore
 const G = {
   state: 'title', stage: 1, runTime: 0, stageTime: 0, gold: 0, kills: 0, level: 1, xp: 0, xpNext: 20,
   loadout: [null, null, null, null], cur: 0, stash: [], bin: [],
@@ -9,6 +9,7 @@ const G = {
   portal: null, boss: null, credits: 0, cam: { x: WORLD / 2, y: WORLD / 2, shake: 0 }, biome: BIOMES[0],
   stats: { dmg: 0, gold: 0, kills: 0, chests: 0, bosses: 0, parts: 0, guns: 0 }, god: false, time: 0,
   stashCap: 4, binCap: 12, stashUp: 0, binUp: 0, eHold: null, leaveWarn: -99,
+  blds: [], lootables: [], missions: [], walls: [], fog: null,
 };
 let P = null; // player
 const input = { keys: {}, mx: 0, my: 0, wx: 0, wy: 0, down: false, rdown: false, clicked: false };
@@ -77,6 +78,7 @@ function startStage() {
   legReset();
   genWorld();
   setupWanted();
+  fogInit(); fogReveal();
   makeGroundPattern();
   G.state = 'play';
   UI.banner(G.biome.name, isFinalStage() ? 'Stage ' + G.stage + ' · the Kingpin is waiting behind the portal' : 'Stage ' + G.stage + ' of ' + FINAL_STAGE + ' · find the portal, kill the boss');
@@ -86,8 +88,9 @@ function freeSpot(r, minFromCenter, tries = 60) {
   for (let i = 0; i < tries; i++) {
     const x = 160 + rnd() * (WORLD - 320), y = 160 + rnd() * (WORLD - 320);
     if (dist2(x, y, WORLD / 2, WORLD / 2) < minFromCenter * minFromCenter) continue;
-    let ok = true;
-    for (const o of G.obstacles) if (dist2(x, y, o.x, o.y) < (o.r + r + 30) ** 2) { ok = false; break; }
+    let ok = !inBldBox(x, y, r + 60);
+    if (ok) for (const m of G.missions || []) if (dist2(x, y, m.x, m.y) < (m.type === 'hold' ? 300 : 200) ** 2) { ok = false; break; }
+    if (ok) for (const o of G.obstacles) if (dist2(x, y, o.x, o.y) < (o.r + r + 30) ** 2) { ok = false; break; }
     if (ok) for (const c of G.chests) if (dist2(x, y, c.x, c.y) < 170 * 170) { ok = false; break; }
     if (ok && G.portal && dist2(x, y, G.portal.x, G.portal.y) < 220 * 220) ok = false;
     if (ok) return { x, y };
@@ -96,32 +99,26 @@ function freeSpot(r, minFromCenter, tries = 60) {
 }
 
 function genWorld() {
-  G.obstacles = []; G.chests = []; G.portal = null;
+  G.obstacles = []; G.chests = []; G.portal = null; G.missions = []; G.obsDirty = false;
+  genBuildings(); // walk-in buildings with lockers and boxes (world.js)
   const kinds = ['rock', 'crate', 'barrel', 'tire'];
-  for (let i = 0; i < 38; i++) {
+  for (let i = 0; i < 74; i++) {
     const r = 20 + rnd() * 38;
     const s = freeSpot(r, 280);
     G.obstacles.push({ x: s.x, y: s.y, r, kind: pick(kinds), rot: rnd() * 6.28, seed: rnd() });
   }
-  // portal far from the start
+  // the portal is far from the start, and you have to find it
   let best = null;
-  for (let i = 0; i < 40; i++) { const s = freeSpot(70, 1050); const d = dist2(s.x, s.y, WORLD / 2, WORLD / 2); if (d < 1500 * 1500 && (!best || rnd() < .5)) { best = s; break; } }
-  if (!best) best = freeSpot(70, 900);
-  G.portal = { x: best.x, y: best.y, state: 'idle', t: 0 };
-  const n = 15 + Math.min(6, G.stage);
-  const cs = costScale();
-  const wts = Object.fromEntries(Object.entries(CHESTS).filter(([k, v]) => !v.limited).map(([k, v]) => [k, v.w])); // no ammo boxes in stages
-  for (let i = 0; i < n; i++) {
-    const kind = i === 0 ? 'med' : i === 1 ? 'fence' : i === 2 ? 'brand' : wkey(wts);
-    const s = freeSpot(30, 230);
-    const ch = { x: s.x, y: s.y, kind, cost: Math.round(CHESTS[kind].cost * cs), open: false, t: rnd() * 6 };
-    if (kind === 'fence') ch.cost = Math.round(CHESTS.fence.cost * cs);
-    if (kind === 'brand') ch.brand = pick(BRAND_IDS);
-    if (kind === 'fence') {
-      ch.offers = [0, 1, 2].map(j => ({ item: makePart({ luck: luckNow(), pool: 'crate' }), x: ch.x - 48 + j * 48, y: ch.y - 46, gone: false }));
-    }
-    G.chests.push(ch);
-  }
+  for (let i = 0; i < 60; i++) { const s = freeSpot(70, 1350); const d = dist2(s.x, s.y, WORLD / 2, WORLD / 2); if (d < 2000 * 2000) { best = s; break; } }
+  if (!best) best = freeSpot(70, 1100);
+  G.portal = { x: best.x, y: best.y, state: 'idle', t: 0, found: false };
+  genMissions();
+  genBreakables();
+  // at most 2 gun boxes per stage, and they're free: one usually waits inside a building
+  const inside = G.blds.length && rnd() < .7 ? pick(G.blds) : null, fs = inside && bldFloorSpot(inside);
+  const s1 = fs || freeSpot(30, 600), k2 = rnd() < .15 ? 'black' : 'brand', s2 = freeSpot(30, 700);
+  G.chests.push({ x: s1.x, y: s1.y, kind: 'gun', cost: 0, open: false, t: rnd() * 6 });
+  G.chests.push({ x: s2.x, y: s2.y, kind: k2, cost: 0, open: false, t: rnd() * 6, brand: k2 === 'brand' ? pick(BRAND_IDS) : null });
 }
 
 // ---------------- loot ----------------
@@ -171,7 +168,7 @@ function equipLoot(L) {
   addFx({ kind: 'ring', x: L.x, y: L.y, r: 6, R: 50, t: 0, life: .35, col: RAR[gunRarity(g)].color });
 }
 function dropItem(it) { G.loot.push({ item: it, x: P.x, y: P.y, vx: (rnd() - .5) * 140, vy: (rnd() - .5) * 140, z: 4, vz: 150, t: 0 }); }
-function unboltFee(p) { return Math.round(8 * [1, 1.6, 2.6, 4, 6][p.rarity] * (G.feeMult || 1)); }
+function unboltFee(p) { return Math.round(8 * [1, 1.6, 2.6, 4, 6, 6][p.rarity] * (G.feeMult || 1)); }
 function fixMag(g) { const m = stats(g).mag; g.ammo = G.limitedAmmo && g.ammo != null ? Math.min(g.ammo, m) : m; }
 // ---------------- limited ammo (one pool per weapon type) ----------------
 function ammoTypes() { return [...new Set(G.loadout.filter(Boolean).map(g => g.type))]; }
@@ -208,7 +205,7 @@ function healPlayer() {
 }
 function openChest(ch) {
   if (G.gold < ch.cost) { UI.toast('Need ' + ch.cost + ' gold', 'bad'); AU.click(); return; }
-  G.gold -= ch.cost; ch.open = true; G.stats.chests++; AU.open(); UI.goldFx(-ch.cost);
+  G.gold -= ch.cost; ch.open = true; G.stats.chests++; AU.open(); if (ch.cost) UI.goldFx(-ch.cost);
   addFx({ kind: 'ring', x: ch.x, y: ch.y, r: 10, R: 60, t: 0, life: .4, col: '#f3c544' });
   const L = luckNow(), lv = itemLevel();
   switch (ch.kind) {
@@ -258,6 +255,10 @@ function spawnEnemy(id, x, y, elite = false) {
     e.ag = ARMED[e.gun.type]; e.shootCd = .8 + rnd() * 1.2;
     const el = stats(e.gun).elem; e.bcol = el && ELEMENTS[el] && el !== 'explosive' ? ELEMENTS[el].color : null;
   }
+  // personalities: some scavs go berserk, some shooters use cover, others push in; the square robot keeps its distance
+  if (id === 'scav' && !e.gun && rnd() < .22 + .03 * Math.min(6, G.stage - 1)) { e.berserk = true; e.speed *= 1.25; }
+  if (id === 'gunner' || e.ai === 'armed') { e.cover = rnd() < .55; e.pushy = !e.cover && id === 'gunner' && rnd() < .6; }
+  if (id === 'bruiser') e.ai = 'brute';
   if (elite) {
     e.affix = pick(AFFIX_IDS); e.immune = AFFIXES[e.affix].elem;
     if (e.affix === 'overloading') e.shield += e.hp * .8;
@@ -287,9 +288,14 @@ function spawnTick(dt) {
     const cost = ENEMIES[id].cost * (elite ? 3 : 1) * pack;
     if (G.credits < cost) break;
     G.credits -= cost;
-    const vw = VW / ZOOM, vh = VH / ZOOM;
-    const a = rnd() * Math.PI * 2, R = Math.hypot(vw, vh) / 2 + 60;
-    let x = clamp(P.x + Math.cos(a) * R, 40, WORLD - 40), y = clamp(P.y + Math.sin(a) * R, 40, WORLD - 40);
+    const vw = VW / ZOOM, vh = VH / ZOOM, R = Math.hypot(vw, vh) / 2 + 60, pb = bldAt(P.x, P.y);
+    let x = 0, y = 0, ok = false;
+    for (let k = 0; k < 6 && !ok; k++) {
+      const a = rnd() * Math.PI * 2;
+      x = clamp(P.x + Math.cos(a) * R, 40, WORLD - 40); y = clamp(P.y + Math.sin(a) * R, 40, WORLD - 40);
+      const bb = bldAt(x, y); ok = !hitWall(x, y) && (!bb || bb === pb);
+    }
+    if (!ok) break;
     for (let i = 0; i < pack; i++) spawnEnemy(id, x + (rnd() - .5) * 60, y + (rnd() - .5) * 60, elite && i === 0);
   }
 }
@@ -316,6 +322,7 @@ function killEnemy(e, o = {}) {
   }
   legOnKill(e, b);
   if (e.wanted) wantedKilled(e);
+  if (e.nest) nestDied(e);
   if (e.boss) bossDied(e);
 }
 
@@ -395,6 +402,7 @@ function explode(x, y, R, dmg, elem, b, o = {}) {
     hurtEnemy(e, dmg * f, elem, { b, noChain: o.noChain });
     if (b && b.elemChance && b.elemResolved && b.elemResolved !== 'explosive' && rnd() < b.elemChance) applyElem(e, b.elemResolved, dmg * f, b);
   });
+  for (const o of G.obstacles) if (o.breakable && !o.dead && dist2(o.x, o.y, x, y) < (R + o.r) ** 2) breakCrate(o);
 }
 
 // ---------------- firing ----------------
@@ -407,8 +415,12 @@ function fireGun(g, S, extraBurst = false, off = false) {
   const sp = spreadDeg * Math.PI / 180;
   let dmg = S.dmg * P.dmgMult;
   if (g.brand === 'dravek' && S.tier >= 2 && P.focus) dmg *= 1.2;
-  let elem = S.elem;
+  let elem = S.elem, elemChance = S.elemChance;
   if (elem === 'prism') { elem = ELEM_IDS[g.prism % 5]; g.prism++; }
+  // cursed effects
+  if (fx.unhinged) { elem = rnd() < .2 ? null : pick(ELEM_IDS); elemChance = Math.max(elemChance, .35); }
+  if (fx.starving) dmg *= 1.6;
+  if (fx.feral) dmg *= .1 + rnd() * 2.3;
   const fullSpin = B.spin && g.spin > .97;
   let n = S.pellets + (fullSpin && S.tier >= 3 ? 1 : 0);
   const conv = B.converge && g.conv > .95;
@@ -421,10 +433,11 @@ function fireGun(g, S, extraBurst = false, off = false) {
     let a = P.aim;
     if (S.pellets > 1 && i < S.pellets) a += ((i / (S.pellets - 1)) - .5) * sp * 1.6 + (rnd() - .5) * sp * .5;
     else a += (rnd() - .5) * 2 * sp;
+    if (fx.wayward && rnd() < 1 / 6) a = rnd() * Math.PI * 2;
     const spd = S.speed * (S.pellets > 1 ? (.85 + rnd() * .3) : 1);
     const b = {
       x: hx, y: hy, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, spd, a, dmg, crit, critDmg: S.critDmg,
-      elem: elem, elemResolved: elem, elemChance: S.elemChance, elemDmg: S.elemDmg, pierce: S.pierce, hit: [],
+      elem: elem, elemResolved: elem, elemChance, elemDmg: S.elemDmg, pierce: S.pierce, hit: [],
       splash: S.splash, life: S.range / spd * (B.gyro ? 1.4 : 1), gyro: !!B.gyro, gyT: 0, homing: fx.homing ? 1 : 0,
       bounce: conv && S.tier >= 3 ? 1 : 0, fx, brand: g.brand, tier: S.tier, gun: g,
       kind: g.type === 'launcher' ? 'rocket' : B.gyro ? 'gyro' : S.pellets > 1 ? 'pellet' : g.type === 'sniper' ? 'slug' : 'b',
@@ -444,13 +457,15 @@ function fireGun(g, S, extraBurst = false, off = false) {
   let use = 1;
   if (fx.infinite) use = 0;
   if (g.brand === 'scrapjaw' && S.tier >= 2 && rnd() < .15) use = 0;
-  g.ammo -= use;
+  if (fx.starving && use) use = 2;
+  g.ammo = Math.max(0, g.ammo - use);
+  if (fx.jinxed && g.ammo > 0 && rnd() < 1 / 14) { g.ammo = 0; g.burstLeft = 0; addText(P.x, P.y - 40, 'JAMMED', '#ff2e63', 1.1); AU.click(); }
 }
 
 function startReload(g, S) {
   if (g.reloadT > 0 || S.fx.infinite) return;
   if (g.ammo >= S.mag) return;
-  if (G.limitedAmmo && !G.hub && G.ammo[g.type] <= 0) { noAmmo(); return; }
+  if (G.limitedAmmo && !G.hub && G.ammo[g.type] <= 0) { if ((input.down || input.keys.KeyR) && g === curGun()) noAmmo(); return; }
   const B = BRANDS[g.brand];
   if (B.toss) { throwGun(g, S); if (G.limitedAmmo) g.ammo = 0; } // the thrown gun takes its rounds with it
   if (g.brand === 'scrapjaw' && S.tier >= 3 && g.ammo <= 0) {
@@ -563,8 +578,9 @@ function updateBullets(dt) {
     b.x += b.vx * dt; b.y += b.vy * dt;
     if (b.life <= 0) { bulletEnd(b); continue; }
     if (b.x < 0 || b.y < 0 || b.x > WORLD || b.y > WORLD) { b.dead = true; continue; }
-    for (const o of G.obstacles) if (dist2(b.x, b.y, o.x, o.y) < o.r * o.r) { bulletEnd(b); break; }
-    if (G.hub && !b.dead && (inWall(b.x, b.y) || b.x < HUB.x0 || b.x > HUB.x1 || b.y < HUB.y0 || b.y > HUB.y1)) bulletEnd(b);
+    for (const o of G.obstacles) if (!o.dead && dist2(b.x, b.y, o.x, o.y) < o.r * o.r) { if (o.breakable) breakCrate(o); bulletEnd(b); break; }
+    if (!b.dead && G.walls.length && hitWall(b.x, b.y)) bulletEnd(b);
+    if (G.hub && !b.dead && (b.x < HUB.x0 || b.x > HUB.x1 || b.y < HUB.y0 || b.y > HUB.y1)) bulletEnd(b);
     if (b.dead) continue;
     near(b.x, b.y, b.r + 40, e => {
       if (b.hit.includes(e) || e.under) return;
@@ -624,6 +640,7 @@ function updateEnemies(dt) {
     }
     if (e.maxShield > 0 && e.shield < e.maxShield) { e.shT -= dt; if (e.shT <= 0) e.shield = Math.min(e.maxShield, e.shield + e.maxShield * .25 * dt); }
     if (e.dummy) continue;
+    if (e.nest) { nestUpdate(e, dt); continue; }
     if (e.boss) { updateBoss(e, dt); continue; }
     const dec = G.leg.decoys.length ? legDecoyFor(e) : null;
     if (dec) { // Smoke & Mirrors: this enemy goes after the decoy instead of you
@@ -640,14 +657,19 @@ function stepEnemy(e, dt) {
   {
     const sp = e.speed * (e.slowT > 0 ? 1 - e.slow : 1);
     const dx = P.x - e.x, dy = P.y - e.y, d = Math.hypot(dx, dy) || 1;
+    // line of sight, and a way around walls (through doors, around corners)
+    e.navT = (e.navT || 0) - dt;
+    if (e.navT <= 0) { e.navT = .2 + rnd() * .12; e.wp = G.blds.length ? navTarget(e, P.x, P.y) : null; e.los = !e.wp && losClear(e.x, e.y, P.x, P.y); }
     const m = { x: 0, y: 0 };
     if (e.ai === 'melee') aiMelee(e, dt, d, dx, dy, m, sp);
+    else if (e.ai === 'brute') aiBrute(e, dt, d, dx, dy, m, sp);
     else if (e.ai === 'boomer') {
       if (e.primed && !(e.fuse > 0)) e.fuse = .12;
       if (e.fuse > 0) { e.fuse -= dt; if (e.fuse <= 0) { boomerBlast(e); return; } }
       else { approachSurround(e, dt, d, m); if (d < e.r + P.r + 22) e.fuse = .55; }
     } else if (e.ai === 'ranged') aiRanged(e, dt, d, dx, dy, m);
     else if (e.ai === 'armed') aiArmed(e, dt, d, dx, dy, m);
+    if (e.wp && e.st !== 'lunge') { const wx = e.wp.x - e.x, wy = e.wp.y - e.y, wl = Math.hypot(wx, wy) || 1; m.x = wx / wl; m.y = wy / wl; }
     // separation so they don't stack into one blob
     near(e.x, e.y, e.r * 2 + 4, o => {
       if (o === e) return;
@@ -669,12 +691,12 @@ function approachSurround(e, dt, d, m, ring = 95) {
 }
 // melee: surround → telegraphed wind-up → lunge (only the lunge hurts) → recover
 function aiMelee(e, dt, d, dx, dy, m, sp) {
-  const bruiser = e.id === 'bruiser', rat = e.id === 'rat';
-  const reach = e.r + P.r + (bruiser ? 170 : rat ? 70 : 85);
+  const bruiser = e.id === 'bruiser', rat = e.id === 'rat', bz = !!e.berserk;
+  const reach = e.r + P.r + (bruiser ? 170 : rat ? 70 : bz ? 110 : 85);
   switch (e.st) {
     case 'approach':
-      approachSurround(e, dt, d, m);
-      if (d < reach && e.atkCd <= 0) { e.st = 'windup'; e.stT = bruiser ? .7 : rat ? .25 : .42; e.la = Math.atan2(dy, dx); }
+      approachSurround(e, dt, d, m, bz ? 30 : 95);
+      if (d < reach && e.atkCd <= 0 && !e.wp) { e.st = 'windup'; e.stT = bruiser ? .7 : rat ? .25 : bz ? .3 : .42; e.la = Math.atan2(dy, dx); }
       break;
     case 'windup':
       e.la = Math.atan2(dy, dx); m.x = dx / d * .12; m.y = dy / d * .12;
@@ -684,7 +706,7 @@ function aiMelee(e, dt, d, dx, dy, m, sp) {
       const ls = bruiser ? 440 : Math.max(380, e.speed * 3.4);
       e.x += Math.cos(e.la) * ls * dt; e.y += Math.sin(e.la) * ls * dt;
       if (!e.hit && dist2(e.x, e.y, P.x, P.y) < (e.r + P.r) ** 2) { e.hit = true; hurtPlayer(e.dmg * (bruiser ? 1.6 : 1), e.affix, bruiser || e.elite); }
-      if (e.stT <= 0) { e.st = 'recover'; e.stT = rat ? .7 : bruiser ? .8 : .5; e.atkCd = 1 + rnd() * .7; }
+      if (e.stT <= 0) { e.st = 'recover'; e.stT = rat ? .7 : bruiser ? .8 : bz ? .3 : .5; e.atkCd = (bz ? .5 : 1) + rnd() * .7; }
       break;
     }
     case 'recover':
@@ -704,14 +726,54 @@ function leadAngle(e, spd) {
 }
 // gunners and shieldbots: keep distance, telegraph, then burst
 function aiRanged(e, dt, d, dx, dy, m) {
-  keepRange(e, dt, d, dx, dy, m, 220, 330);
+  if (e.cover) aiCover(e, dt, d, dx, dy, m, 220, 360);
+  else keepRange(e, dt, d, dx, dy, m, e.pushy ? 120 : 220, e.pushy ? 210 : 330);
   if (e.burst > 0) {
     e.burstT -= dt;
     if (e.burstT <= 0) { e.burst--; e.burstT = .14; const a = leadAngle(e, 240); const n = e.id === 'shieldbot' ? 3 : 1; for (let i = 0; i < n; i++) eBullet(e.x, e.y, a + (i - (n - 1) / 2) * .18, 240, e.dmg, 5, { aff: e.affix }); }
     return;
   }
-  e.shootCd -= dt; e.aiming = e.shootCd < .35 && d < 560;
-  if (e.shootCd <= 0 && d < 560) { e.burst = e.id === 'shieldbot' ? 2 : 3; e.burstT = 0; e.shootCd = 2.3 + rnd() * .9; }
+  e.shootCd -= dt * (e.pushy ? 1.35 : 1); e.aiming = e.shootCd < .35 && d < 560 && e.los;
+  if (e.shootCd <= 0 && d < 560) { if (!e.los) { e.shootCd = 0; return; } e.burst = e.id === 'shieldbot' ? 2 : 3; e.burstT = 0; e.shootCd = 2.3 + rnd() * .9; }
+}
+// take cover behind the nearest solid thing, lean out to shoot, duck back
+function findCover(e, lo, hi) {
+  let best = null, bd = 1e18;
+  for (const o of G.obstacles) {
+    if (o.dead || o.low || o.r < 22) continue;
+    const de = dist2(o.x, o.y, e.x, e.y); if (de > 460 * 460 || de > bd) continue;
+    const dp = Math.sqrt(dist2(o.x, o.y, P.x, P.y)); if (dp < lo - 40 || dp > hi + 170) continue;
+    bd = de; best = o;
+  }
+  return best;
+}
+function aiCover(e, dt, d, dx, dy, m, lo, hi) {
+  e.cvT = (e.cvT || 0) - dt;
+  if (e.cvT <= 0 || (e.cv && (e.cv.dead || dist2(e.cv.x, e.cv.y, P.x, P.y) < 170 * 170))) { e.cv = findCover(e, lo, hi); e.cvT = 2 + rnd() * 1.5; }
+  const o = e.cv;
+  if (!o) { keepRange(e, dt, d, dx, dy, m, lo, hi); return; }
+  const ox = o.x - P.x, oy = o.y - P.y, ol = Math.hypot(ox, oy) || 1, k = o.r + e.r + 4;
+  let tx = o.x + ox / ol * k, ty = o.y + oy / ol * k;
+  e.peek = e.shootCd < .7 || e.burst > 0 || e.aiming;
+  if (e.peek) { const s = (o.r + e.r + 8) * e.strafe; tx += -oy / ol * s; ty += ox / ol * s; }
+  const ddx = tx - e.x, ddy = ty - e.y, dl = Math.hypot(ddx, ddy);
+  if (dl > 6) { m.x = ddx / dl; m.y = ddy / dl; }
+  e.inCover = dl < 14 && !e.peek;
+}
+// the square robot: keeps its distance and lobs slow heavy shots; get too close and it tackles you
+function aiBrute(e, dt, d, dx, dy, m, sp) {
+  if (e.st === 'windup' || e.st === 'lunge' || e.st === 'recover') { aiMelee(e, dt, d, dx, dy, m, sp); return; }
+  e.st = 'approach';
+  if (d < e.r + P.r + 150 && e.atkCd <= 0 && !e.wp) { e.st = 'windup'; e.stT = .6; e.la = Math.atan2(dy, dx); e.aiming = false; return; }
+  keepRange(e, dt, d, dx, dy, m, 240, 360); m.x *= .85; m.y *= .85;
+  e.shootCd -= dt;
+  e.aiming = e.shootCd < .6 && e.los && d < 640;
+  if (e.shootCd > 0) return;
+  if (!e.los || d > 640) { e.shootCd = .3; return; }
+  const a = leadAngle(e, 230), n = e.elite ? 3 : 1;
+  for (let i = 0; i < n; i++) eBullet(e.x + Math.cos(a) * (e.r + 6), e.y + Math.sin(a) * (e.r + 6), a + (i - (n - 1) / 2) * .22, 230, e.dmg * .75, 9, { aff: e.affix, col: '#ffd23f' });
+  addFx({ kind: 'flash', x: e.x + Math.cos(a) * (e.r + 6), y: e.y + Math.sin(a) * (e.r + 6), a, t: 0, life: .08, col: '#ffd23f', big: true });
+  e.shootCd = 2.8 + rnd() * 1.2; AU.shot('launcher', 'blastwerk');
 }
 // scavs carrying a gun fight like that gun: pistol taps, SMG sprays, shotgun closes in, sniper lasers then fires
 function aiArmed(e, dt, d, dx, dy, m) {
@@ -732,7 +794,8 @@ function aiArmed(e, dt, d, dx, dy, m) {
     if (e.burst <= 0) e.aiming = false;
     return;
   }
-  keepRange(e, dt, d, dx, dy, m, A.range[0], A.range[1]);
+  if (e.cover) aiCover(e, dt, d, dx, dy, m, A.range[0], A.range[1]);
+  else keepRange(e, dt, d, dx, dy, m, A.range[0], A.range[1]);
   if (e.aiming) {
     e.aimT -= dt; m.x *= .2; m.y *= .2;
     if (!A.laser) e.lockA = Math.atan2(dy, dx);
@@ -740,7 +803,7 @@ function aiArmed(e, dt, d, dx, dy, m) {
     return;
   }
   e.shootCd -= dt;
-  if (e.shootCd <= 0 && d < A.range[1] + 140) { e.aiming = true; e.aimT = A.tele; e.lockA = leadAngle(e, A.spd); }
+  if (e.shootCd <= 0 && d < A.range[1] + 140) { if (!e.los) { e.shootCd = 0; return; } e.aiming = true; e.aimT = A.tele; e.lockA = leadAngle(e, A.spd); }
 }
 // boomers blow up their friends too; fire or explosives set them off early
 function boomerBlast(e) {
@@ -754,7 +817,7 @@ function pushOut(e) {
     const dx = e.x - o.x, dy = e.y - o.y, rr = o.r + e.r, dd = dx * dx + dy * dy;
     if (dd < rr * rr) { const d = Math.sqrt(dd) || 1; e.x = o.x + dx / d * rr; e.y = o.y + dy / d * rr; }
   }
-  if (G.walls && G.walls.length) for (const w of G.walls) pushOutRect(e, w);
+  if (G.walls && G.walls.length) pushOutWalls(e);
   const Bd = G.bounds;
   if (Bd) { e.x = clamp(e.x, Bd.x0 + e.r, Bd.x1 - e.r); e.y = clamp(e.y, Bd.y0 + e.r, Bd.y1 - e.r); }
   else { e.x = clamp(e.x, e.r, WORLD - e.r); e.y = clamp(e.y, e.r, WORLD - e.r); }
@@ -769,7 +832,8 @@ function updateEBullets(dt) {
     if (b.bomb) { b.t = (b.t || 0) + dt; const k = Math.min(1, b.t / b.fly); b.x = lerp(b.sx, b.tx, k); b.y = lerp(b.sy, b.ty, k); if (k >= 1) { b.life = 0; } }
     else { b.x += b.vx * dt; b.y += b.vy * dt; }
     if (b.life <= 0) { if (b.pool) G.hazards.push({ x: b.x, y: b.y, r: b.blast, t: 0, life: 5 }); else if (b.blast) enemyBlast(b); b.dead = true; continue; }
-    if (!b.bomb) for (const o of G.obstacles) if (dist2(b.x, b.y, o.x, o.y) < o.r * o.r) { if (b.blast) enemyBlast(b); b.dead = true; break; }
+    if (!b.bomb) for (const o of G.obstacles) if (!o.dead && dist2(b.x, b.y, o.x, o.y) < o.r * o.r) { if (o.breakable) breakCrate(o); if (b.blast) enemyBlast(b); b.dead = true; break; }
+    if (!b.bomb && !b.dead && G.walls.length && hitWall(b.x, b.y)) { if (b.blast) enemyBlast(b); b.dead = true; }
     if (b.dead) continue;
     if (!b.bomb && dist2(b.x, b.y, P.x, P.y) < (b.r + P.r - 3) ** 2) {
       if (b.blast) enemyBlast(b); else hurtPlayer(b.dmg, b.aff, b.heavy);
@@ -919,6 +983,7 @@ function updatePlayer(dt) {
     P.dashT -= dt;
     P.x += P.dx * 1050 * dt; P.y += P.dy * 1050 * dt;
     if (rnd() < .7) addFx({ kind: 'ghost', x: P.x, y: P.y, t: 0, life: .2 });
+    for (const o of G.obstacles) if (o.breakable && !o.dead && dist2(o.x, o.y, P.x, P.y) < (o.r + P.r + 8) ** 2) breakCrate(o);
     if (S && S.fx.bayonet) near(P.x, P.y, P.r + 30, e => { if (P.dashHit.includes(e) || dist2(P.x, P.y, e.x, e.y) > (P.r + e.r + 6) ** 2) return; P.dashHit.push(e); hurtEnemy(e, S.dmg * S.pellets * P.dmgMult * 3, null, { crit: true, b: { fx: S.fx, gun: g, brand: g.brand, tier: S.tier } }); addFx({ kind: 'slash', x: e.x, y: e.y, a: Math.atan2(P.dy, P.dx), t: 0, life: .2 }); });
   } else {
     P.vx = mx * spd; P.vy = my * spd;
@@ -968,6 +1033,8 @@ function findInteract() {
   const consider = (d, max, obj) => { if (d < max * max && d < bd) { bd = d; best = obj; } };
   if (G.hub) { for (const s of G.stations) consider(dist2(s.x, s.y, P.x, P.y), s.r, { kind: 'station', s }); return best; }
   for (const L of G.loot) if (!L.dead && L.t > .35) consider(dist2(L.x, L.y, P.x, P.y), 58, { kind: 'loot', L });
+  for (const l of G.lootables) if (!l.open && dist2(l.x, l.y, P.x, P.y) < 60 * 60 && !wallBetween(P.x, P.y, l.x, l.y)) consider(dist2(l.x, l.y, P.x, P.y), 60, { kind: 'lootable', l });
+  for (const m of G.missions) if (m.type === 'bounty' && m.state === 'idle') consider(dist2(m.x, m.y, P.x, P.y), 85, { kind: 'beacon', m });
   for (const ch of G.chests) {
     if (ch.open) continue;
     if (ch.kind === 'fence') { for (const o of ch.offers) if (!o.gone) consider(dist2(o.x, o.y, P.x, P.y), 70, { kind: 'offer', ch, o }); continue; }
@@ -981,6 +1048,8 @@ function interactDown() {
   const it = findInteract(); if (!it) return;
   if (it.kind === 'loot') { G.eHold = { L: it.L, t: 0, done: false }; return; }
   if (it.kind === 'station') { if (it.s.kind === 'exit') tryLeaveHub(); else UI.openStation(it.s.kind); return; }
+  if (it.kind === 'lootable') { openLootable(it.l); return; }
+  if (it.kind === 'beacon') { pressBeacon(it.m); return; }
   if (it.kind === 'chest') openChest(it.ch);
   else if (it.kind === 'offer') buyOffer(it.ch, it.o);
   else if (it.kind === 'portal') {
@@ -1035,7 +1104,7 @@ function updateFx(dt) {
 }
 
 // ---------------- first-stage hints ----------------
-const HINTS = [[1.5, 'Kill enemies for gold. Press E at a crate to buy it, then E again to pick up what drops. Hold E on a gun to equip it.'], [75, 'Colored rings mark elites. Each one resists an element, so keep a second gun with a different element.'], [16, 'Hold right mouse to focus: tighter aim and more crits. Space dashes.'], [34, 'Found parts wait in your bin. You can only bolt them on at the Hideout, after the boss.'], [55, 'The purple arrow points to the portal. Press E there when you are ready for the boss.'], [95, 'Enemy level rises with time. Guns drop at the enemy level, and a gun that falls 3+ levels behind shows in red.'], [130, 'Melee enemies flash red before they lunge. Dash through, or step aside.']];
+const HINTS = [[1.5, 'Explore. The portal is hidden somewhere on the map, and the minimap only shows where you have been. Gun crates are free; press E to open, E again to take. Hold E on a gun to equip it.'], [24, 'Walk into buildings: lockers and boxes inside hold gold, ammo, health and sometimes gems. Shoot or dash into supply crates to break them.'], [44, 'Optional missions show up under your hearts once you find them. They pay out gems and better guns.'], [75, 'Colored rings mark elites. Each one resists an element, so keep a second gun with a different element.'], [16, 'Hold right mouse to focus: tighter aim and more crits. Space dashes.'], [34, 'Found parts wait in your bin. You can only bolt them on at the Hideout, after the boss.'], [60, 'Gold is for the Hideout: ammo, healing, gems and the fence stalls. Press E at the portal when you are ready for the boss.'], [110, 'Health bar colors: red is flesh (fire hurts it most), yellow is armor (corrosive), blue is shield (shock).'], [95, 'Enemy level rises with time. Guns drop at the enemy level, and a gun that falls 3+ levels behind shows in red.'], [130, 'Melee enemies flash red before they lunge. Dash through, or step aside.']];
 function hints() {
   if (G.stage !== 1) return;
   if (G.limitedAmmo && G.stageTime >= 8 && G.stageTime - G.dt0 < 8) UI.toast('Ammo is limited and nothing in a stage drops it. Each weapon type has its own reserve, shown next to your magazine. Restock at Boomtown Ammo in the Hideout.', 'tip', 10000);
@@ -1067,6 +1136,11 @@ function update(dt) {
   if (G.hub) hubUpdate(dt);
   updatePickups(dt);
   ammoSafety(dt);
+  missionTick(dt);
+  curseUpdate(dt);
+  if (G.obsDirty) { G.obstacles = G.obstacles.filter(o => !o.dead); G.obsDirty = false; }
+  G.fogT = (G.fogT || 0) - dt; if (G.fogT <= 0 && !G.hub) { G.fogT = .1; fogReveal(); }
+  G.dtR = dt;
   updateFx(dt);
   G.portal.t += dt;
   for (const ch of G.chests) ch.t += dt;

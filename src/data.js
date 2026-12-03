@@ -9,17 +9,19 @@ const RAR = [
   { name: 'Rare',      color: '#4f9dff', mult: 1.55, neg: 0.70, w: 11 },
   { name: 'Epic',      color: '#b770ff', mult: 1.90, neg: 0.55, w: 3.4 },
   { name: 'Legendary', color: '#ff9c27', mult: 2.30, neg: 0.40, w: 0.6 },
+  { name: 'Cursed',    color: '#ff2e63', mult: 2.30, neg: 1.00, w: 0.6 }, // as rare as legendary; erratic, and it never comes off
 ];
 
-// Loot pools: rarity weights [common, uncommon, rare, epic, legendary].
-// 'world' is the stingy enemy-drop pool (≈ 89.9 / 9 / 0.9 / 0.09 / 0.009 %).
+// Loot pools: rarity weights [common, uncommon, rare, epic, legendary-or-cursed].
+// The last weight is doubled and split 50/50 between legendary and cursed in makePart,
+// so cursed parts are exactly as rare as legendaries ('world' ≈ 89.9 / 9 / 0.9 / 0.09 / 0.009 / 0.009 %).
 const LOOT_POOLS = {
-  world:  [100, 10, 1, .1, .01],
-  crate:  [100, 30, 6, .8, .03],
-  brand:  [60, 30, 8, 1.2, .05],
-  elite:  [60, 30, 8, 1, .05],
-  market: [100, 40, 12, 2, .1],
-  black:  [0, 0, 100, 15, .6],
+  world:  [100, 10, 1, .1, .02],
+  crate:  [100, 30, 6, .8, .06],
+  brand:  [60, 30, 8, 1.2, .1],
+  elite:  [60, 30, 8, 1, .1],
+  market: [100, 40, 12, 2, .2],
+  black:  [0, 0, 100, 15, 1.2],
   boss:   [0, 0, 100, 18, 0],
 };
 const SLOTS = ['barrel', 'mag', 'grip', 'sight', 'stock', 'accessory', 'element'];
@@ -295,10 +297,10 @@ const AFFIXES = {
 };
 const AFFIX_IDS = Object.keys(AFFIXES);
 const ENEMY_NOTES = {
-  scav: ['Flesh', 'Weak to Incendiary. Some pick up a random gun and fight like that gun (they don\'t drop it).'],
+  scav: ['Flesh', 'Weak to Incendiary. Some pick up a random gun and fight like that gun (they don\'t drop it); some go berserk (red headband).'],
   rat: ['Flesh', 'Fast and fragile. Comes in packs.'],
-  gunner: ['Shield + flesh', 'Shock the shield off, then burn it.'],
-  bruiser: ['Armor', 'Weak to Corrosive. Shrugs off Incendiary.'],
+  gunner: ['Shield + flesh', 'Shock the shield off, then burn it. Some take cover and lean out to shoot.'],
+  bruiser: ['Armor', 'The square robot. Keeps its distance and lobs slow heavy shots; tackles you if you get close. Weak to Corrosive.'],
   boomer: ['Flesh', 'Incendiary or explosive hits set it off early, blowing up its friends.'],
   shieldbot: ['Shield + armor', 'Shock, then Corrosive. Shows up from stage 2.'],
 };
@@ -323,11 +325,11 @@ const BIOMES = [
 const FINAL_BIOME = { name: "Kingpin's Vault", ground: '#2b2620', speck: '#3d3426', dark: '#1d1914', prop: '#6b5a2c', propHi: '#a08440', final: true };
 
 const CHESTS = {
-  gun:   { name: 'Gun Crate',         cost: 40,  w: 5,   col: '#5c6b4a', desc: '1 random gun' },
-  brand: { name: 'Brand Locker',      cost: 60,  w: 3,   col: '#555',    desc: 'A gun from one brand, mostly its own parts' },
+  gun:   { name: 'Gun Crate',         cost: 0,   w: 5,   col: '#5c6b4a', desc: '1 random gun · free' },
+  brand: { name: 'Brand Locker',      cost: 0,   w: 3,   col: '#555',    desc: 'A gun from one brand, mostly its own parts · free' },
   fence: { name: 'Fence Stall',       cost: 40,  w: 2.4, col: '#6a3f8f', desc: 'Pick 1 of 3 parts on display' },
   med:   { name: 'Med Vendor',        cost: 30,  w: 1.6, col: '#c23a3a', desc: 'Heal (1 heart, or armor if you are full)' },
-  black: { name: 'Black Market Case', cost: 180, w: .8,  col: '#1c1c1c', desc: 'A rare-or-better gun. Maybe legendary.' },
+  black: { name: 'Black Market Case', cost: 0,   w: .8,  col: '#1c1c1c', desc: 'A rare-or-better gun. Maybe legendary. Free.' },
   ammo:  { name: 'Ammo Cache',        cost: 20,  w: 2.6, col: '#4f5d3a', desc: 'Refill half of every ammo type', limited: true },
 };
 // base ammo capacity per weapon type and how much each capacity upgrade adds
