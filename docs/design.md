@@ -202,7 +202,7 @@ Between stages the portal leads to a walkable hideout instead of a menu. Time an
 - **Stores** (walk up and press E; each opens its own screen with the owner's portrait, a quip and its color; Esc or "Back to the hideout" closes it):
   - **The inventory (Tab, v11)** replaces Rusty's Chop Shop: the full workbench with your lockup inside (see Workbench).
   - **Nico's Parts Stall** (teal; Nine-Finger Nico, parts fence, v9): 4 parts, "New stock" reroll (20g × coeff^1.25, +1× per reroll this visit), +4 bin slots. His table shows the actual stock, each item lit in its rarity color.
-  - **Stall screens (v11)**: left = your guns (hands, stash, lockup) as chips, the selected gun's 7 slots and its stats; right = the stock as rarity-framed cards (rare+ glow and pulse) with Buy, plus restock and expansion buttons. Hovering a part previews the change on the selected gun; hovering a gun shows a full compare card.
+  - **Stall screens (v11)**: left = your guns (hands, stash, lockup) as chips, the selected gun's 7 slots and its stats; right = the stock as rarity-framed cards (rare+ glow and pulse) with Buy, plus restock and expansion buttons. Hovering a part previews the change on the selected gun; hovering a gun shows a full compare card. Since v12 the two halves split the full screen width, centered, with a big picture of the selected gun on tall screens.
   - **Lady Lux's Gun Rack** (pink; Lady Lux, gun fence, v9): 3 guns, reroll, +1 stash slot. Prices: parts 25g, guns 50g × rarity (1 / 1.8 / 3.4 / 6.5 / 12, cursed 9) × coeff^1.25. Cards compare against the gun in your hands.
   - **Boomtown Ammo** (yellow; Big Bertha, loud ammo dealer): ammo refills and capacity upgrades.
   - **Doc Stitches' Clinic** (red and white; dark-humor back-alley medic): bandage, armor plate, heart container (one per visit).
@@ -257,7 +257,7 @@ Between stages the portal leads to a walkable hideout instead of a menu. Time an
 
     The old generic perks (one fewer part for factory-fit tiers, ×1.75 matching parts, +25% ammo capacity, +15% damage / faster reloads) are gone. Each rank still gives +6% (brand) or +4% (type) damage plus its stat.
 - **Cost:** 2/3/4/5/6 gems for ranks 1–5 (20 to max a track).
-- **No focus tax (v8):** every track costs the same. The game nudges you toward 1–2 brands or types implicitly: gems are scarce (~40 a run, 20 to max one track), perks sit at ranks 3 and 5, and the cards lean toward what you already use.
+- **No focus tax (v8):** every track costs the same. The game nudges you toward 1–2 brands or types implicitly: gems are scarce (~40 a run, 20 to max one track), perks sit at ranks 3 and 5, and the list tags the tracks you already use ("in use").
 - **The list (v12):** two tabs, Brands (8 rows) and Gun types (6 rows). Each row: name, "in use" tag, rank pips; the per-rank bonus; Rank 3 and Rank 5 perks (lit once unlocked); "Rank N · gems" button. Buying takes two clicks. (v11 showed all 14 as tiles on one board; v7–v10 used 3 random cards with a 1-gem redraw.)
 - Upgrades apply through the gun's stats, so cards, compare deltas and DPS include them. They never apply to enemies' guns.
 - The HUD shows gems under gold. Picking up a gem shows "+1 GEM"; spending pops "−N" by the gem counter.
