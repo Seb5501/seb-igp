@@ -5,18 +5,22 @@ function initInput() {
   const keyGuard = ['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
   window.addEventListener('keydown', e => {
     if (e.target && (e.target.tagName === 'INPUT')) return;
-    if (keyGuard.includes(e.code) && (G.state === 'play' || G.state === 'inv')) e.preventDefault();
+    if (keyGuard.includes(e.code) && (G.state === 'play' || G.state === 'inv' || G.state === 'shop')) e.preventDefault();
     if (e.code === 'Tab') e.preventDefault();
     input.keys[e.code] = true;
     if (e.repeat) return;
     if (e.code === 'Escape') {
       if (!$('how').classList.contains('hidden')) { $('how').classList.add('hidden'); return; }
-      if (G.state === 'shop' && UI.bench.pending) { UI.bench.pending = null; UI.renderBench(); return; }
+      if ((G.state === 'shop' || G.state === 'inv') && UI.bench.pending) { UI.bench.pending = null; UI.renderBench(); return; }
       if (G.state === 'shop') { UI.closeStation(); return; }
       if (G.state === 'play') UI.pause(); else if (G.state === 'paused') UI.resume(); else if (G.state === 'inv') UI.closeInv();
       return;
     }
-    if (e.code === 'Tab') { if (G.state === 'play') UI.openInv(); else if (G.state === 'inv') UI.closeInv(); return; }
+    if (e.code === 'Tab') { // Tab opens the inventory and closes any menu
+      if (!$('how').classList.contains('hidden')) { $('how').classList.add('hidden'); return; }
+      if (G.state === 'play') UI.openInv(); else if (G.state === 'inv') UI.closeInv(); else if (G.state === 'shop') UI.closeStation(); else if (G.state === 'paused') UI.resume();
+      return;
+    }
     if (e.code === 'KeyM') { AU.on = !AU.on; UI.toast('Sound ' + (AU.on ? 'on' : 'off')); return; }
     if (G.state !== 'play') return;
     if (e.code === 'KeyE' || e.code === 'KeyF') interactDown();

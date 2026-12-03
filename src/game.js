@@ -136,7 +136,7 @@ function lootSpace(it) { return it.kind === 'gun' ? (G.loadout.includes(null) ||
 function collectLoot(L) {
   const it = L.item;
   if (!lootSpace(it)) {
-    UI.toast(it.kind === 'gun' ? `Stash full (${G.stash.length}/${G.stashCap}). Hold E to swap it with the gun in your hands, or drop a gun (Tab).` : `Parts bin full (${G.bin.length}/${G.binCap}). Drop a part (Tab), or expand the bin at the Chop Shop.`, 'bad', 5000);
+    UI.toast(it.kind === 'gun' ? `Stash full (${G.stash.length}/${G.stashCap}). Hold E to swap it with the gun in your hands, or drop a gun (Tab).` : `Parts bin full (${G.bin.length}/${G.binCap}). Drop a part (Tab), or expand the bin at Nico’s parts stall in the Hideout.`, 'bad', 5000);
     AU.click(); return false;
   }
   L.dead = true;
@@ -871,7 +871,7 @@ function summonBoss() {
   const d = diffNow(), lv = enemyLevelF(), hpS = Math.pow(LEVEL_GROWTH, lv - 1) * (1 + .15 * (G.stage - 1));
   const a = rnd() * Math.PI * 2;
   const e = {
-    id: def.id, D: def, boss: true, x: G.portal.x + Math.cos(a) * 160, y: G.portal.y + Math.sin(a) * 160, r: def.r, hp: def.hp * hpS, shield: def.shield * hpS,
+    id: def.id, D: def, boss: true, x: G.portal.x + Math.cos(a) * 160, y: G.portal.y + Math.sin(a) * 160, r: def.r, hp: def.hp * hpS * 2, shield: def.shield * hpS * 2, // bosses got twice as tough (v11)
     speed: def.speed, dmg: 14 * Math.pow(1.08, lv - 1), hpType: def.hpType, ai: 'boss', atkCd: 0, slow: 0, slowT: 0, burn: null, corr: null, slagT: 0, statusT: 0, dotT: 0, flash: 0,
     kx: 0, ky: 0, shT: 0, t: 0, gold: 0, xp: 60, mode: 'idle', atkT: 2, mt: 0, ai_i: 0, spin: 0, alpha: 1,
   };

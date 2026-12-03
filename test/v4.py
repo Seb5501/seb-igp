@@ -50,7 +50,7 @@ async def main():
         r = await ev("""() => { const el = [...document.querySelectorAll('.bpart.attached:not(.no)')][0]; if (!el) return null; const id = +el.dataset.id; const p = IGP.UI.findItem(id); const host = IGP.UI.findHost(p); const g0 = IGP.G.gold; const sel = IGP.UI.bench.sel; el.querySelector('[data-act="bolt"]').click(); document.querySelector('.pend [data-act="confirm"]').click(); return { moved: sel.parts[p.slot] === p && host !== sel, hostHas: host.parts[p.slot] && host.parts[p.slot].id, gold: g0 - IGP.G.gold }; }""")
         check('click moves part from other gun (with fee)', r and r['moved'] and r['gold'] > 0, r)
         # bin full feedback
-        await ev("() => { const G = IGP.G; while (G.bin.length < G.binCap) G.bin.push(IGP.makePart({})); IGP.UI.renderBench(); }")
+        await ev("() => { const G = IGP.G; while (G.bin.length < G.binCap) G.bin.push(IGP.makePart({})); if (G.lockup) while (G.lockup.parts.length < G.lockup.partCap) G.lockup.parts.push(IGP.makePart({})); IGP.UI.renderBench(); }")
         await pg.wait_for_timeout(200)
         lbl = await ev("(document.querySelector('[data-act=\"remove\"]') || {}).textContent")
         await pg.click('[data-act="remove"] >> nth=0'); await pg.wait_for_timeout(250)
@@ -66,7 +66,7 @@ async def main():
         # buy ammo fill
         r = await ev("""() => { const t = IGP.G.loadout[0] ? IGP.G.loadout.find(Boolean).type : 'pistol'; const before = IGP.G.ammo[t]; const btn = document.querySelector(`[data-act="ammo"][data-t="${t}"]`); if (btn) btn.click(); return { before, after: IGP.G.ammo[t] }; }""")
         check('ammo dump sells ammo', r['after'] > r['before'], r)
-        await pg.click('[data-act="continue"]'); await pg.wait_for_timeout(200); await ev("() => IGP.leaveHub()"); await pg.wait_for_timeout(1300)
+        await pg.click('[data-act="continue"], [data-act="closeinv"]'); await pg.wait_for_timeout(200); await ev("() => IGP.leaveHub()"); await pg.wait_for_timeout(1300)
         await pg.mouse.move(900, 300); await pg.mouse.down(); await pg.wait_for_timeout(1200); await pg.mouse.up()
         await pg.screenshot(path=str(OUT / 'v4_07_stage2.png'))
         print('errors', errs)

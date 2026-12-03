@@ -6,7 +6,7 @@ URL = 'file://' + str(ROOT / 'dist' / 'index.html')
 
 JS = r"""(id) => {
   const I = IGP, G = I.G, L = I.LEG[id];
-  let g; for (let k = 0; k < 300; k++) { g = I.makeGun({ rarity: 1, level: 3, type: 'ar' }); if (I.slotAllowed(g, L.slot)) break; }
+  let g; for (let k = 0; k < 300; k++) { g = I.makeGun({ rarity: 1, level: 3, type: 'ar' }); if (g.type === 'ar' && !['tossco', 'gravewood', 'blastwerk'].includes(g.brand) && I.slotAllowed(g, L.slot) && I.stats(g).mag >= 12) break; } // a normal, steady AR so the effect is what gets tested
   const p = I.makePart({ slot: L.slot, rarity: 4, noCursed: true }); p.leg = id; p.name = L.name; p.mods = { ...L.mods }; if (id === 'prism') p.elem = 'prism'; else if (L.slot === 'element') p.elem = 'fire';
   g.parts[L.slot] = p; I.touch(g);
   I.newRun(g); G.god = true; G.state = 'play';

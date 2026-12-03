@@ -77,7 +77,7 @@ async def main():
             check('clicking elsewhere cancels', await ev("!document.querySelector('.pend') && !IGP.UI.bench.pending"))
             await pg.click('[data-act="remove"] >> nth=0'); await pg.wait_for_timeout(80)
             await pg.keyboard.press('Escape'); await pg.wait_for_timeout(80)
-            check('Esc cancels', await ev("!document.querySelector('.pend') && IGP.G.state === 'shop'"))
+            check('Esc cancels', await ev("!document.querySelector('.pend') && (IGP.G.state === 'shop' || IGP.G.state === 'inv')"))
             # 5) bolted part: body click jumps to host gun
             r = await ev("""() => { const el = document.querySelector('.bpart.attached'); const p = IGP.UI.findItem(+el.dataset.id); const host = IGP.UI.findHost(p);
               el.querySelector('.bn').click(); return { sel: IGP.UI.bench.sel === host, flash: !!document.querySelector('.ps.flash[data-slot="' + p.slot + '"]'), pend: !!document.querySelector('.pend') }; }""")
@@ -87,7 +87,7 @@ async def main():
             await ev("() => { IGP.UI.bench.sel = IGP.G.loadout[0]; IGP.UI.renderBench(); }")
             r = await ev("""() => { const b = document.querySelector('.bpart.attached [data-act="bolt"]'); if (!b) return null; const id = +b.dataset.id, p = IGP.UI.findItem(id), host = IGP.UI.findHost(p); window._mv = { id, host: host.id };
               return { txt: b.textContent, title: b.title, hostName: host && host.name }; }""")
-            check('bolted part has a "Move: X → Y" button', r and r['txt'].startswith('Move from') and '→' in r['txt'], r and r['txt'])
+            check('bolted part has a short "Move · Ng" button that names both guns on hover', r and r['txt'].startswith('Move') and 'Take it off' in r['title'], r)
             if r:
                 mv = await ev("window._mv")
                 await pg.click(f'.bpart[data-id="{mv["id"]}"] [data-act="bolt"]'); await pg.wait_for_timeout(100)
@@ -116,7 +116,7 @@ async def main():
                 check('fence buy pops -Xg', r['d'] > 0 and f"−{r['d']}g" in r['pop'], r)
             # 9) chest in stage pops gold on HUD
             await ev("() => { IGP.UI.bench.tab = 'bench'; IGP.UI.renderBench(); }")
-            await pg.click('[data-act="continue"]'); await pg.wait_for_timeout(100); await ev("() => IGP.leaveHub()"); await pg.wait_for_timeout(200)
+            await pg.click('[data-act="continue"], [data-act="closeinv"]'); await pg.wait_for_timeout(100); await ev("() => IGP.leaveHub()"); await pg.wait_for_timeout(200)
             r = await ev("""() => { const G = IGP.G, P = IGP.P; G.gold = 5000; const ch = G.chests.find(c => !c.open && c.kind !== 'black'); P.x = ch.x; P.y = ch.y + 30; G.enemies = []; IGP.update(1/60);
               const it = IGP.findInteract(); IGP.doInteract(); return { opened: ch.open, pop: [...document.querySelectorAll('.goldpop')].map(e => e.textContent), cost: ch.cost }; }""")
             check('gun crates in stages are free (no gold pop)', r['opened'] and r['cost'] == 0 and not r['pop'], r)

@@ -29,11 +29,11 @@ async def main():
               for (let i = 0; i < 6; i++) G.bin.push(I.makePart({ level: 1 })); G.stash.push(I.makeGun({ rarity: 2, level: 1 }));
               I.enterPortal(); for (let i = 0; i < 120; i++) I.update(1 / 60); I.draw(); I.UI.hud();
               return { hub: G.hub, state: G.state, timeFrozen: G.runTime === t0, stations: G.stations.map(s => s.kind), dummies: G.enemies.filter(e => e.dummy).length, stage: document.getElementById('stageTxt').textContent }; }""")
-            check(f'{W}: portal leads to the hideout (time frozen, stations, 3 dummies)', r['hub'] and r['state'] == 'play' and r['timeFrozen'] and set(r['stations']) >= {'chop', 'ammo', 'medic', 'gems', 'lockup', 'exit'} and r['dummies'] == 3, r)
+            check(f'{W}: portal leads to the hideout (time frozen, stations, 3 dummies)', r['hub'] and r['state'] == 'play' and r['timeFrozen'] and set(r['stations']) >= {'fparts', 'fguns', 'ammo', 'medic', 'gems', 'lockup', 'exit'} and 'chop' not in r['stations'] and r['dummies'] == 3, r)
             await pg.wait_for_timeout(100); await pg.screenshot(path=str(OUT / f'v7_{W}_hub.png'))
             if W != 1440:
                 # store screens must fit this smaller window too
-                for kind in ['chop', 'ammo', 'medic', 'gems', 'lockup']:
+                for kind in ['fparts', 'fguns', 'ammo', 'medic', 'gems', 'lockup']:
                     await ev(f"() => IGP.UI.openStation('{kind}')"); await pg.wait_for_timeout(100)
                     rr = await ev("() => { const b = document.getElementById('bench'); return { sh: b.scrollHeight, ch: b.clientHeight }; }")
                     check(f'{W}: {kind} screen fits without page scroll', rr['sh'] <= rr['ch'] + 1, rr)
@@ -42,7 +42,7 @@ async def main():
                 check('no page errors', not errs, errs[:3]); await pg.close(); continue
 
             # walk to each shop and press E
-            for kind in ['chop', 'ammo', 'medic', 'gems', 'lockup']:
+            for kind in ['fparts', 'fguns', 'ammo', 'medic', 'gems', 'lockup']:
                 pos = await ev(f"() => {{ const s = IGP.G.stations.find(s => s.kind === '{kind}'); return [s.x, s.y + 10]; }}")
                 await ev(WALK, pos)
                 await pg.keyboard.down('KeyE'); await pg.keyboard.up('KeyE'); await pg.wait_for_timeout(150)
@@ -65,8 +65,8 @@ async def main():
               const others = Object.keys(I.BRANDS).filter(b => b !== g.brand);
               I.buyUpgrade('brand', others[0]); I.buyUpgrade('brand', others[1]);
               const fresh = I.upCost('brand', others[2]), second = I.upCost('brand', g.brand);
-              return { c1, dpsUp: d1 > d0, noFocus: G.focus === undefined, fresh, second, gems: G.gems, offers: G.gemOffers.length }; }""")
-            check('gem upgrade boosts that brand; a 4th brand costs the same as the 1st', r['c1'] == 2 and r['dpsUp'] and r['noFocus'] and r['fresh'] == 2 and r['second'] == 3 and r['gems'] == 54 and r['offers'] == 3, r)
+              return { c1, dpsUp: d1 > d0, noFocus: G.focus === undefined, fresh, second, gems: G.gems }; }""")
+            check('gem upgrade boosts that brand; a 4th brand costs the same as the 1st', r['c1'] == 2 and r['dpsUp'] and r['noFocus'] and r['fresh'] == 2 and r['second'] == 3 and r['gems'] == 54, r)
             # gem store UI: buy a card with two-step confirm
             await ev("() => { IGP.G.gems = 30; IGP.UI.openStation('gems'); }"); await pg.wait_for_timeout(100)
             g0 = await ev("IGP.G.gems")
@@ -74,7 +74,7 @@ async def main():
             await pg.screenshot(path=str(OUT / 'v7_gem_confirm.png'))
             await pg.click('.pend [data-act="confirm"]'); await pg.wait_for_timeout(150)
             r = await ev(f"() => ({{ spent: {g0} - IGP.G.gems, pop: [...document.querySelectorAll('.goldpop.gem')].length }})")
-            check('gem card: confirm spends gems and pops', r['spent'] > 0 and r['pop'] > 0, r)
+            check('upgrade board: confirm spends gems and pops', r['spent'] > 0 and r['pop'] > 0, r)
             await pg.screenshot(path=str(OUT / 'v7_gems_after.png'))
             await ev("() => IGP.UI.closeStation()")
             # lockup: store a stash gun and a part, take them back

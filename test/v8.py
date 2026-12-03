@@ -60,7 +60,7 @@ async def main():
                 await pg.screenshot(path=str(OUT / 'v8_inventory.png'))
                 await pg.hover('.bpart'); await pg.wait_for_timeout(150)
                 r = await ev("() => { const n = document.querySelector('.pv-note'); return n ? n.innerText : null; }")
-                check('hovering a part explains it under the gun stats', bool(r), r)
+                check('hovering a plain part adds no filler note under the stats', not r or 'green and red' not in r, r)
                 await pg.screenshot(path=str(OUT / 'v8_inventory_hover.png'))
                 await ev("() => IGP.UI.closeInv()"); await pg.wait_for_timeout(100)
             await ev(SETUP); await pg.wait_for_timeout(300)

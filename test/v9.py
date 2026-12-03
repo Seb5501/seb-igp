@@ -146,8 +146,8 @@ async def main():
         await ev("() => IGP.UI.closeStation()")
 
         # ---- the hideout: two fences, no back room, gems for gold
-        r = await ev("""() => { const I = IGP, G = I.G; const st = G.stations.map(s => s.kind); return { st, chopTabs: I.STORES.chop.tabs.map(t => t[0]) }; }""")
-        check('hideout has a parts fence and a gun fence; the back room is gone', 'fparts' in r['st'] and 'fguns' in r['st'] and r['chopTabs'] == ['bench'], r)
+        r = await ev("""() => { const I = IGP, G = I.G; const st = G.stations.map(s => s.kind); return { st, chop: !!I.STORES.chop }; }""")
+        check('hideout has a parts fence and a gun fence; no Chop Shop', 'fparts' in r['st'] and 'fguns' in r['st'] and 'chop' not in r['st'] and not r['chop'], r)
         await ev("() => { IGP.G.gold = 2000; IGP.UI.openStation('fparts'); }"); await pg.wait_for_timeout(150)
         await pg.screenshot(path=str(OUT / 'v9_fparts.png'))
         r = await ev("""() => { const I = IGP, G = I.G, B = I.UI.bench; const ids0 = B.fparts.map(m => m.it.id).join(); const g0 = G.gold, bin0 = G.bin.length;

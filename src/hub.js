@@ -7,11 +7,6 @@ const HUB_BIOME = { name: 'The Hideout', ground: '#34322e', speck: '#403d37', da
 
 // the people who run the place
 const STORES = {
-  chop: {
-    name: "Rusty's Chop Shop", owner: 'Rusty', role: 'gun mechanic', col: '#f08a2b', tabs: [['bench', 'Workbench']],
-    sign: "RUSTY'S CHOP SHOP", look: { skin: '#e0b38c', shirt: '#2f5a6b', hat: '#f08a2b', hair: '#3a2a1c', extra: 'mustache' },
-    quips: ['Bring them in. I make them illegal-er.', "That barrel's crying. You hear it? Crying.", 'Matching parts. Like socks, but for murder.', 'No receipts. No questions. No refunds.', 'You break it, you bolt it.', 'Parts go in, legends come out.'],
-  },
   ammo: {
     name: 'Boomtown Ammo', owner: 'Big Bertha', role: 'ammo dealer', col: '#e8c33a', tabs: [['ammo', 'Ammo']],
     sign: 'BOOMTOWN AMMO', look: { skin: '#c98d5e', shirt: '#4e6b2a', hat: '#c7352b', hair: '#1f1712', extra: 'bandolier' },
@@ -41,15 +36,14 @@ const STORES = {
   exit: { name: 'The Van', owner: 'Wheels', role: 'driver', col: '#5ff2ff', tabs: [], quips: ['Engine\'s warm. Say the word.', 'Seatbelts are for people with plans.', 'Next stop: trouble.'] },
 };
 const HUB_BUILDINGS = [
-  { kind: 'chop', x: 840, y: 1010, w: 400, h: 250 },
   { kind: 'ammo', x: 1320, y: 1030, w: 280, h: 230 },
   { kind: 'medic', x: 1680, y: 1030, w: 280, h: 230 },
   { kind: 'gems', x: 2040, y: 1020, w: 300, h: 240 },
 ];
-// open-air fence stalls: one for parts, one for guns
+// open-air fence stalls: one for parts, one for guns (in the market corner, top left)
 const HUB_STALLS = [
-  { kind: 'fparts', x: 1290, y: 1700, w: 200, h: 78 },
-  { kind: 'fguns', x: 2170, y: 1580, w: 200, h: 78 },
+  { kind: 'fparts', x: 860, y: 1150, w: 200, h: 78 },
+  { kind: 'fguns', x: 1090, y: 1150, w: 200, h: 78 },
 ];
 
 // ---------------- gems + focus upgrades ----------------
@@ -102,7 +96,6 @@ function buyUpgrade(cat, id) {
   const r = G.ups[cat][id];
   if (cat === 'type' && r === 3) { G.ammoMax[id] = Math.round(G.ammoMax[id] * 1.25); }
   G.upVer++;
-  genGemOffers();
   return r;
 }
 function genGemOffers() {
@@ -138,7 +131,7 @@ function startHub() {
   UI.hubRefresh();
   makeGroundPattern();
   UI.banner('THE HIDEOUT', 'Stage ' + G.stage + ' cleared · rest up, rebuild, restock');
-  if (!G.hubSeen) { G.hubSeen = true; UI.toast('Walk up to a shop and press E. Shoot the dummies on the range to test your guns; ammo is free in here. Take the van when you\'re ready.', 'tip', 11000); }
+  if (!G.hubSeen) { G.hubSeen = true; UI.toast('Press Tab to rebuild your guns: everything in your lockup is right there too. Walk up to a shop and press E. Shoot the dummies on the range to test your guns; ammo is free in here. Take the van when you\'re ready.', 'tip', 12000); }
 }
 function genHub() {
   G.biome = HUB_BIOME; G.obstacles = []; G.walls = []; G.stations = []; G.bounds = HUB;
@@ -338,7 +331,18 @@ function drawStall(w) {
   ctx.fillStyle = parts ? '#1b302d' : '#2e1424'; fr(w.x, w.y + 22, w.w, 8);
   ctx.restore();
   const stock = (parts ? UI.bench.fparts : UI.bench.fguns) || [];
-  stock.forEach((m, i) => { if (m.sold) return; const sx = w.x + (i + .5) * w.w / stock.length; drawItemIcon(m.it, sx, w.y + 46 + (i % 2) * 6, parts ? 20 : 26); });
+  // each item sits in a pool of its rarity's light; rare and better throw a beam up too, so you can spot them from across the room
+  stock.forEach((m, i) => {
+    if (m.sold) return;
+    const sx = w.x + (i + .5) * w.w / stock.length, sy = w.y + 46 + (i % 2) * 6, r = itemRarity(m.it), col = RAR[r].color, pulse = .75 + .25 * Math.sin(t * 3 + i);
+    ctx.save();
+    const gr = ctx.createRadialGradient(sx, sy, 2, sx, sy, 34); gr.addColorStop(0, col + 'aa'); gr.addColorStop(1, col + '00');
+    ctx.globalAlpha = pulse; ctx.fillStyle = gr; ctx.beginPath(); ctx.ellipse(sx, sy, 34, 22, 0, 0, 7); ctx.fill();
+    if (r >= 2) { const bh = 50 + r * 22, lg = ctx.createLinearGradient(sx, sy, sx, sy - bh); lg.addColorStop(0, col + 'cc'); lg.addColorStop(1, col + '00'); ctx.fillStyle = lg; ctx.fillRect(sx - 5, sy - bh, 10, bh); }
+    ctx.globalAlpha = 1; ctx.strokeStyle = col; ctx.lineWidth = 2.5; ctx.strokeRect(sx - 20, sy - 14, 40, 28);
+    ctx.restore();
+    drawItemIcon(m.it, sx, sy, parts ? 22 : 28);
+  });
   // sign
   ctx.save(); ctx.font = 'bold 17px "Chakra Petch", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   const sw = ctx.measureText(S.sign).width + 28, sx = w.x + w.w / 2 - sw / 2, sy = w.y - 108;
@@ -397,9 +401,11 @@ function drawHubProps() {
 }
 function drawHubOver() {
   // shopkeepers talk when you walk up
-  for (const s of G.stations) {
-    const d = Math.hypot(P.x - s.x, P.y - s.y), q = G.quips[s.kind];
-    if (!q || d > 260) continue;
+  // only the nearest shopkeeper talks, so neighbours don't talk over each other
+  let near = null, nd = 260;
+  for (const s of G.stations) { const d = Math.hypot(P.x - s.x, P.y - s.y); if (G.quips[s.kind] && d < nd) { nd = d; near = s; } }
+  for (const s of near ? [near] : []) {
+    const q = G.quips[s.kind];
     if (s.b) bubble(s.x, s.b.kind === 'fparts' || s.b.kind === 'fguns' ? s.b.y - 130 : s.b.y + s.b.h - 150, q, STORES[s.kind].col);
     else if (s.kind === 'exit') bubble(2255, 2000, q, STORES.exit.col);
   }

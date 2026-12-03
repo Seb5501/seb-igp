@@ -1,10 +1,19 @@
-# Illegal Gun Parts — Prototype design reference (v10)
+# Illegal Gun Parts — Prototype design reference (v11)
 
 Playable prototype: https://claude.ai/artifact/1egW7J9PwjcB6MADBJkBPg (single HTML file, keyboard + mouse).
 
 Hosted: https://seb-igp.vercel.app, deployed automatically by Vercel from the `main` branch of GitHub repo `Seb5501/seb-igp` (game in `index.html`, source in `src/`, build with `python3 build.py`). Naming convention for Seb's projects: `seb-<project>`.
 
 ## Changelog
+- **v11 (playtest notes, 3 Dec 2026)**:
+  - **Bosses have twice the health** (and twice the shield).
+  - **Tab closes any menu** (stores, inventory, pause, How it works); Esc still works too.
+  - **No more Chop Shop.** In the Hideout, Tab opens your inventory as the workbench: bolt, swap, unbolt, strip and scrap there. Your lockup's guns and parts are inside it: work on a lockup gun, bolt a part straight out of the lockup, drag guns into or out of it. Unbolted or bought items overflow into the lockup when your bin or stash is full. In a stage the inventory stays look-only.
+  - **Nico's and Lux's stalls** were remade: your guns, the selected gun's parts and stats on the left; the stock on the right as compact cards framed and lit in their rarity color. Hovering a part previews it on your gun. The stalls moved to the old Chop Shop corner, and the stock on their tables sits in pools of rarity-colored light (rare and better throw a beam), so you can judge it from across the room.
+  - **Madame Violet** shows all 14 upgrades (8 brands, 6 gun types) on one board with ranks, per-rank bonuses and perks. Pick any one; no cards, no rerolls.
+  - **Part buttons** are short ("Bolt on", "Swap · 13g", "Move · 21g") and sit next to Scrap.
+  - The generic "green and red show what changes" note is gone; a note only appears for legendary/cursed effects or when a part doesn't fit.
+  - Only the nearest shopkeeper talks.
 - **v10 (playtest notes, 3 Dec 2026)**:
   - **Waves**: the spawn director now alternates quiet stretches with waves that roll in from one side (sometimes two). Thin a wave out and you get a clear stretch to explore. Never announced. About 35% fewer enemies overall.
   - **Parts bin** in the Chop Shop and inventory starts empty: pick a part type (or click a slot on the gun) to see parts. The "All" filter is gone.
@@ -147,7 +156,7 @@ Since v9 the last column is "legendary **or cursed**": its weight was doubled an
 - **Anti-softlock**: if every carried gun is empty with an empty pool, a small box (60% of a magazine) appears every 5 s.
 - **Bot check** (v8, no stage ammo): a bot that holds fire at the nearest enemy all the time and never switches guns empties its starting pool in about 1–3 minutes, then lives on the anti-softlock box (dry for 90–140 s of the first 4 minutes). A real player who aims, picks up a second gun type and stocks up at Boomtown lasts much longer, but ammo is now a real budget. Knobs if it's too tight: starting reserve, the safety box size, Boomtown prices.
 
-## Chop Shop / Workbench (v5 layout, now inside Rusty's Chop Shop)
+## Workbench (v5 layout; since v11 it's the Hideout inventory, Tab)
 - **One screen, no page scroll**, tested at 1920×1080, 1440×900, 1366×768 and 1280×720.
   - A header row holds the title, the place tabs, gold and the Enter-stage button.
   - Only the stash list and the parts bin scroll, inside their own panels, when they hold more than fits.
@@ -184,13 +193,14 @@ Since v9 the last column is "legendary **or cursed**": its weight was doubled an
 Between stages the portal leads to a walkable hideout instead of a menu. Time and difficulty don't advance there.
 - **Arrival:** stock, gem cards and prices refresh once per visit. No free heal (v10).
 - **Stores** (walk up and press E; each opens its own screen with the owner's portrait, a quip and its color; Esc or "Back to the hideout" closes it):
-  - **Rusty's Chop Shop** (orange; Rusty, gruff mechanic): the Workbench.
-  - **Nico's Parts Stall** (teal; Nine-Finger Nico, parts fence, v9): 4 parts, "New stock" reroll (20g × coeff^1.25, +1× per reroll this visit), +4 bin slots. His table shows the actual stock.
+  - **The inventory (Tab, v11)** replaces Rusty's Chop Shop: the full workbench with your lockup inside (see Workbench).
+  - **Nico's Parts Stall** (teal; Nine-Finger Nico, parts fence, v9): 4 parts, "New stock" reroll (20g × coeff^1.25, +1× per reroll this visit), +4 bin slots. His table shows the actual stock, each item lit in its rarity color.
+  - **Stall screens (v11)**: left = your guns (hands, stash, lockup) as chips, the selected gun's 7 slots and its stats; right = the stock as rarity-framed cards (rare+ glow and pulse) with Buy, plus restock and expansion buttons. Hovering a part previews the change on the selected gun; hovering a gun shows a full compare card.
   - **Lady Lux's Gun Rack** (pink; Lady Lux, gun fence, v9): 3 guns, reroll, +1 stash slot. Prices: parts 25g, guns 50g × rarity (1 / 1.8 / 3.4 / 6.5 / 12, cursed 9) × coeff^1.25. Cards compare against the gun in your hands.
   - **Boomtown Ammo** (yellow; Big Bertha, loud ammo dealer): ammo refills and capacity upgrades.
   - **Doc Stitches' Clinic** (red and white; dark-humor back-alley medic): bandage, armor plate, heart container (one per visit).
   - **Madame Violet's Parlor** (purple tent; mystic gem tuner): spend gems on brand and gun-type upgrades, and **buy gems for gold** (v9): 55g × coeff^1.25, ×1.35 for each gem bought in the same visit.
-- **Your lockup** (chest in the middle): stores up to 6 guns and 30 parts that stay at the hideout. Moving things in and out is free. You must keep at least one gun on you.
+- **Your lockup** (chest in the middle): stores up to 6 guns and 30 parts that stay at the hideout. Moving things in and out is free. You must keep at least one gun on you. Since v11 the inventory reaches into it directly.
 - **The range** (fenced lane on the left): three dummies (flesh, armor, shield) that never die. Each shows live DPS over the last 3 s and total damage, so you can test guns and elements. The shield dummy's shield refills after 2 s without hits. Ammo is free in the hideout (reloads don't use your pools).
 - **Rest corner:** couch, fire barrel, string lights. Decoration only.
 - **The van** (Wheels): press E twice to leave for the next stage.
@@ -226,10 +236,7 @@ Between stages the portal leads to a walkable hideout instead of a menu. Time an
     - Type rank 5: +15% damage and 20% faster reloads.
 - **Cost:** 2/3/4/5/6 gems for ranks 1–5 (20 to max a track).
 - **No focus tax (v8):** every track costs the same. The game nudges you toward 1–2 brands or types implicitly: gems are scarce (~40 a run, 20 to max one track), perks sit at ranks 3 and 5, and the cards lean toward what you already use.
-- **Cards:** Madame Violet shows 3 cards: one brand, one gun type and one wildcard.
-  - Cards lean toward tracks you've already tuned and the guns you own. If you have tuned tracks that aren't maxed, one card is always one of them.
-  - Buying one draws 3 new cards. A redraw costs 1 gem.
-  - Buying takes two clicks, like the Workbench.
+- **The board (v11):** all 14 tracks at once (brands 4×2, gun types 3×2): rank pips, the per-rank bonus, both perks (lit once unlocked), an "in use" tag when you own a gun it helps, and a "Rank N · gems" button. Buying takes two clicks. (v7–v10 used 3 random cards with a 1-gem redraw.)
 - Upgrades apply through the gun's stats, so cards, compare deltas and DPS include them. They never apply to enemies' guns.
 - The HUD shows gems under gold. Picking up a gem shows "+1 GEM"; spending pops "−N" by the gem counter.
 
@@ -261,6 +268,7 @@ Removed in v6 (they overlapped with brands or plain stats): Twin Fang, Railspike
 
 ## Run objective, bosses and bounties (v6)
 - **Goal**: 6 stages. Stage 6 (Kingpin's Vault) holds the final boss. Beating him shows a victory screen with run stats and your best gun, plus "Keep going (endless)": stages continue, and the boss order loops with the Kingpin every 6th stage.
+- **Boss health** is doubled since v11 (base × level scaling × (1 + 0.15 per stage) × 2), shields too.
 - **Boss order**:
   1. The Scrap King
   2. Warden Unit-9

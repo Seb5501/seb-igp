@@ -539,3 +539,73 @@ body.inshop #toasts { top: auto; bottom: 14px; flex-direction: column-reverse; }
 .card .rwhy { font-size: 12.5px; }
 @keyframes bump { 0% { transform: scale(1.05); color: #f3c544; } 100% { transform: scale(1); } }
 @media (max-height: 800px) { .market-place .card .rwhy { display: none; } }
+
+/* v11: compact part buttons */
+.bpart { grid-template-columns: 54px minmax(0, 1fr) auto; align-items: center; }
+.bpart .btx { min-width: 0; }
+.bpart .bn, .bpart .bs, .bpart .host { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 0 !important; }
+.bpart .bacts { display: flex; gap: 5px; align-items: center; }
+.bpart .bacts .btn, .bpart .bacts .act, .bpart .bacts .sc { position: static; transform: none; display: inline-flex; align-items: center; width: auto; margin: 0; min-height: 26px; padding: 0 9px; font-size: 12px; white-space: nowrap; }
+.bpart .host.lk { color: #c9b98a; }
+.bpart.inlock { background: #16150f; }
+.bpart .stuck { margin-top: 2px; }
+kbd { font: 600 11px "Chakra Petch", sans-serif; border: 1px solid #ffffff55; border-radius: 3px; padding: 0 4px; margin-left: 6px; opacity: .8; }
+/* lockup inside the inventory */
+.rack #lockList { flex: 1; min-height: 50px; overflow: auto; align-content: start; }
+.lockzone { min-height: 60px; border-radius: 6px; }
+.gundrag .lockzone { outline: 2px dashed #f3c54466; outline-offset: 2px; }
+.lockzone.over { outline: 2px solid var(--gold) !important; background: #2a2410; }
+/* the stalls: your guns on the left, the stall's stock on the right */
+.placebody.fence2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 14px; max-width: 1320px; width: 100%; align-items: stretch; min-height: 0; }
+.fence2 .pane { display: flex; flex-direction: column; min-height: 0; }
+.fence2 .mguns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; max-height: 128px; overflow: auto; }
+.mgun { display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 7px; align-items: center; padding: 4px 7px; background: #15181d; border: 1px solid #2b3039; border-left: 4px solid var(--rc); border-radius: 5px; cursor: pointer; }
+.mgun:hover { border-color: #59606c; border-left-color: var(--rc); } .mgun.sel { border-color: var(--gold); border-left-color: var(--rc); background: #221d10; }
+.mgun img { width: 62px; } .mgun .rn { font-weight: 700; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .mgun .rs { font-size: 11.5px; color: var(--mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fence2 .f-gun { margin: 10px 0 6px; } .fence2 .f-gun .c-name { font-size: 18px; font-weight: 700; } .fence2 .f-gun .c-sub { font-size: 12.5px; color: var(--mute); }
+.pslots.mini { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.pslots.mini .ps { min-height: 0; padding: 5px 7px; cursor: default; }
+.pslots.mini .ps .pbody img { width: 40px; } .pslots.mini .ps .pn { font-size: 12px; } .pslots.mini .ps .pbrand, .pslots.mini .ps .pm { font-size: 11px; }
+.pslots.mini .ps .pl { font-size: 11px; }
+.fence2 .f-stats { margin-top: 10px; } .fence2 .f-stats h3 { margin: 0 0 4px; }
+.fence2 .f-cap { margin-top: auto; padding-top: 8px; font-size: 13px; color: var(--mute); } .fence2 .f-cap b { color: #ece6d6; }
+.fence2 .f-top { display: flex; gap: 14px; align-items: flex-start; justify-content: space-between; }
+.fence2 .f-top .place-intro p { margin: 2px 0 0; font-size: 13px; }
+.fence2 .f-acts { display: flex; flex-direction: column; gap: 6px; align-items: stretch; flex: none; }
+.fence2 .offers { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; overflow: auto; min-height: 0; }
+.offer { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 7px; background: linear-gradient(90deg, color-mix(in srgb, var(--rc) 16%, #121519), #121519 70%); border: 2px solid var(--rc); box-shadow: 0 0 14px color-mix(in srgb, var(--rc) 35%, transparent), inset 0 0 18px color-mix(in srgb, var(--rc) 14%, transparent); cursor: default; }
+.offer.r0 { box-shadow: none; border-color: #6b6f76; }
+.offer.r3, .offer.r4, .offer.r5 { animation: offerglow 2.4s ease-in-out infinite; }
+@keyframes offerglow { 50% { box-shadow: 0 0 24px color-mix(in srgb, var(--rc) 55%, transparent), inset 0 0 22px color-mix(in srgb, var(--rc) 20%, transparent); } }
+.offer .of-img { display: grid; place-items: center; height: 56px; border-radius: 5px; background: radial-gradient(circle, color-mix(in srgb, var(--rc) 35%, transparent), transparent 70%); }
+.offer .of-img img { max-width: 92px; max-height: 54px; }
+.offer .of-r { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.offer .of-n { font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.offer .of-s { font-size: 12.5px; color: var(--mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.offer.sold { opacity: .4; animation: none; box-shadow: none; }
+.fence2 .feenote { margin: 8px 0 0; font-size: 12.5px; color: var(--mute); }
+/* Madame Violet: every upgrade on one board */
+.gem-board { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 3fr); gap: 16px; width: 100%; max-width: 1320px; }
+.gsec h4 { margin: 0 0 6px; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: #cfc8b8; }
+.gsec .gtracks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.gsec.type .gtracks { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.gtrack { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 8px 9px; background: #15121c; border: 1px solid #2e2840; border-top: 3px solid var(--gc); border-radius: 6px; }
+.gtrack.tuned { background: #1c1628; border-color: #4a3a6a; border-top-color: var(--gc); }
+.gtrack .gt-h { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
+.gtrack .gt-n { font-weight: 700; font-size: 14px; color: var(--gc); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gtrack .gt-u { flex: none; font-size: 10.5px; font-weight: 700; color: #1a1406; background: var(--gold); border-radius: 3px; padding: 0 5px; }
+.gtrack .gt-p { font-size: 12px; color: var(--mute); display: flex; align-items: center; gap: 6px; }
+.gtrack .gt-e { font-size: 12px; color: #d8d0c0; line-height: 1.3; }
+.gtrack .gt-k { margin: 0; padding: 0; list-style: none; font-size: 11.5px; line-height: 1.3; color: var(--mute); }
+.gtrack .gt-k li b { color: #b39ad8; margin-right: 3px; } .gtrack .gt-k li.got { color: #c6f0a8; } .gtrack .gt-k li.got b { color: #8fe38a; }
+.gtrack .btn { margin-top: auto; } .gtrack .gt-max { margin-top: auto; text-align: center; font-weight: 700; color: #8fe38a; font-size: 13px; }
+.gem-place .gem-top { max-width: 1320px; width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 16px; text-align: left; }
+.gem-place .gem-top .place-intro { text-align: left; }
+.rack .rgun .ra { flex-wrap: wrap; gap: 4px; } .rack .rgun .ra .btn { padding: 0 7px; font-size: 12px; min-height: 24px; }
+.placebody.fence2 { align-items: start; } .fence2 .f-cap { margin-top: 10px; }
+.bhead .btn.big { white-space: nowrap; }
+@media (max-width: 1500px) {
+  .bpart { grid-template-columns: 54px minmax(0, 1fr); }
+  .bpart .bacts { grid-column: 2; margin-top: -2px; }
+  .bpart:not(:has(.bacts .btn)) .bacts { display: none; }
+}

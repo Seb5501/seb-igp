@@ -98,7 +98,7 @@ async def main():
         if tile:
             await tile.hover(); await pg.wait_for_timeout(600)
             await pg.screenshot(path=str(OUT / '11_slot_hover.png'))
-        await pg.click('[data-act="continue"]'); await pg.evaluate("() => IGP.leaveHub()"); await pg.evaluate(BOT); await pg.wait_for_timeout(2500)
+        await pg.click('[data-act="continue"], [data-act="closeinv"]'); await pg.evaluate("() => IGP.leaveHub()"); await pg.evaluate(BOT); await pg.wait_for_timeout(2500)
         await pg.screenshot(path=str(OUT / '12_stage2.png'))
         await pg.keyboard.press('Tab'); await pg.wait_for_timeout(400)
         await pg.screenshot(path=str(OUT / '13_inventory.png'))
