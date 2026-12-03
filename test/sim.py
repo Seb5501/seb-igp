@@ -64,7 +64,7 @@ async def main():
           for (const L of Object.keys(I.LEG)) {
             try {
               let g; for (let tries = 0; tries < 200; tries++) { g = I.makeGun({ rarity: 2, level: 3 }); if (I.slotAllowed(g, I.LEG[L].slot)) break; }
-              const p = I.makePart({ slot: I.LEG[L].slot, rarity: 4 }); p.leg = L; p.name = I.LEG[L].name; p.mods = { ...I.LEG[L].mods }; if (L === 'prism') p.elem = 'prism';
+              const p = I.makePart({ slot: I.LEG[L].slot, rarity: 4, noCursed: true }); p.leg = L; p.name = I.LEG[L].name; p.mods = { ...I.LEG[L].mods }; if (L === 'prism') p.elem = 'prism';
               g.parts[p.slot] = p; I.touch(g);
               const r = runGun(g, 5, false); legs.push([L, g.brand, g.type, r.kills, r.dmg]);
             } catch (e) { errs.push('leg ' + L + ': ' + e.stack); }

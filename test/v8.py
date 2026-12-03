@@ -27,7 +27,7 @@ async def main():
         for (W, H) in [(1440, 900), (1280, 720)]:
             pg = await b.new_page(viewport={'width': W, 'height': H})
             errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
-            await pg.goto(URL); await pg.wait_for_timeout(300)
+            await pg.goto(URL); await pg.wait_for_timeout(300); await pg.evaluate("IGP.UI.binDefault = 'all'")
             await pg.click('#btnStart'); await pg.wait_for_timeout(150)
             await pg.click('#starterRow [data-i="0"] .card'); await pg.wait_for_timeout(300)
             ev = pg.evaluate

@@ -1,10 +1,16 @@
-# Illegal Gun Parts — Prototype design reference (v9)
+# Illegal Gun Parts — Prototype design reference (v10)
 
 Playable prototype: https://claude.ai/artifact/1egW7J9PwjcB6MADBJkBPg (single HTML file, keyboard + mouse).
 
 Hosted: https://seb-igp.vercel.app, deployed automatically by Vercel from the `main` branch of GitHub repo `Seb5501/seb-igp` (game in `index.html`, source in `src/`, build with `python3 build.py`). Naming convention for Seb's projects: `seb-<project>`.
 
 ## Changelog
+- **v10 (playtest notes, 3 Dec 2026)**:
+  - **Waves**: the spawn director now alternates quiet stretches with waves that roll in from one side (sometimes two). Thin a wave out and you get a clear stretch to explore. Never announced. About 35% fewer enemies overall.
+  - **Parts bin** in the Chop Shop and inventory starts empty: pick a part type (or click a slot on the gun) to see parts. The "All" filter is gone.
+  - **Factory-fit feedback**: same-brand parts on the gun get a gold frame; bolting one on plays a chime, flashes the slot and pops "Factory fit ×1.5". Unlocking a set bonus plays a fanfare and says which one.
+  - **Doc Stitches** no longer heals you for free when you arrive at the Hideout.
+  - **Gun rarity comes from its parts** (see Gear treadmill). The body's hidden rarity and its +8% damage per step are gone.
 - **v9 (the "huge update", 3 Dec 2026)**:
   - **Bigger map** (4400 px, was 3200) with **walk-in buildings**: walls stop bullets and movement, roofs hide the inside until you walk in, and lockers and boxes inside hold small rewards.
   - **Fog of war** on a bigger minimap, and the **portal is hidden**: no arrow; it shows on the minimap once you've seen it.
@@ -61,9 +67,20 @@ Source: Risk of Rain 2 wiki, "Difficulty" page (riskofrain2.wiki.gg/wiki/Difficu
 - **Enemy level** = 1 + (coeff − 1) / 0.33, shown on the HUD.
 - **Stage crates are free (v9).** Gold is spent only at the Hideout (prices = base × coeff^1.25). Each stage has 2 gun boxes: a Gun Crate (70% inside a building) and a Brand Locker (85%) or Black Market Case (15%). There are no fence stalls, health vendors or parts boxes in stages.
 - **Enemy gold** = 2 × coeff × monsterValue × 1.4.
-- **Director**: 0.34 × coeff × (1 + stageTime/300) credits/s, half during the boss, max 60 alive, stops once the portal opens.
+- **Director (v10, waves)**: base = 0.34 × coeff × (1 + stageTime/300) credits/s. Max 60 alive; stops once the portal opens; during the boss it's a steady 45% of base.
+  - **Calm** (16–26 s; the first one 8–18 s): a trickle at 10% of base.
+  - **Wave**: a budget of (7 + 1.2 × min(wave #, 6)) × coeff × (1 + stageTime/420) credits, spent over ~6 s. Enemies come from one direction (±37°), and from wave 2 on, 30% of waves also come from a second side.
+  - **Fight**: no spawns until 85% of that wave is dead (or 45 s pass).
+  - **Clear** (18–28 s): no spawns at all, time to explore. Then back to calm.
+  - Nothing on screen announces the phases. In a test where everything near you dies within seconds, 5 minutes of stage 1 spawns ~135 enemies (the old steady stream: ~200); real fights take longer, so fewer.
 - Chop Shop market, expansions, medic, ammo and scrap value scale with coeff^1.25.
 - **Unbolt fees scale with coeff^0.5** (stage 5 ≈ ×2.2 vs crates ≈ ×7).
+
+## Gun rarity (v10)
+- A gun's rarity comes only from its parts: whatever rarity most parts share, ties round up (4 rare + 2 common = rare). A cursed part makes it cursed; otherwise a legendary part makes it legendary. No parts = common. It changes live as you swap parts.
+- The body has no rarity of its own, and the old hidden +8% damage per body rarity step is gone.
+- Dropped guns roll a rarity and build their parts around it: 62% at that rarity, 28% one below, 10% two below, so a rare drop shows as rare ~80% of the time.
+- Gun cards say why: "Rarity from its parts: 4 Rare · 2 Common".
 
 ## Gear treadmill (Borderlands-style)
 - Guns drop at the enemy level.
@@ -112,7 +129,7 @@ Since v9 the last column is "legendary **or cursed**": its weight was doubled an
   - Earned only by beating a boss without taking any damage during the fight (armor loss counts).
   - The boss bar shows "Flawless so far" / "Hit taken".
   - The Medic also sells one container per shop.
-- Hideout arrival heals 1 heart; Doc Stitches sells Bandage (1 heart), Armor plate and a heart container.
+- No free healing (v10): Doc Stitches sells Bandage (1 heart), Armor plate and a heart container.
 - In stages (v9): no health vendors. Health crates (2 per stage, break them) drop 1 heart; lockers and boxes sometimes drop ½ heart.
 
 ## Limited ammo (always on)
@@ -145,6 +162,8 @@ Since v9 the last column is "legendary **or cursed**": its weight was doubled an
   - While a confirm is open, the stats and factory-fit panels preview the result.
   - Gold, bin-space and fit checks run on the first click, so a blocked action explains itself with a toast instead of opening a confirm.
 - **Gold feedback**: every gold change pops "−Xg" (red) or "+Xg" (green) beside the gold counter, which bumps. This covers the shop, chests and fence stalls in the stage.
+- **Parts bin starts empty (v10)**: no "All" filter. Pick a part type (Fits, Barrel, Mag, …) or click a slot on the gun to list parts; click it again to clear. The filter buttons show counts.
+- **Factory-fit feedback (v10)**: slot tiles holding a same-brand part get a gold frame. Bolting one on: chime, gold flash, "Factory fit · ×1.5" tag on the tile; if it unlocks a set tier, a fanfare, the tier row lights up and a toast names the bonus.
 - **Parts bin order**: fits the selected gun and same brand (factory fit) → fits, other brands → doesn't fit, each with a header and count. Within a group: rarity, then loose before bolted.
 - **Cursed parts (v9)**: slot tile shows "Cursed · stuck" instead of Unbolt; Strip all skips them; a cursed part bolted to another gun shows "stuck on X" and can't be moved; bolting one asks for confirmation with "it never comes off".
 - **Parts bin cards** (v8 clean layout, same as the lockup): image, rarity color bar on the left, name in rarity color, "Brand · part type" (brand highlighted when it matches the gun), "on <gun>" for bolted parts, and one action button. No stat lines: hovering a card previews the change in the stats sheet, with a one-line note (legendary effect, why it doesn't fit, or "green and red show what changes"). Slot tiles show image, name and brand only. Buttons:
@@ -163,7 +182,7 @@ Since v9 the last column is "legendary **or cursed**": its weight was doubled an
 
 ## The Hideout (v7)
 Between stages the portal leads to a walkable hideout instead of a menu. Time and difficulty don't advance there.
-- **Arrival:** Doc Stitches heals 1 heart. Stock, gem cards and prices refresh once per visit.
+- **Arrival:** stock, gem cards and prices refresh once per visit. No free heal (v10).
 - **Stores** (walk up and press E; each opens its own screen with the owner's portrait, a quip and its color; Esc or "Back to the hideout" closes it):
   - **Rusty's Chop Shop** (orange; Rusty, gruff mechanic): the Workbench.
   - **Nico's Parts Stall** (teal; Nine-Finger Nico, parts fence, v9): 4 parts, "New stock" reroll (20g × coeff^1.25, +1× per reroll this visit), +4 bin slots. His table shows the actual stock.

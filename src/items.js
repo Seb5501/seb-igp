@@ -90,7 +90,8 @@ function makeGun(o = {}) {
   const type = o.type && B.types.includes(o.type) ? o.type : pick(B.types);
   const g = { id: UID++, kind: 'gun', brand, type, level: Math.max(1, o.level || 1), rarity, parts: {}, ver: 0, seed: rnd() };
   if (B.alwaysElement) g.innate = pick(ELEM_IDS);
-  const partR = () => clamp(Math.min(rarity, 3) - (rnd() < .55 ? 1 : 0) - (rnd() < .2 ? 1 : 0), 0, 3);
+  // parts mostly match the rolled rarity, so a rare drop usually shows as rare (the gun's rarity comes from its parts)
+  const partR = () => { const x = rnd(); return clamp(Math.min(rarity, 3) - (x < .62 ? 0 : x < .9 ? 1 : 2), 0, 3); };
   const pb = () => rnd() < (o.matchChance != null ? o.matchChance : .5) ? brand : pick(BRAND_IDS);
   for (const slot of SLOTS) {
     if (!slotAllowed(g, slot)) continue;
@@ -158,7 +159,7 @@ function computeStats(g) {
   if (br === 'gravewood' && tier >= 3) sum.pierce += 1;
   if (br === 'dravek' && tier >= 3) sum.rate += .1;
 
-  const lvl = Math.pow(LEVEL_GROWTH, g.level - 1) * (1 + .08 * g.rarity);
+  const lvl = Math.pow(LEVEL_GROWTH, g.level - 1); // no hidden body-rarity bonus: power comes from level, body and parts
   const S = { sum };
   S.dmg = T.dmg * lvl * (bm.dmg || 1) * Math.max(.2, 1 + sum.dmg);
   if (br === 'blastwerk' && tier >= 2) S.dmg *= 1.3;
@@ -200,10 +201,18 @@ function computeStats(g) {
   return S;
 }
 
+// A gun's rarity is whatever most of its parts are (ties round up). A cursed part makes it cursed and a
+// legendary part makes it legendary, since that part gives the gun its name and effect. The body has none.
+function gunRarityCounts(g) {
+  const c = [0, 0, 0, 0, 0, 0];
+  for (const s of gunSlots(g)) { const p = g.parts[s]; if (p) c[p.cursed ? 5 : p.leg ? 4 : Math.min(3, p.rarity)]++; }
+  return c;
+}
 function gunRarity(g) {
-  let r = g.rarity;
-  for (const s of SLOTS) { const p = g.parts[s]; if (p && p.rarity > r) r = p.rarity; }
-  return r;
+  const c = gunRarityCounts(g);
+  if (c[5]) return 5; if (c[4]) return 4;
+  let best = 0; for (let r = 0; r <= 3; r++) if (c[r] && c[r] >= c[best]) best = r;
+  return best;
 }
 
 function gunElem(g) { return stats(g).elem; }

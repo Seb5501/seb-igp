@@ -115,7 +115,7 @@ async def main():
         for lid, extra in [('halo', ''), ('blackhole', ''), ('thrall', ''), ('decoy', ''), ('chrono', 'focus'), ('eye', ''), ('akimbo', ''), ('trail', ''), ('boomerang', ''), ('fractal', '')]:
             await ev(f"""() => {{ const I = IGP, G = I.G, L = I.LEG['{lid}'];
               let g; for (let k = 0; k < 200; k++) {{ g = I.makeGun({{ rarity: 2, level: 4, type: '{'smg' if lid != 'blackhole' else 'pistol'}' }}); if (I.slotAllowed(g, L.slot)) break; }}
-              const p = I.makePart({{ slot: L.slot, rarity: 4 }}); p.leg = '{lid}'; p.name = L.name; p.mods = {{ ...L.mods }}; g.parts[L.slot] = p; I.touch(g);
+              const p = I.makePart({{ slot: L.slot, rarity: 4, noCursed: true }}); p.leg = '{lid}'; p.name = L.name; p.mods = {{ ...L.mods }}; g.parts[L.slot] = p; I.touch(g);
               I.newRun(g); G.god = true; G.state = 'play'; G.wanted.spawnT = 999;
               if ('{lid}' === 'akimbo') G.loadout[1] = I.makeGun({{ type: 'shotgun', rarity: 2, level: 4 }});
               const P = I.P; for (let i = 0; i < 26; i++) {{ const a = i / 26 * 6.28; I.spawnEnemy(i % 3 ? 'scav' : 'rat', P.x + Math.cos(a) * 230, P.y + Math.sin(a) * 230); }} }}""")

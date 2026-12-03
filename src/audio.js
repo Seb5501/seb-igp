@@ -47,6 +47,8 @@ const AU = {
   click() { if (!this.ok('clk', .04)) return; this.tone(900, .03, .05, 'square'); },
   install() { if (!this.ok('inst', .05)) return; this.nz(.06, 1200, 4, .2); this.tone(240, .08, .1, 'square', 1.8, .05); },
   dash() { if (!this.ok('dash', .1)) return; this.nz(.18, 700, .8, .2, 'highpass'); },
+  fit() { if (!this.ok('fit', .1)) return; this.nz(.05, 1400, 4, .15); [784, 988, 1318].forEach((f, i) => this.tone(f, .14, .06, 'triangle', 1.02, .04 + i * .055)); this.tone(1568, .3, .035, 'sine', 1, .2); },
+  setBonus() { if (!this.ok('setb', .3)) return; [523, 659, 784, 1046, 1318].forEach((f, i) => this.tone(f, .18, .07, 'square', 1, .1 + i * .07)); this.tone(1046, .6, .05, 'triangle', 1.01, .45); this.nz(.4, 4000, .6, .06, 'highpass', .45); },
   lvl() { if (!this.ok('lvl', .3)) return; [523, 659, 784, 1046].forEach((f, i) => this.tone(f, .15, .06, 'square', 1, i * .07)); },
   boss() { if (!this.ok('boss', 1)) return; this.tone(60, 1.2, .3, 'sawtooth', .8); this.tone(90, 1.2, .2, 'sawtooth', .7, .1); },
   portal() { if (!this.ok('portal', .5)) return; this.tone(200, .8, .12, 'sine', 4); this.tone(300, .8, .08, 'triangle', 3, .1); },

@@ -7,7 +7,7 @@ URL = 'file://' + str(ROOT / 'dist' / 'index.html')
 JS = r"""(id) => {
   const I = IGP, G = I.G, L = I.LEG[id];
   let g; for (let k = 0; k < 300; k++) { g = I.makeGun({ rarity: 1, level: 3, type: 'ar' }); if (I.slotAllowed(g, L.slot)) break; }
-  const p = I.makePart({ slot: L.slot, rarity: 4 }); p.leg = id; p.name = L.name; p.mods = { ...L.mods }; if (id === 'prism') p.elem = 'prism'; else if (L.slot === 'element') p.elem = 'fire';
+  const p = I.makePart({ slot: L.slot, rarity: 4, noCursed: true }); p.leg = id; p.name = L.name; p.mods = { ...L.mods }; if (id === 'prism') p.elem = 'prism'; else if (L.slot === 'element') p.elem = 'fire';
   g.parts[L.slot] = p; I.touch(g);
   I.newRun(g); G.god = true; G.state = 'play';
   if (id === 'akimbo') { G.loadout[1] = I.makeGun({ type: 'smg', rarity: 1, level: 3 }); }

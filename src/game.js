@@ -72,7 +72,8 @@ function startStage() {
   G.biome = biomeForStage();
   G.costMult = Math.pow(diffNow(), 1.25);
   G.feeMult = Math.pow(diffNow(), .5); // unbolting scales gentler than crates
-  G.stageTime = 0; G.enemies = []; G.bullets = []; G.ebullets = []; G.pickups = []; G.loot = []; G.fx = []; G.texts = []; G.boss = null; G.credits = 4;
+  G.stageTime = 0; G.enemies = []; G.bullets = []; G.ebullets = []; G.pickups = []; G.loot = []; G.fx = []; G.texts = []; G.boss = null; G.credits = 1.5;
+  G.pace = { phase: 'calm', t: (G.stage === 1 ? 12 : 8) + rnd() * 6, n: 0, budget: 0, full: 0, size: 0, a: 0, a2: null };
   P.x = WORLD / 2; P.y = WORLD / 2; P.dashT = 0; P.inv = 1; P.burn = null; P.slowT = 0; G.eHold = null;
   for (const g of G.loadout) if (g) { fixMag(g); g.reloadT = 0; g.spin = 0; g.conv = 0; g.cool = 0; g.burstLeft = 0; g.echo = []; }
   legReset();
@@ -274,8 +275,25 @@ function spawnTick(dt) {
   if (G.portal && G.portal.state === 'open') return; // once the boss is dead: no new spawns
   const d = diffNow();
   const bossOn = G.boss && !G.boss.dead;
-  // the spawn director earns credits in proportion to coeff
-  G.credits += dt * .34 * d * (1 + G.stageTime / 300) * (bossOn ? .5 : 1);
+  // The spawn director works in waves: a quiet trickle while you explore, then a wave rolls in from one
+  // side (sometimes two). Once you've thinned it out there's a clear stretch before the next one builds.
+  // Nothing on screen announces it.
+  const base = .34 * d * (1 + G.stageTime / 300), W = G.pace || (G.pace = { phase: 'calm', t: 10, n: 0 });
+  let inWave = false;
+  if (bossOn) G.credits += dt * base * .45;
+  else {
+    W.t -= dt;
+    if (W.phase === 'calm') {
+      G.credits += dt * base * .1;
+      if (W.t <= 0) { W.phase = 'wave'; W.n++; W.full = W.budget = (7 + 1.2 * Math.min(W.n, 6)) * d * (1 + G.stageTime / 420); W.size = 0; W.a = rnd() * Math.PI * 2; W.a2 = W.n > 1 && rnd() < .3 ? W.a + Math.PI * (.6 + rnd() * .8) : null; }
+    } else if (W.phase === 'wave') {
+      const k = Math.min(W.budget, W.full / 6 * dt); W.budget -= k; G.credits += k; inWave = true;
+      if (W.budget <= 0 && G.credits < 1) { W.phase = 'fight'; W.t = 45; G.credits = 0; }
+    } else if (W.phase === 'fight') {
+      let alive = 0; for (const e of G.enemies) if (e.wave === W.n) alive++;
+      if (alive <= Math.max(1, Math.round(W.size * .15)) || W.t <= 0) { W.phase = 'clear'; W.t = 18 + rnd() * 10; }
+    } else if (W.phase === 'clear' && W.t <= 0) { W.phase = 'calm'; W.t = 16 + rnd() * 10; }
+  }
   const cap = 60;
   const effT = G.stage > 1 ? 9999 : G.stageTime;
   const pool = Object.keys(ENEMIES).filter(k => ENEMIES[k].minStage <= G.stage && ENEMIES[k].minT <= effT);
@@ -291,12 +309,12 @@ function spawnTick(dt) {
     const vw = VW / ZOOM, vh = VH / ZOOM, R = Math.hypot(vw, vh) / 2 + 60, pb = bldAt(P.x, P.y);
     let x = 0, y = 0, ok = false;
     for (let k = 0; k < 6 && !ok; k++) {
-      const a = rnd() * Math.PI * 2;
+      const a = inWave && k < 4 ? (W.a2 != null && rnd() < .45 ? W.a2 : W.a) + (rnd() - .5) * 1.3 : rnd() * Math.PI * 2;
       x = clamp(P.x + Math.cos(a) * R, 40, WORLD - 40); y = clamp(P.y + Math.sin(a) * R, 40, WORLD - 40);
       const bb = bldAt(x, y); ok = !hitWall(x, y) && (!bb || bb === pb);
     }
     if (!ok) break;
-    for (let i = 0; i < pack; i++) spawnEnemy(id, x + (rnd() - .5) * 60, y + (rnd() - .5) * 60, elite && i === 0);
+    for (let i = 0; i < pack; i++) { const e = spawnEnemy(id, x + (rnd() - .5) * 60, y + (rnd() - .5) * 60, elite && i === 0); if (inWave) { e.wave = W.n; W.size++; } }
   }
 }
 

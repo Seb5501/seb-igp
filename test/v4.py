@@ -9,7 +9,7 @@ async def main():
         b = await p.chromium.launch(executable_path='/usr/bin/google-chrome')
         pg = await b.new_page(viewport={'width': 1440, 'height': 900})
         errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
-        await pg.goto(URL); await pg.wait_for_timeout(400)
+        await pg.goto(URL); await pg.wait_for_timeout(400); await pg.evaluate("IGP.UI.binDefault = 'all'")
         await pg.click('#btnStart'); await pg.wait_for_timeout(200)
         await pg.screenshot(path=str(OUT / 'v4_01_starter.png'))
         await pg.click('#starterRow [data-i="0"] .card'); await pg.wait_for_timeout(400)

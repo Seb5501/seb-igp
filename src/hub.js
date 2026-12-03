@@ -134,7 +134,6 @@ function startHub() {
   P.x = 1600; P.y = 1960; P.dashT = 0; P.inv = 1; P.burn = null; P.slowT = 0;
   for (const g of G.loadout) if (g) { g.reloadT = 0; g.cool = 0; g.burstLeft = 0; g.spin = 0; g.conv = 0; }
   G.cam.x = P.x; G.cam.y = P.y - 120;
-  if (P.hearts < P.maxHearts) { P.hearts = Math.min(P.maxHearts, P.hearts + 2); UI.toast('Doc Stitches patched you up: +1 heart.', 'tip', 5000); }
   G.quips = {}; for (const k in STORES) if (STORES[k].quips.length) G.quips[k] = pick(STORES[k].quips);
   UI.hubRefresh();
   makeGroundPattern();
