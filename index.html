@@ -657,6 +657,64 @@ kbd { font: 600 11px "Chakra Petch", sans-serif; border: 1px solid #ffffff55; bo
 .grow { grid-template-columns: 210px 220px minmax(0, 1fr) minmax(0, 1fr) 140px; }
 @media (min-height: 860px) { .offer { min-height: 150px; grid-template-columns: 160px minmax(0, 1fr); } .offer .of-img { height: 118px; } .offer .of-img img { max-width: 150px; max-height: 110px; } .offer .of-n { font-size: 18px; } }
 
+/* v13: HUD purse in the same format as the menu headers (480g ◆7) */
+#hud .purse { display: flex; align-items: center; gap: 14px; background: #000b; border: 2px solid #3a3226; border-radius: 6px; padding: 3px 14px 4px; }
+#hud .purse .gold, #hud .purse .gems { background: none; border: 0; padding: 0; display: inline-flex; align-items: center; gap: 4px; font-family: var(--stencil); font-size: 26px; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
+#hud .purse .gold { color: var(--gold); }
+#hud .purse .gems { color: #d9b8ff; }
+#hud .purse b { font: inherit; color: inherit; }
+#hud .purse .gold.bump, #hud .purse .gems.bump { animation: gbump .4s ease-out; }
+
+/* v13: Madame Violet's list, from Seb's sketch: Rank 3 perk | Rank 6 perk | name + diamonds | price */
+.glist .ghead, .grow { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto 112px; }
+.glist .ghead { display: grid; gap: 18px; padding: 0 16px; font-family: var(--stencil); font-size: 20px; letter-spacing: .04em; text-transform: uppercase; }
+.glist .ghead span { text-align: center; } .glist .ghead .r3 { color: #8fd6ec; } .glist .ghead .r6 { color: #e0495e; }
+.grow { gap: 18px; padding: 8px 16px; }
+.grow .gr-k { text-align: center; color: #b9b2a6; font-size: 13.5px; line-height: 1.3; }
+.grow .gr-k b { display: block; font-size: 11.5px; letter-spacing: .05em; text-transform: uppercase; opacity: .85; }
+.grow .gr-k.r3 b { color: #8fd6ec; } .grow .gr-k.r6 b { color: #e0495e; }
+.grow .gr-k.got { color: #f2ecdf; } .grow .gr-k.got b { opacity: 1; }
+.grow .gr-k.r3.got { text-shadow: 0 0 10px #8fd6ec55; } .grow .gr-k.r6.got { text-shadow: 0 0 10px #e0495e55; }
+.grow .gr-n { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.grow .gr-t { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.grow .gr-t b { font-family: var(--stencil); font-weight: 400; font-size: 24px; color: var(--gc); line-height: 1; }
+.grow .gr-t .gr-e { font-size: 12.5px; color: #cfc6b6; }
+.grow .gr-t .gt-u { align-self: center; }
+.rdia { display: block; overflow: visible; }
+.rdia .dm { fill: #1b1724; stroke: #d8d0c0; stroke-width: 2; stroke-linejoin: round; transform-box: fill-box; transform-origin: center; }
+.rdia .dm.f { fill: #f5c518; stroke: #0b0910; }
+.rdia .dm.f.r3 { fill: #8fd6ec; } .rdia .dm.f.r6 { fill: #8a0f22; stroke: #ff8a9a; }
+.rdia .dm.nx { stroke: #fff; animation: dmNext 1.1s ease-in-out infinite alternate; }
+.rdia .dm.just { animation: dmPop .55s cubic-bezier(.2, 1.6, .4, 1); }
+.rdia .ring { fill: none; stroke-width: 2.4; stroke-linejoin: round; pointer-events: none; }
+.rdia .ring.r3 { stroke: #8fd6ec; } .rdia .ring.r6 { stroke: #b0182f; }
+@keyframes dmNext { from { fill-opacity: 1; } to { fill: #3a3150; } }
+@keyframes dmPop { 0% { transform: scale(.3); } 100% { transform: scale(1); } }
+.grow .gr-b { justify-self: stretch; }
+.gr-buy { width: 100%; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 10px; border-radius: 12px; border: 2px solid #e8e2f2; background: #1a1424; color: #c991ff; font-family: var(--stencil); font-size: 28px; line-height: 1; cursor: pointer; transition: background .12s, transform .08s; }
+.gr-buy .gemi { width: .95em; height: .95em; }
+.gr-buy:hover { background: #2c1f42; } .gr-buy:active { transform: scale(.96); }
+.gr-buy.poor { opacity: .45; border-color: #6b5a85; }
+.gr-buy.max { cursor: default; color: #f5c518; border-color: #8a6f1e; background: #1d1808; font-size: 20px; letter-spacing: .08em; }
+@media (max-height: 800px) { .grow { padding: 4px 14px; } .grow .gr-t b { font-size: 20px; } .rdia { height: 38px; width: auto; } .gr-buy { font-size: 24px; padding: 5px 8px; } .glist .ghead { font-size: 17px; } }
+
+.glist .ghead, .grow { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 480px 112px; }
+.glist { gap: 7px; }
+.grow .gr-d { display: flex; align-items: center; gap: 12px; }
+.rdia { height: 44px; width: auto; }
+.grow .gr-t { flex-wrap: nowrap; white-space: nowrap; }
+@media (max-width: 1500px) { .glist .ghead, .grow { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 430px 100px; } .grow .gr-t b { font-size: 21px; } .grow .gr-t .gr-e { font-size: 12px; } }
+@media (max-height: 800px) {
+  .glist { gap: 5px; } .grow { padding: 3px 14px; gap: 14px; } .rdia { height: 31px; }
+  .grow .gr-t b { font-size: 19px; } .grow .gr-k { font-size: 12px; line-height: 1.2; } .grow .gr-k b { font-size: 10.5px; }
+  .gr-buy { font-size: 22px; padding: 4px 8px; border-radius: 10px; } .glist .ghead { font-size: 16px; }
+}
+.gem-place { gap: 8px; } .gem-place .gem-top { margin-bottom: 0; }
+.rdia { height: 38px; } .grow { padding: 4px 16px; } .grow .gr-n { gap: 0; }
+@media (max-height: 800px) { .rdia { height: 32px; } .grow { padding: 2px 14px; } .glist { gap: 4px; } .grow .gr-k { line-height: 1.15; } }
+@media (min-height: 880px) { .rdia { height: 44px; } }
+#hud .purse .gold { display: inline-block; }
+
 </style>
 </head>
 <body>
@@ -682,8 +740,7 @@ kbd { font: 600 11px "Chakra Petch", sans-serif; border: 1px solid #ffffff55; bo
     <div class="bossbox hidden" id="bossBox"><div class="bname" id="bossName"></div><div class="bb"><i class="bh" id="bossHp"></i><i class="bs" id="bossSh"></i></div><div class="bflaw" id="bossFlaw"></div></div>
   </div>
   <div class="hud-tr">
-    <div class="gold"><b id="goldTxt">0</b><span>gold</span></div>
-    <div class="gems"><b id="gemTxt">0</b><span>gems</span></div>
+    <div class="purse"><span class="gold" title="Gold"><b id="goldTxt">0</b>g</span><span class="gems" title="Gems"><svg class="gemi" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1h6l3 3.5L6 11 0 4.5z" fill="#b36bff" stroke="#2a1240" stroke-width="1"/><path d="M3 1l3 3.5L9 1M0 4.5h12" fill="none" stroke="#e3c8ff" stroke-width=".7"/></svg><b id="gemTxt">0</b></span></div>
     <div class="caps" id="capsTxt"></div>
     <canvas id="mini" width="180" height="180"></canvas>
   </div>
@@ -746,7 +803,7 @@ kbd { font: 600 11px "Chakra Petch", sans-serif; border: 1px solid #ffffff55; bo
         <h3>The Hideout</h3>
         <p>Between stages you walk around the Hideout. Press <b>Tab</b> to open your inventory: here you bolt, swap and unbolt parts, and everything in your <b>lockup</b> chest (guns and parts) is right there too. Press E at a counter: <b>Nico's parts stall</b> and <b>Lady Lux's gun rack</b> sell stolen goods (pay to restock them) and expand your bin and stash, <b>Boomtown Ammo</b> sells ammo and capacity, <b>Doc Stitches</b> sells hearts and armor, and <b>Madame Violet</b> sells gems and tunes any brand or gun type you pick. Tab or Esc closes any menu.</p>
         <h3>Gems</h3>
-        <p>Elites sometimes drop a purple <b>gem</b>; missions and bosses drop more, lockers rarely hold one, and Madame Violet sells them for gold (pricier with each one you buy per visit). She tunes any <b>brand</b> or <b>gun type</b> you pick, up to rank 5. Ranks 3 and 5 unlock a perk unique to that brand or type (Double Tap for pistols, Warm Barrels for Zavod, and so on). Gems are scarce, so they go furthest on the one or two you actually use.</p>
+        <p>Elites sometimes drop a purple <b>gem</b>; missions and bosses drop more, lockers rarely hold one, and Madame Violet sells them for gold (pricier with each one you buy per visit). She tunes any <b>brand</b> or <b>gun type</b> you pick, up to rank 6. Ranks 3 and 6 unlock a perk unique to that brand or type (Double Tap for pistols, Warm Barrels for Zavod, and so on). Gems are scarce, so they go furthest on the one or two you actually use.</p>
         <h3>The goal</h3>
         <p>Fight through <b>6 stages</b>. The stage 6 portal holds <b>the Kingpin</b>, who owns every illegal part in the city. Beat him to win the run, then keep going for as long as you last if you like. Five other bosses guard stages 1 to 5, including <b>the Assembler</b>, which rebuilds its gun mid-fight and drops it when it dies.</p>
         <h3>Optional missions</h3>
@@ -1368,7 +1425,7 @@ function computeStats(g) {
   const LEG_DPS = { boomerang: 1.5, halo: 1.25, wormhole: 1.1, rewind: 1.6, blackhole: 1.25, thrall: 1.1, mirror: 1.45, execute: 1.2, eye: 1.45, trail: 1.15, decoy: 1.05, fractal: 1.35, plague: 1.3 };
   let legK = 1; for (const k in LEG_DPS) if (fx[k]) legK *= LEG_DPS[k];
   if (fx.cursed) for (const k in CURSES) if (fx[k]) legK *= CURSES[k].dps;
-  const UP_DPS = { scrapjaw5: 1.15, dravek5: 1.05, helix5: 1.15, gravewood5: 1.1, aetherion5: 1.12, tossco5: 1.1, blastwerk3: 1.12, blastwerk5: 1.15, zavod5: 1.08, pistol3: 1.25, pistol5: 1.1, smg5: 1.15, shotgun5: 1.2, launcher5: 1.33 };
+  const UP_DPS = { scrapjaw6: 1.15, dravek6: 1.05, helix6: 1.15, gravewood6: 1.1, aetherion6: 1.12, tossco6: 1.1, blastwerk3: 1.12, blastwerk6: 1.15, zavod6: 1.08, pistol3: 1.25, pistol6: 1.1, smg6: 1.15, shotgun6: 1.2, launcher6: 1.33 };
   for (const k in UP_DPS) if (S.up[k]) legK *= UP_DPS[k];
   const perShot = S.dmg * S.pellets * (1 + S.crit * (S.critDmg - 1)) * legK;
   const effRate = S.rate * (B.spin ? 1.15 : 1);
@@ -1827,7 +1884,7 @@ const AU = {
   reload() { if (!this.ok('rld', .1)) return; this.nz(.05, 2500, 3, .12); this.nz(.06, 1800, 3, .1, 'bandpass', .12); },
   click() { if (!this.ok('clk', .04)) return; this.tone(900, .03, .05, 'square'); },
   install() { if (!this.ok('inst', .05)) return; this.nz(.06, 1200, 4, .2); this.tone(240, .08, .1, 'square', 1.8, .05); },
-  dash() { if (!this.ok('dash', .1)) return; this.nz(.18, 700, .8, .2, 'highpass'); },
+  dash() { if (!this.ok('dash', .1)) return; this.nz(.15, 700, .8, .07, 'highpass'); },
   fit() { if (!this.ok('fit', .1)) return; this.nz(.05, 1400, 4, .15); [784, 988, 1318].forEach((f, i) => this.tone(f, .14, .06, 'triangle', 1.02, .04 + i * .055)); this.tone(1568, .3, .035, 'sine', 1, .2); },
   setBonus() { if (!this.ok('setb', .3)) return; [523, 659, 784, 1046, 1318].forEach((f, i) => this.tone(f, .18, .07, 'square', 1, .1 + i * .07)); this.tone(1046, .6, .05, 'triangle', 1.01, .45); this.nz(.4, 4000, .6, .06, 'highpass', .45); },
   lvl() { if (!this.ok('lvl', .3)) return; [523, 659, 784, 1046].forEach((f, i) => this.tone(f, .15, .06, 'square', 1, i * .07)); },
@@ -1854,6 +1911,9 @@ const input = { keys: {}, mx: 0, my: 0, wx: 0, wy: 0, down: false, rdown: false,
 const runMin = () => G.runTime / 60;
 // difficulty coefficient: coeff = (1 + minutes × 0.1012) × 1.15^stagesCompleted
 function diffNow() { return (1 + runMin() * 0.1012) * Math.pow(1.15, G.stage - 1); }
+// Easier difficulty (low coeff) = smaller waves and a softer WANTED target; both reach full strength around Very Hard.
+function waveScale(d) { return clamp(.5 + .17 * (d - 1), .5, 1); }
+function wantedHpMul(d) { return clamp(1.6 + .8 * (d - 1), 1.6, 4); }
 // enemy level = 1 + (coeff − 1) / 0.33
 function enemyLevelF() { return 1 + (diffNow() - 1) / 0.33; }
 function enemyLevel() { return Math.floor(enemyLevelF()); }
@@ -2122,7 +2182,7 @@ function spawnTick(dt) {
     W.t -= dt;
     if (W.phase === 'calm') {
       G.credits += dt * base * .1;
-      if (W.t <= 0) { W.phase = 'wave'; W.n++; W.full = W.budget = (7 + 1.2 * Math.min(W.n, 6)) * d * (1 + G.stageTime / 420); W.size = 0; W.a = rnd() * Math.PI * 2; W.a2 = W.n > 1 && rnd() < .3 ? W.a + Math.PI * (.6 + rnd() * .8) : null; }
+      if (W.t <= 0) { W.phase = 'wave'; W.n++; W.full = W.budget = (7 + 1.2 * Math.min(W.n, 6)) * d * (1 + G.stageTime / 420) * waveScale(d); W.size = 0; W.a = rnd() * Math.PI * 2; W.a2 = W.n > 1 && rnd() < .3 ? W.a + Math.PI * (.6 + rnd() * .8) : null; }
     } else if (W.phase === 'wave') {
       const k = Math.min(W.budget, W.full / 6 * dt); W.budget -= k; G.credits += k; inWave = true;
       if (W.budget <= 0 && G.credits < 1) { W.phase = 'fight'; W.t = 45; G.credits = 0; }
@@ -2189,9 +2249,9 @@ function hurtEnemy(e, amt, elem, o = {}) {
   if (e.slagT > 0 && elem !== 'slag') amt *= 1.5;
   const ub = o.b && o.b.up;
   if (ub && !o.dot) {
-    if (ub.aetherion5 && (!!e.burn + !!e.corr + (e.slowT > 0 && e.slow >= .5) + (e.slagT > 0)) >= 2) amt *= 1.4; // Overload
-    if (ub.smg5) { if (!e.shred || G.time - e.shred.t > 2) e.shred = { n: 0, t: 0 }; amt *= 1 + .04 * e.shred.n; e.shred.n = Math.min(10, e.shred.n + 1); e.shred.t = G.time; } // Shredder
-    if (ub.ar5 && e.hpType === 'armor' && e.shield <= 0) amt *= 1.3; // Armor Piercing
+    if (ub.aetherion6 && (!!e.burn + !!e.corr + (e.slowT > 0 && e.slow >= .5) + (e.slagT > 0)) >= 2) amt *= 1.4; // Overload
+    if (ub.smg6) { if (!e.shred || G.time - e.shred.t > 2) e.shred = { n: 0, t: 0 }; amt *= 1 + .04 * e.shred.n; e.shred.n = Math.min(10, e.shred.n + 1); e.shred.t = G.time; } // Shredder
+    if (ub.ar6 && e.hpType === 'armor' && e.shield <= 0) amt *= 1.3; // Armor Piercing
   }
   const resist = e.immune && elem === e.immune;
   if (resist) amt *= .25;
@@ -2265,7 +2325,7 @@ function explode(x, y, R, dmg, elem, b, o = {}) {
     if (b && b.elemChance && b.elemResolved && b.elemResolved !== 'explosive' && rnd() < b.elemChance) applyElem(e, b.elemResolved, dmg * f, b);
   });
   for (const o of G.obstacles) if (o.breakable && !o.dead && dist2(o.x, o.y, x, y) < (R + o.r) ** 2) breakCrate(o);
-  if (b && b.up && b.up.blastwerk5 && !b.bomblet && !b.clustered) { // Cluster Munitions
+  if (b && b.up && b.up.blastwerk6 && !b.bomblet && !b.clustered) { // Cluster Munitions
     b.clustered = true;
     for (let i = 0; i < 3; i++) { const a = rnd() * Math.PI * 2, s = 220 + rnd() * 120; G.bullets.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, spd: s, dmg: dmg * .35, crit: 0, critDmg: 2, elem: 'explosive', elemResolved: null, elemChance: 0, elemDmg: 1, pierce: 0, hit: [], splash: Math.max(40, R * .5), life: .3 + rnd() * .2, kind: 'nade', r: 4, fx: {}, brand: b.brand, tier: 0, gun: b.gun, homing: 0, bounce: 0, bomblet: true, fuse: true }); }
   }
@@ -2291,9 +2351,9 @@ function fireGun(g, S, extraBurst = false, off = false) {
   const fullSpin = B.spin && g.spin > .97;
   let n = S.pellets + (fullSpin && S.tier >= 3 ? 1 : 0);
   const conv = B.converge && g.conv > .95;
-  let crit = S.crit + (P.focus ? .1 : 0) + (conv && S.tier >= 2 ? .25 : 0) + (P.focus && up.dravek5 ? .2 : 0);
-  if (conv && up.helix5) dmg *= 1.3;
-  const bolt = up.scrapjaw5 && (g.shots + 1) % 8 === 0; // Scrap Bolt
+  let crit = S.crit + (P.focus ? .1 : 0) + (conv && S.tier >= 2 ? .25 : 0) + (P.focus && up.dravek6 ? .2 : 0);
+  if (conv && up.helix6) dmg *= 1.3;
+  const bolt = up.scrapjaw6 && (g.shots + 1) % 8 === 0; // Scrap Bolt
   // the off-hand gun (Akimbo Bracket) fires from your other hand
   const side = off ? 11 : 0;
   const hx = P.x + Math.cos(P.aim) * 26 + Math.sin(P.aim) * side, hy = P.y + Math.sin(P.aim) * 26 - Math.cos(P.aim) * side;
@@ -2318,7 +2378,7 @@ function fireGun(g, S, extraBurst = false, off = false) {
     G.bullets.push(b); made.push(b);
   }
   // Double Tap (pistols) and Twin Tubes (launchers): a second shot right behind the first
-  if (made.length && ((up.pistol3 && rnd() < .25) || (up.launcher5 && g.type === 'launcher' && rnd() < 1 / 3))) {
+  if (made.length && ((up.pistol3 && rnd() < .25) || (up.launcher6 && g.type === 'launcher' && rnd() < 1 / 3))) {
     const c = { ...made[0], hit: [] }; c.a += (rnd() < .5 ? -1 : 1) * (g.type === 'launcher' ? .14 : .05);
     c.vx = Math.cos(c.a) * c.spd; c.vy = Math.sin(c.a) * c.spd; c.x -= Math.cos(c.a) * 12; c.y -= Math.sin(c.a) * 12;
     G.bullets.push(c); made.push(c);
@@ -2334,7 +2394,7 @@ function fireGun(g, S, extraBurst = false, off = false) {
   let use = 1;
   if (fx.infinite) use = 0;
   if (g.brand === 'scrapjaw' && S.tier >= 2 && rnd() < .15) use = 0;
-  if (up.zavod5 && fullSpin && rnd() < 1 / 3) use = 0;
+  if (up.zavod6 && fullSpin && rnd() < 1 / 3) use = 0;
   if (fx.starving && use) use = 2;
   g.ammo = Math.max(0, g.ammo - use);
   if (fx.jinxed && g.ammo > 0 && rnd() < 1 / 14) { g.ammo = 0; g.burstLeft = 0; addText(P.x, P.y - 40, 'JAMMED', '#ff2e63', 1.1); AU.click(); }
@@ -2476,7 +2536,7 @@ function bulletEnd(b) {
   if (b.splash > 0 && (b.kind === 'rocket' || b.kind === 'gyro' || b.kind === 'nade' || b.kind === 'toss')) {
     explode(b.x, b.y, b.splash, b.dmg * (b.kind === 'gyro' ? .6 : 1), b.kind === 'toss' ? (b.elemResolved || 'explosive') : 'explosive', b);
     if (b.family) for (let i = 0; i < 3; i++) throwGun(b.gun, stats(b.gun), b.x, b.y, i / 3 * Math.PI * 2 + rnd(), .4, 1);
-    if (b.kind === 'toss' && b.up && b.up.tossco5 && !b.after) G.bullets.push({ ...b, dead: false, hit: [], vx: 0, vy: 0, life: .45, after: true, fuse: true, family: false, dmg: b.dmg * .7 }); // Aftershock
+    if (b.kind === 'toss' && b.up && b.up.tossco6 && !b.after) G.bullets.push({ ...b, dead: false, hit: [], vx: 0, vy: 0, life: .45, after: true, fuse: true, family: false, dmg: b.dmg * .7 }); // Aftershock
   }
 }
 function bulletHit(b, e) {
@@ -2484,10 +2544,10 @@ function bulletHit(b, e) {
   const crit = rnd() < b.crit, up = b.up || {};
   let dmg = b.dmg * (crit ? b.critDmg : 1);
   if (b.kind === 'toss' || b.kind === 'nade' || b.kind === 'rocket' || b.kind === 'hole') { bulletEnd(b); return; }
-  if (crit && up.gravewood5 && e.hp < e.maxHp * .5) dmg *= 2; // Undertaker
-  if (up.shotgun5 && dist2(e.x, e.y, P.x, P.y) < 190 * 190) dmg *= 1.6; // Point Blank
+  if (crit && up.gravewood6 && e.hp < e.maxHp * .5) dmg *= 2; // Undertaker
+  if (up.shotgun6 && dist2(e.x, e.y, P.x, P.y) < 190 * 190) dmg *= 1.6; // Point Blank
   if (up.blastwerk3 && b.kind === 'gyro') dmg *= 1.5; // Shaped Charge
-  if (crit && up.pistol5) b.bounce = Math.max(b.bounce, 1); // Trick Shot
+  if (crit && up.pistol6) b.bounce = Math.max(b.bounce, 1); // Trick Shot
   const elem = b.elemResolved;
   hurtEnemy(e, dmg, elem, { crit, b });
   if (crit) AU.crit();
@@ -3422,7 +3482,7 @@ function updateWanted() {
   }
   if (!s) s = freeSpot(30, 0);
   const e = spawnEnemy(W.kind, s.x, s.y, true);
-  e.wanted = W.name; e.r *= 1.3; e.hp *= 4; e.shield *= 3; e.maxHp = e.hp; e.maxShield = e.shield;
+  const hm = wantedHpMul(diffNow()); e.wanted = W.name; e.r *= 1.3; e.hp *= hm; e.shield *= hm * .75; e.maxHp = e.hp; e.maxShield = e.shield;
   e.speed *= 1.08; e.dmg *= 1.15; e.gold *= 5; e.wx = e.x; e.wy = e.y; e.aggro = true;
   if (W.kind === 'scav') armScav(e, pick(['shotgun', 'smg', 'ar', 'sniper']));
   W.e = e;
@@ -4202,8 +4262,8 @@ const HUB_STALLS = [
 ];
 
 // ---------------- gems + focus upgrades ----------------
-const UP_COST = [2, 3, 4, 5, 6]; // gems for rank 1..5
-const UP_MAX = 5;
+const UP_COST = [2, 3, 4, 5, 6, 7]; // gems for rank 1..6
+const UP_MAX = 6, UP_PERK_RANKS = [3, 6]; // perks at rank 3 and at the top rank
 const UP_BRAND = {
   scrapjaw: { k: 'mag', v: .08, txt: '+8% magazine size' },
   dravek: { k: 'crit', v: .02, txt: '+2% crit chance' },
@@ -4222,25 +4282,25 @@ const UP_TYPE = {
   sniper: { k: 'critDmg', v: .15, txt: '+15% crit damage' },
   launcher: { k: 'splash', v: .08, txt: '+8% blast radius' },
 };
-// every brand and gun type unlocks its own perk at ranks 3 and 5, built around what that brand or type does
+// every brand and gun type unlocks its own perk at rank 3 and rank 6, built around what that brand or type does
 const UP_PERKS = {
   brand: {
-    scrapjaw:  { 3: ['Quick Feed', 'Reloads 30% faster'], 5: ['Scrap Bolt', 'Every 8th shot is a heavy bolt: triple damage, pierces 2 enemies'] },
-    dravek:    { 3: ['Covering Fire', 'Burst hits slow enemies by 30%'], 5: ['Kill Order', '+20% crit chance while focusing'] },
-    helix:     { 3: ['Steady State', 'Accuracy stays locked for 1.5 s after you stop firing'], 5: ['Perfect Lock', '+30% damage at full accuracy'] },
-    gravewood: { 3: ['Quick Hands', 'Reloads 40% faster'], 5: ['Undertaker', 'Crits on enemies under half health deal double damage'] },
-    aetherion: { 3: ['Lingering Charge', 'Element effects last twice as long'], 5: ['Overload', 'Enemies suffering 2+ elements take +40% damage from you'] },
-    tossco:    { 3: ['Fast Hands', 'Your next gun appears 35% faster after a throw'], 5: ['Aftershock', 'Thrown guns blow up a second time'] },
-    blastwerk: { 3: ['Shaped Charge', 'Direct hits deal +50% damage'], 5: ['Cluster Munitions', 'Explosions scatter 3 bomblets'] },
-    zavod:     { 3: ['Warm Barrels', 'Spin never drops below half'], 5: ['Endless Belt', 'At full spin, 1 in 3 shots costs no ammo'] },
+    scrapjaw:  { 3: ['Quick Feed', 'Reloads 30% faster'], 6: ['Scrap Bolt', 'Every 8th shot is a heavy bolt: triple damage, pierces 2 enemies'] },
+    dravek:    { 3: ['Covering Fire', 'Burst hits slow enemies by 30%'], 6: ['Kill Order', '+20% crit chance while focusing'] },
+    helix:     { 3: ['Steady State', 'Accuracy stays locked for 1.5 s after you stop firing'], 6: ['Perfect Lock', '+30% damage at full accuracy'] },
+    gravewood: { 3: ['Quick Hands', 'Reloads 40% faster'], 6: ['Undertaker', 'Crits on enemies under half health deal double damage'] },
+    aetherion: { 3: ['Lingering Charge', 'Element effects last twice as long'], 6: ['Overload', 'Enemies suffering 2+ elements take +40% damage from you'] },
+    tossco:    { 3: ['Fast Hands', 'Your next gun appears 35% faster after a throw'], 6: ['Aftershock', 'Thrown guns blow up a second time'] },
+    blastwerk: { 3: ['Shaped Charge', 'Direct hits deal +50% damage'], 6: ['Cluster Munitions', 'Explosions scatter 3 bomblets'] },
+    zavod:     { 3: ['Warm Barrels', 'Spin never drops below half'], 6: ['Endless Belt', 'At full spin, 1 in 3 shots costs no ammo'] },
   },
   type: {
-    pistol:   { 3: ['Double Tap', '1 in 4 shots fires a second bullet'], 5: ['Trick Shot', 'Crits ricochet to the nearest enemy'] },
-    smg:      { 3: ['Lead Storm', '+20% fire rate'], 5: ['Shredder', 'Each hit makes that enemy take +4% more from you, up to +40%'] },
-    ar:       { 3: ['Trained Eye', '35% tighter spread'], 5: ['Armor Piercing', 'Bullets pierce one more enemy and deal +30% to armor'] },
-    shotgun:  { 3: ['Buckshot', '+2 pellets per shot'], 5: ['Point Blank', '+60% damage to enemies right next to you'] },
-    sniper:   { 3: ['Marksman', '+12% crit chance'], 5: ['Overpenetration', 'Shots go through every enemy in a line'] },
-    launcher: { 3: ['Big Payload', '+35% blast radius'], 5: ['Twin Tubes', '1 in 3 shots fires a second rocket'] },
+    pistol:   { 3: ['Double Tap', '1 in 4 shots fires a second bullet'], 6: ['Trick Shot', 'Crits ricochet to the nearest enemy'] },
+    smg:      { 3: ['Lead Storm', '+20% fire rate'], 6: ['Shredder', 'Each hit makes that enemy take +4% more from you, up to +40%'] },
+    ar:       { 3: ['Trained Eye', '35% tighter spread'], 6: ['Armor Piercing', 'Bullets pierce one more enemy and deal +30% to armor'] },
+    shotgun:  { 3: ['Buckshot', '+2 pellets per shot'], 6: ['Point Blank', '+60% damage to enemies right next to you'] },
+    sniper:   { 3: ['Marksman', '+12% crit chance'], 6: ['Overpenetration', 'Shots go through every enemy in a line'] },
+    launcher: { 3: ['Big Payload', '+35% blast radius'], 6: ['Twin Tubes', '1 in 3 shots fires a second rocket'] },
   },
 };
 function upPerk(cat, id, rank) { const t = UP_PERKS[cat][id]; return t && t[rank] ? t[rank] : null; }
@@ -4260,14 +4320,14 @@ function upgradeMods(g) {
   const sum = {};
   if (rb) { const u = UP_BRAND[g.brand]; sum[u.k] = (sum[u.k] || 0) + u.v * rb; }
   if (rt) { const u = UP_TYPE[g.type]; sum[u.k] = (sum[u.k] || 0) + u.v * rt; }
-  // perks: flags like up.zavod3, up.sniper5 (the stat ones are added straight into the sum here)
+  // perks: flags like up.zavod3, up.sniper6 (the stat ones are added straight into the sum here)
   const up = {};
-  if (rb >= 3) up[g.brand + '3'] = true; if (rb >= 5) up[g.brand + '5'] = true;
-  if (rt >= 3) up[g.type + '3'] = true; if (rt >= 5) up[g.type + '5'] = true;
+  if (rb >= 3) up[g.brand + '3'] = true; if (rb >= 6) up[g.brand + '6'] = true;
+  if (rt >= 3) up[g.type + '3'] = true; if (rt >= 6) up[g.type + '6'] = true;
   const add = (k, v) => { sum[k] = (sum[k] || 0) + v; };
   if (up.scrapjaw3) add('reload', .3); if (up.gravewood3) add('reload', .4); if (up.tossco3) add('reload', .35);
-  if (up.smg3) add('rate', .2); if (up.ar3) add('spread', -.35); if (up.ar5) add('pierce', 1);
-  if (up.shotgun3) add('pellets', 2); if (up.sniper3) add('crit', .12); if (up.sniper5) add('pierce', 99); if (up.launcher3) add('splash', .35);
+  if (up.smg3) add('rate', .2); if (up.ar3) add('spread', -.35); if (up.ar6) add('pierce', 1);
+  if (up.shotgun3) add('pellets', 2); if (up.sniper3) add('crit', .12); if (up.sniper6) add('pierce', 99); if (up.launcher3) add('splash', .35);
   return { sum, dmg: (1 + .06 * rb) * (1 + .04 * rt), up, rb, rt };
 }
 function buyUpgrade(cat, id) {
@@ -4516,10 +4576,9 @@ function drawStall(w) {
     if (m.sold) return;
     const sx = w.x + (i + .5) * w.w / stock.length, sy = w.y + 46 + (i % 2) * 6, r = itemRarity(m.it), col = RAR[r].color, pulse = .75 + .25 * Math.sin(t * 3 + i);
     ctx.save();
-    const gr = ctx.createRadialGradient(sx, sy, 2, sx, sy, 34); gr.addColorStop(0, col + 'aa'); gr.addColorStop(1, col + '00');
-    ctx.globalAlpha = pulse; ctx.fillStyle = gr; ctx.beginPath(); ctx.ellipse(sx, sy, 34, 22, 0, 0, 7); ctx.fill();
-    if (r >= 2) { const bh = 50 + r * 22, lg = ctx.createLinearGradient(sx, sy, sx, sy - bh); lg.addColorStop(0, col + 'cc'); lg.addColorStop(1, col + '00'); ctx.fillStyle = lg; ctx.fillRect(sx - 5, sy - bh, 10, bh); }
-    ctx.globalAlpha = 1; ctx.strokeStyle = col; ctx.lineWidth = 2.5; ctx.strokeRect(sx - 20, sy - 14, 40, 28);
+    const gr = ctx.createRadialGradient(sx, sy, 1, sx, sy, 22); gr.addColorStop(0, col + 'aa'); gr.addColorStop(1, col + '00');
+    ctx.globalAlpha = pulse; ctx.fillStyle = gr; ctx.beginPath(); ctx.ellipse(sx, sy, 22, 14, 0, 0, 7); ctx.fill();
+    if (r >= 2) { const bh = 30 + r * 12, lg = ctx.createLinearGradient(sx, sy, sx, sy - bh); lg.addColorStop(0, col + 'aa'); lg.addColorStop(1, col + '00'); ctx.fillStyle = lg; ctx.fillRect(sx - 3, sy - bh, 6, bh); }
     ctx.restore();
     drawItemIcon(m.it, sx, sy, parts ? 22 : 28);
   });
@@ -5213,6 +5272,17 @@ const pct = v => Math.round(v * 100) + '%';
 const DIFFS = [[2, 'Easy', '#5fd35a'], [3, 'Medium', '#c7d35a'], [4, 'Hard', '#f3c544'], [5, 'Very Hard', '#ff9c27'], [6, 'Insane', '#ff5a3a'], [7, 'Impossible', '#e2432a'], [99, 'OVERKILL', '#c66bff']];
 const HEART_PATH = 'M12 21C5.5 15.6 1.5 11.6 1.5 7.2 1.5 4.1 3.9 1.8 6.9 1.8c2.1 0 3.9 1.1 5.1 2.9 1.2-1.8 3-2.9 5.1-2.9 3 0 5.4 2.3 5.4 5.4 0 4.4-4 8.4-10.5 13.8z';
 const ARMOR_PATH = 'M12 1.5 21 5v6.2c0 5.4-3.8 9.3-9 11.3-5.2-2-9-5.9-9-11.3V5z';
+function rankDiamonds(r, just = 0) {
+  const n = UP_MAX, D = 30, H = 34, pad = 7, W = n * D + pad * 2, HH = H + pad * 2, cy = pad + H / 2;
+  const dp = (cx, w, h) => `M${cx} ${cy - h / 2}L${cx + w / 2} ${cy}L${cx} ${cy + h / 2}L${cx - w / 2} ${cy}Z`;
+  let body = '', rings = '';
+  for (let i = 0; i < n; i++) {
+    const k = i + 1, cx = pad + D / 2 + i * D, sp = k === 3 ? 'r3' : k === n ? 'r6' : '';
+    body += `<path class="dm ${k <= r ? 'f' : ''} ${sp} ${k === r + 1 ? 'nx' : ''} ${k === just ? 'just' : ''}" d="${dp(cx, D - 3, H - 3)}"/>`;
+    if (sp) rings += `<path class="ring ${sp}" d="${dp(cx, D + 9, H + 10)}"/>`;
+  }
+  return `<svg class="rdia" viewBox="0 0 ${W} ${HH}" width="${W}" height="${HH}" role="img" aria-label="Rank ${r} of ${n}">${body}${rings}</svg>`;
+}
 function heartIcon(kind) { // full | half | empty | armor
   if (kind === 'armor') return `<svg viewBox="0 0 24 24" class="hp-heart"><path d="${ARMOR_PATH}" fill="#5aa8ff"/><path d="M12 5v14" stroke="#cfe6ff" stroke-width="1.6"/></svg>`;
   const fill = kind === 'full' ? '#e5384b' : kind === 'half' ? 'url(#hhalf)' : '#2b1216';
@@ -5614,7 +5684,7 @@ const UI = {
       { k: 'container', name: 'Heart container', desc: '+1 max heart (one per visit)', price: Math.round(260 * cs), icon: 'half' },
     ] : [];
   },
-  rerollCost(k) { const R = this.bench.rerolls || {}; return Math.round(20 * costScale() * (1 + (R[k] || 0))); },
+  rerollCost() { return Math.round(20 * costScale()); },
   findItem(id) {
     for (const g of [...G.loadout, ...G.stash]) { if (!g) continue; if (g.id === id) return g; for (const s of SLOTS) if (g.parts[s] && g.parts[s].id === id) return g.parts[s]; }
     for (const p of G.bin) if (p.id === id) return p;
@@ -5847,18 +5917,19 @@ const UI = {
       <button role="tab" class="gtab ${cat === 'brand' ? 'on' : ''}" data-act="gemtab" data-t="brand">Brands</button><button role="tab" class="gtab ${cat === 'type' ? 'on' : ''}" data-act="gemtab" data-t="type">Gun types</button></div>
       <div class="gem-actions"><div class="gem-bank">${GEM_ICON}<b>${G.gems}</b><span>gems</span></div>
       <button class="btn sm gold" data-act="gemgold" ${G.gold < gemGoldPrice() ? 'disabled' : ''} title="Each gem you buy this visit costs more">Buy a gem · ${gemGoldPrice()}g</button></div></div>`;
-    h += `<div class="glist">${ids.map(id => this.trackHTML(cat, id, own.has(id))).join('')}</div>`;
+    h += `<div class="glist"><div class="ghead"><span class="r3">Rank 3</span><span class="r6">Rank ${UP_MAX}</span><span></span><span></span></div>${ids.map(id => this.trackHTML(cat, id, own.has(id))).join('')}</div>`;
     return h + `</div>`;
   },
   trackHTML(cat, id, used) {
     const r = trackRank(cat, id), c = upCost(cat, id), U = cat === 'brand' ? UP_BRAND[id] : UP_TYPE[id];
-    const col = cat === 'brand' ? brandUiCol(id) : '#c69bff', dmg = cat === 'brand' ? 6 : 4;
-    const pips = Array.from({ length: UP_MAX }, (_, k) => `<i class="${k < r ? 'f' : ''}"></i>`).join('');
-    const perk = n => { const [nm, d] = upPerk(cat, id, n); return `<div class="gr-k ${r >= n ? 'got' : ''}"><b>Rank ${n} · ${esc(nm)}</b><span>${esc(d)}</span></div>`; };
-    return `<div class="grow ${r ? 'tuned' : ''}" style="--gc:${col}">
-      <div class="gr-n"><div class="gr-t"><b>${esc(cat === 'brand' ? BRANDS[id].name : TYPES[id].name)}</b>${used ? '<span class="gt-u" title="You own a gun this helps">in use</span>' : ''}</div><div class="gr-p"><span class="upips">${pips}</span> ${r}/${UP_MAX}</div></div>
-      <div class="gr-e"><span>Every rank</span>+${dmg}% damage, ${esc(U.txt)}</div>${perk(3)}${perk(5)}
-      <div class="gr-b">${c == null ? '<span class="gt-max">Maxed</span>' : `<button class="btn sm gold" data-act="gembuy" data-cat="${cat}" data-id2="${id}" ${G.gems < c ? 'disabled' : ''}>Rank ${r + 1} · ${GEM_ICON}${c}</button>`}</div>${this.pendHTML('gem:' + cat + ':' + id)}</div>`;
+    const col = cat === 'brand' ? brandUiCol(id) : '#d9c7ff', dmg = cat === 'brand' ? 6 : 4, B = this.bench;
+    const just = B.gemJust && B.gemJust.cat === cat && B.gemJust.id === id && performance.now() - B.gemJust.t < 700 ? B.gemJust.rank : 0;
+    const perk = n => { const [nm, d] = upPerk(cat, id, n); return `<div class="gr-k r${n} ${r >= n ? 'got' : ''}"><b>${esc(nm)}</b><span>${esc(d)}</span></div>`; };
+    const buy = c == null ? `<div class="gr-buy max">MAX</div>`
+      : `<button class="gr-buy ${G.gems < c ? 'poor' : ''}" data-act="gembuy" data-cat="${cat}" data-id2="${id}" title="Rank ${r + 1}">${c}${GEM_ICON}</button>`;
+    return `<div class="grow ${r ? 'tuned' : ''}" style="--gc:${col}">${perk(3)}${perk(UP_MAX)}
+      <div class="gr-n"><div class="gr-t"><b>${esc(cat === 'brand' ? BRANDS[id].name : TYPES[id].name)}.</b><span class="gr-e">+${dmg}% damage, ${esc(U.txt)} per rank</span></div><div class="gr-d">${rankDiamonds(r, just)}${used ? '<span class="gt-u" title="You own a gun this helps">in use</span>' : ''}</div></div>
+      <div class="gr-b">${buy}</div></div>`;
   },
   lockupHTML() {
     const L = G.lockup;
@@ -6137,8 +6208,10 @@ const UI = {
       case 'gembuy': {
         const cat = a.dataset.cat, tid = a.dataset.id2, c = upCost(cat, tid);
         if (c == null) break; if (G.gems < c) { this.toast(`That takes ${c} gems. Elites, missions and bosses drop them, or buy them here.`, 'bad'); AU.click(); break; }
-        const rk = trackRank(cat, tid) + 1;
-        B.pending = { type: 'gem', cat, tid, anchor: 'gem:' + cat + ':' + tid, gems: c, text: `Tune ${trackName(cat, tid)} to rank ${rk}?`, sub: upPerk(cat, tid, rk) ? 'Unlocks ' + upPerk(cat, tid, rk).join(': ') : '' }; AU.click(); break;
+        const g0 = G.gems, rk = buyUpgrade(cat, tid); if (!rk) break;
+        const pk = upPerk(cat, tid, rk); B.gemJust = { cat, id: tid, rank: rk, t: performance.now() };
+        if (pk) { AU.lvl(); this.toast(`${trackName(cat, tid)} rank ${rk}: ${pk[0]}. ${pk[1]}.`, 'tip', 6000); } else AU.loot(2);
+        this.renderBench(); this.gemFx(G.gems - g0); return;
       }
       case 'lockin': { const x = this.findItem(id); if (x && x.kind === 'gun' && G.state === 'inv') this.moveGun(x, { lock: true }); else this.lockIn(id); break; }
       case 'lockout': this.lockOut(id); break;
@@ -6336,7 +6409,7 @@ function boot() {
   UI.showTitle();
   requestAnimationFrame(loop);
   // handle for testing / tinkering from the console
-  window.IGP = { G, get P() { return P; }, UI, AU, upPerk, TYPES, fireGun, bulletHit, explode, startReload, itemCard, gunRarity, WORLD, CURSES, gunName, missionLines, navTarget, losClear, genMissions, startHub, leaveHub, genGemOffers, buyUpgrade, upCost, trackRank, STORES, HUB, LEGENDARIES, offhandGun, legFx, bossForStage, updateWanted, BOSSES, isFinalStage, LEGENDARIES, offhandGun, legFx, makeGun, makePart, stats, computeStats, input, update, draw, newRun, startStage, enterPortal, summonBoss, killEnemy, spawnEnemy, slotAllowed, touch, LEG, BRANDS, SLOTS, ZOOM: () => ZOOM, diffNow, itemLevel, canInstall, previewInstall, doInteract, interactDown, interactUp, nextStage, gunRarity, dropLoot, findInteract, unboltFee, enemyLevel, costScale, hurtPlayer, stats };
+  window.IGP = { G, get P() { return P; }, UI, AU, upPerk, waveScale, wantedHpMul, spawnTick, UP_MAX, UP_COST, rankDiamonds, TYPES, fireGun, bulletHit, explode, startReload, itemCard, gunRarity, WORLD, CURSES, gunName, missionLines, navTarget, losClear, genMissions, startHub, leaveHub, genGemOffers, buyUpgrade, upCost, trackRank, STORES, HUB, LEGENDARIES, offhandGun, legFx, bossForStage, updateWanted, BOSSES, isFinalStage, LEGENDARIES, offhandGun, legFx, makeGun, makePart, stats, computeStats, input, update, draw, newRun, startStage, enterPortal, summonBoss, killEnemy, spawnEnemy, slotAllowed, touch, LEG, BRANDS, SLOTS, ZOOM: () => ZOOM, diffNow, itemLevel, canInstall, previewInstall, doInteract, interactDown, interactUp, nextStage, gunRarity, dropLoot, findInteract, unboltFee, enemyLevel, costScale, hurtPlayer, stats };
 }
 boot();
 

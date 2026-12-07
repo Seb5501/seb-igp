@@ -1,4 +1,4 @@
-"""v12: unique rank 3 / 5 perks for every brand and gun type (and that they actually do something),
+"""v12: unique rank 3 / 6 (was 5) perks for every brand and gun type (and that they actually do something),
 Violet's two tabs with a list, stalls using the full width, less hand-holding text."""
 import asyncio, pathlib, json
 from playwright.async_api import async_playwright
@@ -33,7 +33,7 @@ async def main():
 
         # ---- every track has its own named perk at rank 3 and 5, and the flags reach the gun
         r = await ev("""() => { const I = IGP, names = new Set(); let n = 0, flags = 0;
-          for (const cat of ['brand', 'type']) for (const id of Object.keys(cat === 'brand' ? I.BRANDS : I.TYPES)) for (const rk of [3, 5]) {
+          for (const cat of ['brand', 'type']) for (const id of Object.keys(cat === 'brand' ? I.BRANDS : I.TYPES)) for (const rk of [3, 6]) {
             const pk = I.upPerk(cat, id, rk); if (pk) { n++; names.add(pk[0]); }
             const g = cat === 'brand' ? T.gun(null, id) : T.gun(id, null); T.ranks(cat, id, rk); if (I.computeStats(g).up[(cat === 'brand' ? g.brand : g.type) + rk]) flags++;
           }
@@ -45,10 +45,10 @@ async def main():
           const d = (cat, id, rk, g, f) => { T.ranks(); const a = f(I.computeStats(g)); T.ranks(cat, id, rk); const b = f(I.computeStats(g)); T.ranks(); return [+a.toFixed(3), +b.toFixed(3)]; };
           out.smg3 = d('type', 'smg', 3, T.gun('smg'), S => S.rate);
           out.ar3 = d('type', 'ar', 3, T.gun('ar'), S => S.spread);
-          out.ar5 = d('type', 'ar', 5, T.gun('ar'), S => S.pierce);
+          out.ar5 = d('type', 'ar', 6, T.gun('ar'), S => S.pierce);
           out.shotgun3 = d('type', 'shotgun', 3, T.gun('shotgun'), S => S.pellets);
           out.sniper3 = d('type', 'sniper', 3, T.gun('sniper'), S => S.crit);
-          out.sniper5 = d('type', 'sniper', 5, T.gun('sniper'), S => S.pierce);
+          out.sniper5 = d('type', 'sniper', 6, T.gun('sniper'), S => S.pierce);
           out.launcher3 = d('type', 'launcher', 3, T.gun('launcher'), S => S.splash);
           out.scrapjaw3 = d('brand', 'scrapjaw', 3, T.gun(null, 'scrapjaw'), S => S.reload);
           out.gravewood3 = d('brand', 'gravewood', 3, T.gun(null, 'gravewood'), S => S.reload);
@@ -63,8 +63,8 @@ async def main():
         r = await ev("""() => { const I = IGP, G = I.G, out = {};
           const shots = (g, n) => { const S = I.stats(g); let made = 0; for (let i = 0; i < n; i++) { g.ammo = 99; g.cool = 0; const b0 = G.bullets.length; I.fireGun(g, S); made += G.bullets.length - b0; G.bullets = []; } return made; };
           let g = T.gun('pistol'); T.arena(g); T.ranks(); const p0 = shots(g, 400); T.ranks('type', 'pistol', 3); const p1 = shots(g, 400); out.pistol3 = [p0, p1];
-          g = T.gun('launcher', null, { ok: x => I.stats(x).pellets === 1 }); T.arena(g); T.ranks(); const l0 = shots(g, 300); T.ranks('type', 'launcher', 5); const l1 = shots(g, 300); out.launcher5 = [l0, l1];
-          g = T.gun(null, 'scrapjaw'); T.arena(g); T.ranks('brand', 'scrapjaw', 5); g.shots = 0; const S = I.stats(g); let bolts = 0; for (let i = 0; i < 16; i++) { g.ammo = 99; I.fireGun(g, S); bolts += G.bullets.filter(b => b.kind === 'slug' && b.dmg > S.dmg * 2.5).length; G.bullets = []; } out.scrapjaw5 = bolts;
+          g = T.gun('launcher', null, { ok: x => I.stats(x).pellets === 1 }); T.arena(g); T.ranks(); const l0 = shots(g, 300); T.ranks('type', 'launcher', 6); const l1 = shots(g, 300); out.launcher5 = [l0, l1];
+          g = T.gun(null, 'scrapjaw'); T.arena(g); T.ranks('brand', 'scrapjaw', 6); g.shots = 0; const S = I.stats(g); let bolts = 0; for (let i = 0; i < 16; i++) { g.ammo = 99; I.fireGun(g, S); bolts += G.bullets.filter(b => b.kind === 'slug' && b.dmg > S.dmg * 2.5).length; G.bullets = []; } out.scrapjaw5 = bolts;
           T.ranks(); return out; }""")
         check('Double Tap and Twin Tubes add extra shots', r['pistol3'][1] > r['pistol3'][0] * 1.15 and r['launcher5'][1] > r['launcher5'][0] * 1.2, r)
         check('Scrap Bolt: every 8th shot is a heavy bolt', r['scrapjaw5'] >= 2, r)
@@ -76,11 +76,11 @@ async def main():
               const b = { x: e.x, y: e.y, vx: 1, vy: 0, spd: 1, dmg: 100, crit: opt.crit ? 1 : 0, critDmg: 2, elem: null, elemResolved: opt.elem || null, elemChance: opt.elem ? 1 : 0, elemDmg: 1, pierce: 0, hit: [], splash: 0, life: 1, kind: opt.kind || 'b', r: 3, fx: {}, brand: g.brand, tier: 0, gun: g, homing: 0, bounce: 0, up: S.up, burst: !!opt.burst };
               let tot = 0; for (let i = 0; i < (opt.n || 1); i++) { const h0 = e.hp; b.hit = []; b.dead = false; I.bulletHit(b, e); tot += h0 - e.hp; }
               res.push({ dmg: Math.round(tot), e }); } T.ranks(); return res; };
-          let r1 = hit(T.gun('shotgun'), 'type', 'shotgun', 5); out.shotgun5 = r1.map(x => x.dmg);
-          r1 = hit(T.gun(null, 'gravewood'), 'brand', 'gravewood', 5, e => { e.hp = e.maxHp * .4; }, { crit: true }); out.gravewood5 = r1.map(x => x.dmg);
-          r1 = hit(T.gun('smg'), 'type', 'smg', 5, null, { n: 10 }); out.smg5 = r1.map(x => x.dmg);
-          r1 = hit(T.gun('ar'), 'type', 'ar', 5, e => { e.hpType = 'armor'; }, {}); out.ar5 = r1.map(x => x.dmg);
-          r1 = hit(T.gun(null, 'aetherion'), 'brand', 'aetherion', 5, e => { e.burn = { dps: 0, t: 9 }; e.corr = { dps: 0, t: 9 }; }); out.aetherion5 = r1.map(x => x.dmg);
+          let r1 = hit(T.gun('shotgun'), 'type', 'shotgun', 6); out.shotgun5 = r1.map(x => x.dmg);
+          r1 = hit(T.gun(null, 'gravewood'), 'brand', 'gravewood', 6, e => { e.hp = e.maxHp * .4; }, { crit: true }); out.gravewood5 = r1.map(x => x.dmg);
+          r1 = hit(T.gun('smg'), 'type', 'smg', 6, null, { n: 10 }); out.smg5 = r1.map(x => x.dmg);
+          r1 = hit(T.gun('ar'), 'type', 'ar', 6, e => { e.hpType = 'armor'; }, {}); out.ar5 = r1.map(x => x.dmg);
+          r1 = hit(T.gun(null, 'aetherion'), 'brand', 'aetherion', 6, e => { e.burn = { dps: 0, t: 9 }; e.corr = { dps: 0, t: 9 }; }); out.aetherion5 = r1.map(x => x.dmg);
           r1 = hit(T.gun(null, 'aetherion'), 'brand', 'aetherion', 3, null, { elem: 'fire' }); out.aetherion3 = r1.map(x => x.e.burn ? x.e.burn.t : 0);
           r1 = hit(T.gun(null, 'dravek'), 'brand', 'dravek', 3, null, { burst: true }); out.dravek3 = r1.map(x => +(x.e.slowT || 0).toFixed(2));
           r1 = hit(T.gun(null, 'blastwerk'), 'brand', 'blastwerk', 3, null, { kind: 'gyro' }); out.blastwerk3 = r1.map(x => x.dmg);
@@ -99,8 +99,8 @@ async def main():
           let g = T.gun(null, 'zavod'); T.ranks('brand', 'zavod', 3); T.arena(g); inp.down = true; for (let f = 0; f < 90; f++) I.update(1/60); inp.down = false; for (let f = 0; f < 240; f++) I.update(1/60); out.zavod3 = +g.spin.toFixed(2);
           T.ranks(); T.arena(g); inp.down = true; for (let f = 0; f < 90; f++) I.update(1/60); inp.down = false; for (let f = 0; f < 240; f++) I.update(1/60); out.zavod0 = +g.spin.toFixed(2);
           g = T.gun(null, 'helix'); for (const rk of [0, 3]) { T.ranks(); if (rk) T.ranks('brand', 'helix', 3); T.arena(g); inp.down = true; for (let f = 0; f < 150; f++) { g.ammo = 99; I.update(1/60); } inp.down = false; for (let f = 0; f < 60; f++) I.update(1/60); out['helix' + rk] = +g.conv.toFixed(2); }
-          g = T.gun(null, 'blastwerk'); T.ranks('brand', 'blastwerk', 5); let P = T.arena(g); const b = { up: I.stats(g).up, brand: 'blastwerk', gun: g }; I.explode(P.x + 200, P.y, 80, 50, 'explosive', b); out.bomblets = G.bullets.filter(x => x.bomblet).length;
-          G.bullets = []; g = T.gun(null, 'tossco'); T.ranks('brand', 'tossco', 5); P = T.arena(g); g.ammo = 3; I.startReload(g, I.stats(g)); const toss = G.bullets.find(x => x.kind === 'toss'); toss.life = 0; for (let f = 0; f < 3; f++) I.update(1/60); out.aftershock = G.bullets.filter(x => x.after).length;
+          g = T.gun(null, 'blastwerk'); T.ranks('brand', 'blastwerk', 6); let P = T.arena(g); const b = { up: I.stats(g).up, brand: 'blastwerk', gun: g }; I.explode(P.x + 200, P.y, 80, 50, 'explosive', b); out.bomblets = G.bullets.filter(x => x.bomblet).length;
+          G.bullets = []; g = T.gun(null, 'tossco'); T.ranks('brand', 'tossco', 6); P = T.arena(g); g.ammo = 3; I.startReload(g, I.stats(g)); const toss = G.bullets.find(x => x.kind === 'toss'); toss.life = 0; for (let f = 0; f < 3; f++) I.update(1/60); out.aftershock = G.bullets.filter(x => x.after).length;
           inp.down = false; T.ranks(); return out; }""")
         check('Warm Barrels: spin never drops below half', r['zavod3'] >= .49 and r['zavod0'] < .1, r)
         check('Steady State: accuracy holds after you stop firing', r['helix3'] > r['helix0'] + .3, r)
@@ -109,7 +109,7 @@ async def main():
         # ---- Violet: two tabs, a list
         await ev("() => { const I = IGP, G = I.G; G.gems = 40; G.enemies = []; G.portal.state = 'open'; I.enterPortal(); I.UI.openStation('gems'); }"); await pg.wait_for_timeout(150)
         r = await ev("""() => { const n1 = document.querySelectorAll('.grow').length; document.querySelector('[data-act="gemtab"][data-t="type"]').click(); const n2 = document.querySelectorAll('.grow').length;
-          const rows = [...document.querySelectorAll('.grow')].map(x => x.innerText); const sb = document.getElementById('bench'); return { n1, n2, perks: rows.every(t => /Rank 3/.test(t) && /Rank 5/.test(t)), fits: sb.scrollHeight <= sb.clientHeight + 1 }; }""")
+          const rows = [...document.querySelectorAll('.grow')].map(x => x.innerText); const sb = document.getElementById('bench'); return { n1, n2, perks: [...document.querySelectorAll('.grow')].every(x => x.querySelectorAll('.gr-k').length === 2), fits: sb.scrollHeight <= sb.clientHeight + 1 }; }""")
         check('Violet: Brands tab lists 8, Gun types tab lists 6, each with both perks', r['n1'] == 8 and r['n2'] == 6 and r['perks'] and r['fits'], r)
         r = await ev("""() => { const xs = [...document.querySelectorAll('.grow > :nth-child(4)')].map(x => Math.round(x.getBoundingClientRect().left)); return xs; }""")
         check('Violet: list columns line up', len(set(r)) == 1, r)

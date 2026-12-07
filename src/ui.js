@@ -8,6 +8,17 @@ const pct = v => Math.round(v * 100) + '%';
 const DIFFS = [[2, 'Easy', '#5fd35a'], [3, 'Medium', '#c7d35a'], [4, 'Hard', '#f3c544'], [5, 'Very Hard', '#ff9c27'], [6, 'Insane', '#ff5a3a'], [7, 'Impossible', '#e2432a'], [99, 'OVERKILL', '#c66bff']];
 const HEART_PATH = 'M12 21C5.5 15.6 1.5 11.6 1.5 7.2 1.5 4.1 3.9 1.8 6.9 1.8c2.1 0 3.9 1.1 5.1 2.9 1.2-1.8 3-2.9 5.1-2.9 3 0 5.4 2.3 5.4 5.4 0 4.4-4 8.4-10.5 13.8z';
 const ARMOR_PATH = 'M12 1.5 21 5v6.2c0 5.4-3.8 9.3-9 11.3-5.2-2-9-5.9-9-11.3V5z';
+function rankDiamonds(r, just = 0) {
+  const n = UP_MAX, D = 30, H = 34, pad = 7, W = n * D + pad * 2, HH = H + pad * 2, cy = pad + H / 2;
+  const dp = (cx, w, h) => `M${cx} ${cy - h / 2}L${cx + w / 2} ${cy}L${cx} ${cy + h / 2}L${cx - w / 2} ${cy}Z`;
+  let body = '', rings = '';
+  for (let i = 0; i < n; i++) {
+    const k = i + 1, cx = pad + D / 2 + i * D, sp = k === 3 ? 'r3' : k === n ? 'r6' : '';
+    body += `<path class="dm ${k <= r ? 'f' : ''} ${sp} ${k === r + 1 ? 'nx' : ''} ${k === just ? 'just' : ''}" d="${dp(cx, D - 3, H - 3)}"/>`;
+    if (sp) rings += `<path class="ring ${sp}" d="${dp(cx, D + 9, H + 10)}"/>`;
+  }
+  return `<svg class="rdia" viewBox="0 0 ${W} ${HH}" width="${W}" height="${HH}" role="img" aria-label="Rank ${r} of ${n}">${body}${rings}</svg>`;
+}
 function heartIcon(kind) { // full | half | empty | armor
   if (kind === 'armor') return `<svg viewBox="0 0 24 24" class="hp-heart"><path d="${ARMOR_PATH}" fill="#5aa8ff"/><path d="M12 5v14" stroke="#cfe6ff" stroke-width="1.6"/></svg>`;
   const fill = kind === 'full' ? '#e5384b' : kind === 'half' ? 'url(#hhalf)' : '#2b1216';
@@ -409,7 +420,7 @@ const UI = {
       { k: 'container', name: 'Heart container', desc: '+1 max heart (one per visit)', price: Math.round(260 * cs), icon: 'half' },
     ] : [];
   },
-  rerollCost(k) { const R = this.bench.rerolls || {}; return Math.round(20 * costScale() * (1 + (R[k] || 0))); },
+  rerollCost() { return Math.round(20 * costScale()); },
   findItem(id) {
     for (const g of [...G.loadout, ...G.stash]) { if (!g) continue; if (g.id === id) return g; for (const s of SLOTS) if (g.parts[s] && g.parts[s].id === id) return g.parts[s]; }
     for (const p of G.bin) if (p.id === id) return p;
@@ -642,18 +653,19 @@ const UI = {
       <button role="tab" class="gtab ${cat === 'brand' ? 'on' : ''}" data-act="gemtab" data-t="brand">Brands</button><button role="tab" class="gtab ${cat === 'type' ? 'on' : ''}" data-act="gemtab" data-t="type">Gun types</button></div>
       <div class="gem-actions"><div class="gem-bank">${GEM_ICON}<b>${G.gems}</b><span>gems</span></div>
       <button class="btn sm gold" data-act="gemgold" ${G.gold < gemGoldPrice() ? 'disabled' : ''} title="Each gem you buy this visit costs more">Buy a gem · ${gemGoldPrice()}g</button></div></div>`;
-    h += `<div class="glist">${ids.map(id => this.trackHTML(cat, id, own.has(id))).join('')}</div>`;
+    h += `<div class="glist"><div class="ghead"><span class="r3">Rank 3</span><span class="r6">Rank ${UP_MAX}</span><span></span><span></span></div>${ids.map(id => this.trackHTML(cat, id, own.has(id))).join('')}</div>`;
     return h + `</div>`;
   },
   trackHTML(cat, id, used) {
     const r = trackRank(cat, id), c = upCost(cat, id), U = cat === 'brand' ? UP_BRAND[id] : UP_TYPE[id];
-    const col = cat === 'brand' ? brandUiCol(id) : '#c69bff', dmg = cat === 'brand' ? 6 : 4;
-    const pips = Array.from({ length: UP_MAX }, (_, k) => `<i class="${k < r ? 'f' : ''}"></i>`).join('');
-    const perk = n => { const [nm, d] = upPerk(cat, id, n); return `<div class="gr-k ${r >= n ? 'got' : ''}"><b>Rank ${n} · ${esc(nm)}</b><span>${esc(d)}</span></div>`; };
-    return `<div class="grow ${r ? 'tuned' : ''}" style="--gc:${col}">
-      <div class="gr-n"><div class="gr-t"><b>${esc(cat === 'brand' ? BRANDS[id].name : TYPES[id].name)}</b>${used ? '<span class="gt-u" title="You own a gun this helps">in use</span>' : ''}</div><div class="gr-p"><span class="upips">${pips}</span> ${r}/${UP_MAX}</div></div>
-      <div class="gr-e"><span>Every rank</span>+${dmg}% damage, ${esc(U.txt)}</div>${perk(3)}${perk(5)}
-      <div class="gr-b">${c == null ? '<span class="gt-max">Maxed</span>' : `<button class="btn sm gold" data-act="gembuy" data-cat="${cat}" data-id2="${id}" ${G.gems < c ? 'disabled' : ''}>Rank ${r + 1} · ${GEM_ICON}${c}</button>`}</div>${this.pendHTML('gem:' + cat + ':' + id)}</div>`;
+    const col = cat === 'brand' ? brandUiCol(id) : '#d9c7ff', dmg = cat === 'brand' ? 6 : 4, B = this.bench;
+    const just = B.gemJust && B.gemJust.cat === cat && B.gemJust.id === id && performance.now() - B.gemJust.t < 700 ? B.gemJust.rank : 0;
+    const perk = n => { const [nm, d] = upPerk(cat, id, n); return `<div class="gr-k r${n} ${r >= n ? 'got' : ''}"><b>${esc(nm)}</b><span>${esc(d)}</span></div>`; };
+    const buy = c == null ? `<div class="gr-buy max">MAX</div>`
+      : `<button class="gr-buy ${G.gems < c ? 'poor' : ''}" data-act="gembuy" data-cat="${cat}" data-id2="${id}" title="Rank ${r + 1}">${c}${GEM_ICON}</button>`;
+    return `<div class="grow ${r ? 'tuned' : ''}" style="--gc:${col}">${perk(3)}${perk(UP_MAX)}
+      <div class="gr-n"><div class="gr-t"><b>${esc(cat === 'brand' ? BRANDS[id].name : TYPES[id].name)}.</b><span class="gr-e">+${dmg}% damage, ${esc(U.txt)} per rank</span></div><div class="gr-d">${rankDiamonds(r, just)}${used ? '<span class="gt-u" title="You own a gun this helps">in use</span>' : ''}</div></div>
+      <div class="gr-b">${buy}</div></div>`;
   },
   lockupHTML() {
     const L = G.lockup;
@@ -932,8 +944,10 @@ const UI = {
       case 'gembuy': {
         const cat = a.dataset.cat, tid = a.dataset.id2, c = upCost(cat, tid);
         if (c == null) break; if (G.gems < c) { this.toast(`That takes ${c} gems. Elites, missions and bosses drop them, or buy them here.`, 'bad'); AU.click(); break; }
-        const rk = trackRank(cat, tid) + 1;
-        B.pending = { type: 'gem', cat, tid, anchor: 'gem:' + cat + ':' + tid, gems: c, text: `Tune ${trackName(cat, tid)} to rank ${rk}?`, sub: upPerk(cat, tid, rk) ? 'Unlocks ' + upPerk(cat, tid, rk).join(': ') : '' }; AU.click(); break;
+        const g0 = G.gems, rk = buyUpgrade(cat, tid); if (!rk) break;
+        const pk = upPerk(cat, tid, rk); B.gemJust = { cat, id: tid, rank: rk, t: performance.now() };
+        if (pk) { AU.lvl(); this.toast(`${trackName(cat, tid)} rank ${rk}: ${pk[0]}. ${pk[1]}.`, 'tip', 6000); } else AU.loot(2);
+        this.renderBench(); this.gemFx(G.gems - g0); return;
       }
       case 'lockin': { const x = this.findItem(id); if (x && x.kind === 'gun' && G.state === 'inv') this.moveGun(x, { lock: true }); else this.lockIn(id); break; }
       case 'lockout': this.lockOut(id); break;

@@ -193,7 +193,7 @@ function computeStats(g) {
   const LEG_DPS = { boomerang: 1.5, halo: 1.25, wormhole: 1.1, rewind: 1.6, blackhole: 1.25, thrall: 1.1, mirror: 1.45, execute: 1.2, eye: 1.45, trail: 1.15, decoy: 1.05, fractal: 1.35, plague: 1.3 };
   let legK = 1; for (const k in LEG_DPS) if (fx[k]) legK *= LEG_DPS[k];
   if (fx.cursed) for (const k in CURSES) if (fx[k]) legK *= CURSES[k].dps;
-  const UP_DPS = { scrapjaw5: 1.15, dravek5: 1.05, helix5: 1.15, gravewood5: 1.1, aetherion5: 1.12, tossco5: 1.1, blastwerk3: 1.12, blastwerk5: 1.15, zavod5: 1.08, pistol3: 1.25, pistol5: 1.1, smg5: 1.15, shotgun5: 1.2, launcher5: 1.33 };
+  const UP_DPS = { scrapjaw6: 1.15, dravek6: 1.05, helix6: 1.15, gravewood6: 1.1, aetherion6: 1.12, tossco6: 1.1, blastwerk3: 1.12, blastwerk6: 1.15, zavod6: 1.08, pistol3: 1.25, pistol6: 1.1, smg6: 1.15, shotgun6: 1.2, launcher6: 1.33 };
   for (const k in UP_DPS) if (S.up[k]) legK *= UP_DPS[k];
   const perShot = S.dmg * S.pellets * (1 + S.crit * (S.critDmg - 1)) * legK;
   const effRate = S.rate * (B.spin ? 1.15 : 1);

@@ -70,9 +70,7 @@ async def main():
             # gem store UI: buy a card with two-step confirm
             await ev("() => { IGP.G.gems = 30; IGP.UI.openStation('gems'); }"); await pg.wait_for_timeout(100)
             g0 = await ev("IGP.G.gems")
-            await pg.click('[data-act="gembuy"] >> nth=0'); await pg.wait_for_timeout(100)
-            await pg.screenshot(path=str(OUT / 'v7_gem_confirm.png'))
-            await pg.click('.pend [data-act="confirm"]'); await pg.wait_for_timeout(150)
+            await pg.click('[data-act="gembuy"] >> nth=0'); await pg.wait_for_timeout(150)  # v13: one click, no confirm
             r = await ev(f"() => ({{ spent: {g0} - IGP.G.gems, pop: [...document.querySelectorAll('.goldpop.gem')].length }})")
             check('upgrade board: confirm spends gems and pops', r['spent'] > 0 and r['pop'] > 0, r)
             await pg.screenshot(path=str(OUT / 'v7_gems_after.png'))

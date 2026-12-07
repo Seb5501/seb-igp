@@ -31,7 +31,7 @@ function updateWanted() {
   }
   if (!s) s = freeSpot(30, 0);
   const e = spawnEnemy(W.kind, s.x, s.y, true);
-  e.wanted = W.name; e.r *= 1.3; e.hp *= 4; e.shield *= 3; e.maxHp = e.hp; e.maxShield = e.shield;
+  const hm = wantedHpMul(diffNow()); e.wanted = W.name; e.r *= 1.3; e.hp *= hm; e.shield *= hm * .75; e.maxHp = e.hp; e.maxShield = e.shield;
   e.speed *= 1.08; e.dmg *= 1.15; e.gold *= 5; e.wx = e.x; e.wy = e.y; e.aggro = true;
   if (W.kind === 'scav') armScav(e, pick(['shotgun', 'smg', 'ar', 'sniper']));
   W.e = e;

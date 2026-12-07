@@ -17,6 +17,9 @@ const input = { keys: {}, mx: 0, my: 0, wx: 0, wy: 0, down: false, rdown: false,
 const runMin = () => G.runTime / 60;
 // difficulty coefficient: coeff = (1 + minutes × 0.1012) × 1.15^stagesCompleted
 function diffNow() { return (1 + runMin() * 0.1012) * Math.pow(1.15, G.stage - 1); }
+// Easier difficulty (low coeff) = smaller waves and a softer WANTED target; both reach full strength around Very Hard.
+function waveScale(d) { return clamp(.5 + .17 * (d - 1), .5, 1); }
+function wantedHpMul(d) { return clamp(1.6 + .8 * (d - 1), 1.6, 4); }
 // enemy level = 1 + (coeff − 1) / 0.33
 function enemyLevelF() { return 1 + (diffNow() - 1) / 0.33; }
 function enemyLevel() { return Math.floor(enemyLevelF()); }
@@ -285,7 +288,7 @@ function spawnTick(dt) {
     W.t -= dt;
     if (W.phase === 'calm') {
       G.credits += dt * base * .1;
-      if (W.t <= 0) { W.phase = 'wave'; W.n++; W.full = W.budget = (7 + 1.2 * Math.min(W.n, 6)) * d * (1 + G.stageTime / 420); W.size = 0; W.a = rnd() * Math.PI * 2; W.a2 = W.n > 1 && rnd() < .3 ? W.a + Math.PI * (.6 + rnd() * .8) : null; }
+      if (W.t <= 0) { W.phase = 'wave'; W.n++; W.full = W.budget = (7 + 1.2 * Math.min(W.n, 6)) * d * (1 + G.stageTime / 420) * waveScale(d); W.size = 0; W.a = rnd() * Math.PI * 2; W.a2 = W.n > 1 && rnd() < .3 ? W.a + Math.PI * (.6 + rnd() * .8) : null; }
     } else if (W.phase === 'wave') {
       const k = Math.min(W.budget, W.full / 6 * dt); W.budget -= k; G.credits += k; inWave = true;
       if (W.budget <= 0 && G.credits < 1) { W.phase = 'fight'; W.t = 45; G.credits = 0; }
@@ -352,9 +355,9 @@ function hurtEnemy(e, amt, elem, o = {}) {
   if (e.slagT > 0 && elem !== 'slag') amt *= 1.5;
   const ub = o.b && o.b.up;
   if (ub && !o.dot) {
-    if (ub.aetherion5 && (!!e.burn + !!e.corr + (e.slowT > 0 && e.slow >= .5) + (e.slagT > 0)) >= 2) amt *= 1.4; // Overload
-    if (ub.smg5) { if (!e.shred || G.time - e.shred.t > 2) e.shred = { n: 0, t: 0 }; amt *= 1 + .04 * e.shred.n; e.shred.n = Math.min(10, e.shred.n + 1); e.shred.t = G.time; } // Shredder
-    if (ub.ar5 && e.hpType === 'armor' && e.shield <= 0) amt *= 1.3; // Armor Piercing
+    if (ub.aetherion6 && (!!e.burn + !!e.corr + (e.slowT > 0 && e.slow >= .5) + (e.slagT > 0)) >= 2) amt *= 1.4; // Overload
+    if (ub.smg6) { if (!e.shred || G.time - e.shred.t > 2) e.shred = { n: 0, t: 0 }; amt *= 1 + .04 * e.shred.n; e.shred.n = Math.min(10, e.shred.n + 1); e.shred.t = G.time; } // Shredder
+    if (ub.ar6 && e.hpType === 'armor' && e.shield <= 0) amt *= 1.3; // Armor Piercing
   }
   const resist = e.immune && elem === e.immune;
   if (resist) amt *= .25;
@@ -428,7 +431,7 @@ function explode(x, y, R, dmg, elem, b, o = {}) {
     if (b && b.elemChance && b.elemResolved && b.elemResolved !== 'explosive' && rnd() < b.elemChance) applyElem(e, b.elemResolved, dmg * f, b);
   });
   for (const o of G.obstacles) if (o.breakable && !o.dead && dist2(o.x, o.y, x, y) < (R + o.r) ** 2) breakCrate(o);
-  if (b && b.up && b.up.blastwerk5 && !b.bomblet && !b.clustered) { // Cluster Munitions
+  if (b && b.up && b.up.blastwerk6 && !b.bomblet && !b.clustered) { // Cluster Munitions
     b.clustered = true;
     for (let i = 0; i < 3; i++) { const a = rnd() * Math.PI * 2, s = 220 + rnd() * 120; G.bullets.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, spd: s, dmg: dmg * .35, crit: 0, critDmg: 2, elem: 'explosive', elemResolved: null, elemChance: 0, elemDmg: 1, pierce: 0, hit: [], splash: Math.max(40, R * .5), life: .3 + rnd() * .2, kind: 'nade', r: 4, fx: {}, brand: b.brand, tier: 0, gun: b.gun, homing: 0, bounce: 0, bomblet: true, fuse: true }); }
   }
@@ -454,9 +457,9 @@ function fireGun(g, S, extraBurst = false, off = false) {
   const fullSpin = B.spin && g.spin > .97;
   let n = S.pellets + (fullSpin && S.tier >= 3 ? 1 : 0);
   const conv = B.converge && g.conv > .95;
-  let crit = S.crit + (P.focus ? .1 : 0) + (conv && S.tier >= 2 ? .25 : 0) + (P.focus && up.dravek5 ? .2 : 0);
-  if (conv && up.helix5) dmg *= 1.3;
-  const bolt = up.scrapjaw5 && (g.shots + 1) % 8 === 0; // Scrap Bolt
+  let crit = S.crit + (P.focus ? .1 : 0) + (conv && S.tier >= 2 ? .25 : 0) + (P.focus && up.dravek6 ? .2 : 0);
+  if (conv && up.helix6) dmg *= 1.3;
+  const bolt = up.scrapjaw6 && (g.shots + 1) % 8 === 0; // Scrap Bolt
   // the off-hand gun (Akimbo Bracket) fires from your other hand
   const side = off ? 11 : 0;
   const hx = P.x + Math.cos(P.aim) * 26 + Math.sin(P.aim) * side, hy = P.y + Math.sin(P.aim) * 26 - Math.cos(P.aim) * side;
@@ -481,7 +484,7 @@ function fireGun(g, S, extraBurst = false, off = false) {
     G.bullets.push(b); made.push(b);
   }
   // Double Tap (pistols) and Twin Tubes (launchers): a second shot right behind the first
-  if (made.length && ((up.pistol3 && rnd() < .25) || (up.launcher5 && g.type === 'launcher' && rnd() < 1 / 3))) {
+  if (made.length && ((up.pistol3 && rnd() < .25) || (up.launcher6 && g.type === 'launcher' && rnd() < 1 / 3))) {
     const c = { ...made[0], hit: [] }; c.a += (rnd() < .5 ? -1 : 1) * (g.type === 'launcher' ? .14 : .05);
     c.vx = Math.cos(c.a) * c.spd; c.vy = Math.sin(c.a) * c.spd; c.x -= Math.cos(c.a) * 12; c.y -= Math.sin(c.a) * 12;
     G.bullets.push(c); made.push(c);
@@ -497,7 +500,7 @@ function fireGun(g, S, extraBurst = false, off = false) {
   let use = 1;
   if (fx.infinite) use = 0;
   if (g.brand === 'scrapjaw' && S.tier >= 2 && rnd() < .15) use = 0;
-  if (up.zavod5 && fullSpin && rnd() < 1 / 3) use = 0;
+  if (up.zavod6 && fullSpin && rnd() < 1 / 3) use = 0;
   if (fx.starving && use) use = 2;
   g.ammo = Math.max(0, g.ammo - use);
   if (fx.jinxed && g.ammo > 0 && rnd() < 1 / 14) { g.ammo = 0; g.burstLeft = 0; addText(P.x, P.y - 40, 'JAMMED', '#ff2e63', 1.1); AU.click(); }
@@ -639,7 +642,7 @@ function bulletEnd(b) {
   if (b.splash > 0 && (b.kind === 'rocket' || b.kind === 'gyro' || b.kind === 'nade' || b.kind === 'toss')) {
     explode(b.x, b.y, b.splash, b.dmg * (b.kind === 'gyro' ? .6 : 1), b.kind === 'toss' ? (b.elemResolved || 'explosive') : 'explosive', b);
     if (b.family) for (let i = 0; i < 3; i++) throwGun(b.gun, stats(b.gun), b.x, b.y, i / 3 * Math.PI * 2 + rnd(), .4, 1);
-    if (b.kind === 'toss' && b.up && b.up.tossco5 && !b.after) G.bullets.push({ ...b, dead: false, hit: [], vx: 0, vy: 0, life: .45, after: true, fuse: true, family: false, dmg: b.dmg * .7 }); // Aftershock
+    if (b.kind === 'toss' && b.up && b.up.tossco6 && !b.after) G.bullets.push({ ...b, dead: false, hit: [], vx: 0, vy: 0, life: .45, after: true, fuse: true, family: false, dmg: b.dmg * .7 }); // Aftershock
   }
 }
 function bulletHit(b, e) {
@@ -647,10 +650,10 @@ function bulletHit(b, e) {
   const crit = rnd() < b.crit, up = b.up || {};
   let dmg = b.dmg * (crit ? b.critDmg : 1);
   if (b.kind === 'toss' || b.kind === 'nade' || b.kind === 'rocket' || b.kind === 'hole') { bulletEnd(b); return; }
-  if (crit && up.gravewood5 && e.hp < e.maxHp * .5) dmg *= 2; // Undertaker
-  if (up.shotgun5 && dist2(e.x, e.y, P.x, P.y) < 190 * 190) dmg *= 1.6; // Point Blank
+  if (crit && up.gravewood6 && e.hp < e.maxHp * .5) dmg *= 2; // Undertaker
+  if (up.shotgun6 && dist2(e.x, e.y, P.x, P.y) < 190 * 190) dmg *= 1.6; // Point Blank
   if (up.blastwerk3 && b.kind === 'gyro') dmg *= 1.5; // Shaped Charge
-  if (crit && up.pistol5) b.bounce = Math.max(b.bounce, 1); // Trick Shot
+  if (crit && up.pistol6) b.bounce = Math.max(b.bounce, 1); // Trick Shot
   const elem = b.elemResolved;
   hurtEnemy(e, dmg, elem, { crit, b });
   if (crit) AU.crit();

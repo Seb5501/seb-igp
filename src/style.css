@@ -646,3 +646,61 @@ kbd { font: 600 11px "Chakra Petch", sans-serif; border: 1px solid #ffffff55; bo
 @media (max-height: 800px) { .grow { padding: 6px 12px; } .grow .gr-k, .grow .gr-e { font-size: 12px; } }
 .grow { grid-template-columns: 210px 220px minmax(0, 1fr) minmax(0, 1fr) 140px; }
 @media (min-height: 860px) { .offer { min-height: 150px; grid-template-columns: 160px minmax(0, 1fr); } .offer .of-img { height: 118px; } .offer .of-img img { max-width: 150px; max-height: 110px; } .offer .of-n { font-size: 18px; } }
+
+/* v13: HUD purse in the same format as the menu headers (480g ◆7) */
+#hud .purse { display: flex; align-items: center; gap: 14px; background: #000b; border: 2px solid #3a3226; border-radius: 6px; padding: 3px 14px 4px; }
+#hud .purse .gold, #hud .purse .gems { background: none; border: 0; padding: 0; display: inline-flex; align-items: center; gap: 4px; font-family: var(--stencil); font-size: 26px; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
+#hud .purse .gold { color: var(--gold); }
+#hud .purse .gems { color: #d9b8ff; }
+#hud .purse b { font: inherit; color: inherit; }
+#hud .purse .gold.bump, #hud .purse .gems.bump { animation: gbump .4s ease-out; }
+
+/* v13: Madame Violet's list, from Seb's sketch: Rank 3 perk | Rank 6 perk | name + diamonds | price */
+.glist .ghead, .grow { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto 112px; }
+.glist .ghead { display: grid; gap: 18px; padding: 0 16px; font-family: var(--stencil); font-size: 20px; letter-spacing: .04em; text-transform: uppercase; }
+.glist .ghead span { text-align: center; } .glist .ghead .r3 { color: #8fd6ec; } .glist .ghead .r6 { color: #e0495e; }
+.grow { gap: 18px; padding: 8px 16px; }
+.grow .gr-k { text-align: center; color: #b9b2a6; font-size: 13.5px; line-height: 1.3; }
+.grow .gr-k b { display: block; font-size: 11.5px; letter-spacing: .05em; text-transform: uppercase; opacity: .85; }
+.grow .gr-k.r3 b { color: #8fd6ec; } .grow .gr-k.r6 b { color: #e0495e; }
+.grow .gr-k.got { color: #f2ecdf; } .grow .gr-k.got b { opacity: 1; }
+.grow .gr-k.r3.got { text-shadow: 0 0 10px #8fd6ec55; } .grow .gr-k.r6.got { text-shadow: 0 0 10px #e0495e55; }
+.grow .gr-n { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.grow .gr-t { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.grow .gr-t b { font-family: var(--stencil); font-weight: 400; font-size: 24px; color: var(--gc); line-height: 1; }
+.grow .gr-t .gr-e { font-size: 12.5px; color: #cfc6b6; }
+.grow .gr-t .gt-u { align-self: center; }
+.rdia { display: block; overflow: visible; }
+.rdia .dm { fill: #1b1724; stroke: #d8d0c0; stroke-width: 2; stroke-linejoin: round; transform-box: fill-box; transform-origin: center; }
+.rdia .dm.f { fill: #f5c518; stroke: #0b0910; }
+.rdia .dm.f.r3 { fill: #8fd6ec; } .rdia .dm.f.r6 { fill: #8a0f22; stroke: #ff8a9a; }
+.rdia .dm.nx { stroke: #fff; animation: dmNext 1.1s ease-in-out infinite alternate; }
+.rdia .dm.just { animation: dmPop .55s cubic-bezier(.2, 1.6, .4, 1); }
+.rdia .ring { fill: none; stroke-width: 2.4; stroke-linejoin: round; pointer-events: none; }
+.rdia .ring.r3 { stroke: #8fd6ec; } .rdia .ring.r6 { stroke: #b0182f; }
+@keyframes dmNext { from { fill-opacity: 1; } to { fill: #3a3150; } }
+@keyframes dmPop { 0% { transform: scale(.3); } 100% { transform: scale(1); } }
+.grow .gr-b { justify-self: stretch; }
+.gr-buy { width: 100%; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 10px; border-radius: 12px; border: 2px solid #e8e2f2; background: #1a1424; color: #c991ff; font-family: var(--stencil); font-size: 28px; line-height: 1; cursor: pointer; transition: background .12s, transform .08s; }
+.gr-buy .gemi { width: .95em; height: .95em; }
+.gr-buy:hover { background: #2c1f42; } .gr-buy:active { transform: scale(.96); }
+.gr-buy.poor { opacity: .45; border-color: #6b5a85; }
+.gr-buy.max { cursor: default; color: #f5c518; border-color: #8a6f1e; background: #1d1808; font-size: 20px; letter-spacing: .08em; }
+@media (max-height: 800px) { .grow { padding: 4px 14px; } .grow .gr-t b { font-size: 20px; } .rdia { height: 38px; width: auto; } .gr-buy { font-size: 24px; padding: 5px 8px; } .glist .ghead { font-size: 17px; } }
+
+.glist .ghead, .grow { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 480px 112px; }
+.glist { gap: 7px; }
+.grow .gr-d { display: flex; align-items: center; gap: 12px; }
+.rdia { height: 44px; width: auto; }
+.grow .gr-t { flex-wrap: nowrap; white-space: nowrap; }
+@media (max-width: 1500px) { .glist .ghead, .grow { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 430px 100px; } .grow .gr-t b { font-size: 21px; } .grow .gr-t .gr-e { font-size: 12px; } }
+@media (max-height: 800px) {
+  .glist { gap: 5px; } .grow { padding: 3px 14px; gap: 14px; } .rdia { height: 31px; }
+  .grow .gr-t b { font-size: 19px; } .grow .gr-k { font-size: 12px; line-height: 1.2; } .grow .gr-k b { font-size: 10.5px; }
+  .gr-buy { font-size: 22px; padding: 4px 8px; border-radius: 10px; } .glist .ghead { font-size: 16px; }
+}
+.gem-place { gap: 8px; } .gem-place .gem-top { margin-bottom: 0; }
+.rdia { height: 38px; } .grow { padding: 4px 16px; } .grow .gr-n { gap: 0; }
+@media (max-height: 800px) { .rdia { height: 32px; } .grow { padding: 2px 14px; } .glist { gap: 4px; } .grow .gr-k { line-height: 1.15; } }
+@media (min-height: 880px) { .rdia { height: 44px; } }
+#hud .purse .gold { display: inline-block; }

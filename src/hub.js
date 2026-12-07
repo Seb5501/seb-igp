@@ -47,8 +47,8 @@ const HUB_STALLS = [
 ];
 
 // ---------------- gems + focus upgrades ----------------
-const UP_COST = [2, 3, 4, 5, 6]; // gems for rank 1..5
-const UP_MAX = 5;
+const UP_COST = [2, 3, 4, 5, 6, 7]; // gems for rank 1..6
+const UP_MAX = 6, UP_PERK_RANKS = [3, 6]; // perks at rank 3 and at the top rank
 const UP_BRAND = {
   scrapjaw: { k: 'mag', v: .08, txt: '+8% magazine size' },
   dravek: { k: 'crit', v: .02, txt: '+2% crit chance' },
@@ -67,25 +67,25 @@ const UP_TYPE = {
   sniper: { k: 'critDmg', v: .15, txt: '+15% crit damage' },
   launcher: { k: 'splash', v: .08, txt: '+8% blast radius' },
 };
-// every brand and gun type unlocks its own perk at ranks 3 and 5, built around what that brand or type does
+// every brand and gun type unlocks its own perk at rank 3 and rank 6, built around what that brand or type does
 const UP_PERKS = {
   brand: {
-    scrapjaw:  { 3: ['Quick Feed', 'Reloads 30% faster'], 5: ['Scrap Bolt', 'Every 8th shot is a heavy bolt: triple damage, pierces 2 enemies'] },
-    dravek:    { 3: ['Covering Fire', 'Burst hits slow enemies by 30%'], 5: ['Kill Order', '+20% crit chance while focusing'] },
-    helix:     { 3: ['Steady State', 'Accuracy stays locked for 1.5 s after you stop firing'], 5: ['Perfect Lock', '+30% damage at full accuracy'] },
-    gravewood: { 3: ['Quick Hands', 'Reloads 40% faster'], 5: ['Undertaker', 'Crits on enemies under half health deal double damage'] },
-    aetherion: { 3: ['Lingering Charge', 'Element effects last twice as long'], 5: ['Overload', 'Enemies suffering 2+ elements take +40% damage from you'] },
-    tossco:    { 3: ['Fast Hands', 'Your next gun appears 35% faster after a throw'], 5: ['Aftershock', 'Thrown guns blow up a second time'] },
-    blastwerk: { 3: ['Shaped Charge', 'Direct hits deal +50% damage'], 5: ['Cluster Munitions', 'Explosions scatter 3 bomblets'] },
-    zavod:     { 3: ['Warm Barrels', 'Spin never drops below half'], 5: ['Endless Belt', 'At full spin, 1 in 3 shots costs no ammo'] },
+    scrapjaw:  { 3: ['Quick Feed', 'Reloads 30% faster'], 6: ['Scrap Bolt', 'Every 8th shot is a heavy bolt: triple damage, pierces 2 enemies'] },
+    dravek:    { 3: ['Covering Fire', 'Burst hits slow enemies by 30%'], 6: ['Kill Order', '+20% crit chance while focusing'] },
+    helix:     { 3: ['Steady State', 'Accuracy stays locked for 1.5 s after you stop firing'], 6: ['Perfect Lock', '+30% damage at full accuracy'] },
+    gravewood: { 3: ['Quick Hands', 'Reloads 40% faster'], 6: ['Undertaker', 'Crits on enemies under half health deal double damage'] },
+    aetherion: { 3: ['Lingering Charge', 'Element effects last twice as long'], 6: ['Overload', 'Enemies suffering 2+ elements take +40% damage from you'] },
+    tossco:    { 3: ['Fast Hands', 'Your next gun appears 35% faster after a throw'], 6: ['Aftershock', 'Thrown guns blow up a second time'] },
+    blastwerk: { 3: ['Shaped Charge', 'Direct hits deal +50% damage'], 6: ['Cluster Munitions', 'Explosions scatter 3 bomblets'] },
+    zavod:     { 3: ['Warm Barrels', 'Spin never drops below half'], 6: ['Endless Belt', 'At full spin, 1 in 3 shots costs no ammo'] },
   },
   type: {
-    pistol:   { 3: ['Double Tap', '1 in 4 shots fires a second bullet'], 5: ['Trick Shot', 'Crits ricochet to the nearest enemy'] },
-    smg:      { 3: ['Lead Storm', '+20% fire rate'], 5: ['Shredder', 'Each hit makes that enemy take +4% more from you, up to +40%'] },
-    ar:       { 3: ['Trained Eye', '35% tighter spread'], 5: ['Armor Piercing', 'Bullets pierce one more enemy and deal +30% to armor'] },
-    shotgun:  { 3: ['Buckshot', '+2 pellets per shot'], 5: ['Point Blank', '+60% damage to enemies right next to you'] },
-    sniper:   { 3: ['Marksman', '+12% crit chance'], 5: ['Overpenetration', 'Shots go through every enemy in a line'] },
-    launcher: { 3: ['Big Payload', '+35% blast radius'], 5: ['Twin Tubes', '1 in 3 shots fires a second rocket'] },
+    pistol:   { 3: ['Double Tap', '1 in 4 shots fires a second bullet'], 6: ['Trick Shot', 'Crits ricochet to the nearest enemy'] },
+    smg:      { 3: ['Lead Storm', '+20% fire rate'], 6: ['Shredder', 'Each hit makes that enemy take +4% more from you, up to +40%'] },
+    ar:       { 3: ['Trained Eye', '35% tighter spread'], 6: ['Armor Piercing', 'Bullets pierce one more enemy and deal +30% to armor'] },
+    shotgun:  { 3: ['Buckshot', '+2 pellets per shot'], 6: ['Point Blank', '+60% damage to enemies right next to you'] },
+    sniper:   { 3: ['Marksman', '+12% crit chance'], 6: ['Overpenetration', 'Shots go through every enemy in a line'] },
+    launcher: { 3: ['Big Payload', '+35% blast radius'], 6: ['Twin Tubes', '1 in 3 shots fires a second rocket'] },
   },
 };
 function upPerk(cat, id, rank) { const t = UP_PERKS[cat][id]; return t && t[rank] ? t[rank] : null; }
@@ -105,14 +105,14 @@ function upgradeMods(g) {
   const sum = {};
   if (rb) { const u = UP_BRAND[g.brand]; sum[u.k] = (sum[u.k] || 0) + u.v * rb; }
   if (rt) { const u = UP_TYPE[g.type]; sum[u.k] = (sum[u.k] || 0) + u.v * rt; }
-  // perks: flags like up.zavod3, up.sniper5 (the stat ones are added straight into the sum here)
+  // perks: flags like up.zavod3, up.sniper6 (the stat ones are added straight into the sum here)
   const up = {};
-  if (rb >= 3) up[g.brand + '3'] = true; if (rb >= 5) up[g.brand + '5'] = true;
-  if (rt >= 3) up[g.type + '3'] = true; if (rt >= 5) up[g.type + '5'] = true;
+  if (rb >= 3) up[g.brand + '3'] = true; if (rb >= 6) up[g.brand + '6'] = true;
+  if (rt >= 3) up[g.type + '3'] = true; if (rt >= 6) up[g.type + '6'] = true;
   const add = (k, v) => { sum[k] = (sum[k] || 0) + v; };
   if (up.scrapjaw3) add('reload', .3); if (up.gravewood3) add('reload', .4); if (up.tossco3) add('reload', .35);
-  if (up.smg3) add('rate', .2); if (up.ar3) add('spread', -.35); if (up.ar5) add('pierce', 1);
-  if (up.shotgun3) add('pellets', 2); if (up.sniper3) add('crit', .12); if (up.sniper5) add('pierce', 99); if (up.launcher3) add('splash', .35);
+  if (up.smg3) add('rate', .2); if (up.ar3) add('spread', -.35); if (up.ar6) add('pierce', 1);
+  if (up.shotgun3) add('pellets', 2); if (up.sniper3) add('crit', .12); if (up.sniper6) add('pierce', 99); if (up.launcher3) add('splash', .35);
   return { sum, dmg: (1 + .06 * rb) * (1 + .04 * rt), up, rb, rt };
 }
 function buyUpgrade(cat, id) {
@@ -361,10 +361,9 @@ function drawStall(w) {
     if (m.sold) return;
     const sx = w.x + (i + .5) * w.w / stock.length, sy = w.y + 46 + (i % 2) * 6, r = itemRarity(m.it), col = RAR[r].color, pulse = .75 + .25 * Math.sin(t * 3 + i);
     ctx.save();
-    const gr = ctx.createRadialGradient(sx, sy, 2, sx, sy, 34); gr.addColorStop(0, col + 'aa'); gr.addColorStop(1, col + '00');
-    ctx.globalAlpha = pulse; ctx.fillStyle = gr; ctx.beginPath(); ctx.ellipse(sx, sy, 34, 22, 0, 0, 7); ctx.fill();
-    if (r >= 2) { const bh = 50 + r * 22, lg = ctx.createLinearGradient(sx, sy, sx, sy - bh); lg.addColorStop(0, col + 'cc'); lg.addColorStop(1, col + '00'); ctx.fillStyle = lg; ctx.fillRect(sx - 5, sy - bh, 10, bh); }
-    ctx.globalAlpha = 1; ctx.strokeStyle = col; ctx.lineWidth = 2.5; ctx.strokeRect(sx - 20, sy - 14, 40, 28);
+    const gr = ctx.createRadialGradient(sx, sy, 1, sx, sy, 22); gr.addColorStop(0, col + 'aa'); gr.addColorStop(1, col + '00');
+    ctx.globalAlpha = pulse; ctx.fillStyle = gr; ctx.beginPath(); ctx.ellipse(sx, sy, 22, 14, 0, 0, 7); ctx.fill();
+    if (r >= 2) { const bh = 30 + r * 12, lg = ctx.createLinearGradient(sx, sy, sx, sy - bh); lg.addColorStop(0, col + 'aa'); lg.addColorStop(1, col + '00'); ctx.fillStyle = lg; ctx.fillRect(sx - 3, sy - bh, 6, bh); }
     ctx.restore();
     drawItemIcon(m.it, sx, sy, parts ? 22 : 28);
   });

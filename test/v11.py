@@ -103,10 +103,9 @@ async def main():
             r = await ev("""() => { const sb = document.getElementById('bench'); return { tracks: document.querySelectorAll('.grow').length, reroll: !!document.querySelector('[data-act="gemreroll"]'), cards: document.querySelectorAll('.gcard').length, fits: sb.scrollHeight <= sb.clientHeight + 1 }; }""")
             check(f'{W}: Violet lists every upgrade (brands tab), no rerolling', r['tracks'] == 8 and not r['reroll'] and r['cards'] == 0 and r['fits'], r)
             if W == 1440:
-                r = await ev("""() => { const I = IGP, G = I.G; document.querySelector('[data-act="gemtab"][data-t="type"]').click(); const b = [...document.querySelectorAll('[data-act="gembuy"]')].find(x => x.dataset.cat === 'type' && x.dataset.id2 === 'sniper'); b.click();
-                  const pend = !!document.querySelector('.grow .pend'); const g0 = G.gems; document.querySelector('.pend [data-act="confirm"]').click();
-                  return { pend, spent: g0 - G.gems, rank: I.trackRank('type', 'sniper') }; }""")
-                check('pick any track: confirm tunes exactly that one', r['pend'] and r['spent'] == 2 and r['rank'] == 1, r)
+                r = await ev("""() => { const I = IGP, G = I.G; document.querySelector('[data-act="gemtab"][data-t="type"]').click(); const b = [...document.querySelectorAll('[data-act="gembuy"]')].find(x => x.dataset.cat === 'type' && x.dataset.id2 === 'sniper'); const g0 = G.gems; b.click();
+                  return { pend: !!document.querySelector('.grow .pend'), spent: g0 - G.gems, rank: I.trackRank('type', 'sniper') }; }""")
+                check('pick any track: one click tunes exactly that one (v13)', not r['pend'] and r['spent'] == 2 and r['rank'] == 1, r)
             await ev("() => IGP.UI.closeStation()")
             await ev("() => { const P = IGP.P; P.x = 1075; P.y = 1330; IGP.draw(); }"); await pg.wait_for_timeout(200)
             await pg.screenshot(path=str(OUT / f'v11_{W}_market.png'))

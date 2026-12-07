@@ -1,12 +1,21 @@
-# Illegal Gun Parts — Prototype design reference (v12)
+# Illegal Gun Parts — Prototype design reference (v13)
 
 Playable prototype: https://claude.ai/artifact/1egW7J9PwjcB6MADBJkBPg (single HTML file, keyboard + mouse).
 
 Hosted: https://seb-igp.vercel.app, deployed automatically by Vercel from the `main` branch of GitHub repo `Seb5501/seb-igp` (game in `index.html`, source in `src/`, build with `python3 build.py`). Naming convention for Seb's projects: `seb-<project>`.
 
 ## Changelog
+- **v13 (playtest notes, 7 Dec 2026)**:
+  - **HUD purse**: gold and gems sit together as "480g ◆7" (the menu-header format) in stages and the Hideout, replacing the two boxed counters.
+  - **New stock** costs 20g × coeff^1.25 every time; it no longer goes up with each restock in a visit.
+  - **Stall tables**: the rarity frames around items are gone; each item keeps a smaller pool of rarity light (rare and better still throw a thinner, shorter beam).
+  - **Madame Violet, from Seb's sketch**: columns Rank 3 perk | Rank 6 perk | name with the per-rank bonus over a row of 6 diamonds | price. Owned ranks fill gold; the rank-3 diamond is ringed light blue (fills light blue), the rank-6 diamond is ringed dark red (fills dark red); the next one pulses. The price button shows only the gem cost (or MAX). **One click buys**, no confirm; the new diamond pops and a perk rank names the perk in a toast.
+  - **6 ranks** (was 5): the capstone perk moved from rank 5 to rank 6; costs 2/3/4/5/6/7 gems (27 to max a track).
+  - **Easier difficulty = smaller waves**: wave budget × clamp(0.5 + 0.17 × (coeff − 1), 0.5, 1), so the first Easy waves are half size and full size arrives around Very Hard (coeff ≈ 4). The calm trickle and boss-fight spawns are unchanged.
+  - **Softer WANTED early**: health × clamp(1.6 + 0.8 × (coeff − 1), 1.6, 4) on top of elite health (was always ×4), shield × 0.75 of that (was ×3).
+  - **Quieter dash** sound (gain 0.07, was 0.2).
 - **v12 (playtest notes, 3 Dec 2026)**:
-  - **Unique perks**: every brand and gun type unlocks its own perk at rank 3 and rank 5 (28 in total, see Gems and upgrades), replacing the generic ones.
+  - **Unique perks**: every brand and gun type unlocks its own perk at rank 3 and rank 5 (rank 6 since v13; 28 in total, see Gems and upgrades), replacing the generic ones.
   - **Madame Violet**: two tabs (Brands, Gun types), each a list: name and rank, the per-rank bonus, both perks, the buy button.
   - **Stalls** use the whole width and stay centered; the selected gun is shown big when the screen is tall enough; stock cards grow on big screens and sit in a grid.
   - **Less hand-holding text**: no "drag to rearrange", "drag a gun here", "hover to compare", fee notes or long store intros. Empty slots just say Empty.
@@ -85,7 +94,7 @@ Source: Risk of Rain 2 wiki, "Difficulty" page (riskofrain2.wiki.gg/wiki/Difficu
 - **Enemy gold** = 2 × coeff × monsterValue × 1.4.
 - **Director (v10, waves)**: base = 0.34 × coeff × (1 + stageTime/300) credits/s. Max 60 alive; stops once the portal opens; during the boss it's a steady 45% of base.
   - **Calm** (16–26 s; the first one 8–18 s): a trickle at 10% of base.
-  - **Wave**: a budget of (7 + 1.2 × min(wave #, 6)) × coeff × (1 + stageTime/420) credits, spent over ~6 s. Enemies come from one direction (±37°), and from wave 2 on, 30% of waves also come from a second side.
+  - **Wave**: a budget of (7 + 1.2 × min(wave #, 6)) × coeff × (1 + stageTime/420) credits × waveScale (0.5 on Easy up to 1 by Very Hard, v13), spent over ~6 s. Enemies come from one direction (±37°), and from wave 2 on, 30% of waves also come from a second side.
   - **Fight**: no spawns until 85% of that wave is dead (or 45 s pass).
   - **Clear** (18–28 s): no spawns at all, time to explore. Then back to calm.
   - Nothing on screen announces the phases. In a test where everything near you dies within seconds, 5 minutes of stage 1 spawns ~135 enemies (the old steady stream: ~200); real fights take longer, so fewer.
@@ -201,7 +210,7 @@ Between stages the portal leads to a walkable hideout instead of a menu. Time an
 - **Arrival:** stock, gem cards and prices refresh once per visit. No free heal (v10).
 - **Stores** (walk up and press E; each opens its own screen with the owner's portrait, a quip and its color; Esc or "Back to the hideout" closes it):
   - **The inventory (Tab, v11)** replaces Rusty's Chop Shop: the full workbench with your lockup inside (see Workbench).
-  - **Nico's Parts Stall** (teal; Nine-Finger Nico, parts fence, v9): 4 parts, "New stock" reroll (20g × coeff^1.25, +1× per reroll this visit), +4 bin slots. His table shows the actual stock, each item lit in its rarity color.
+  - **Nico's Parts Stall** (teal; Nine-Finger Nico, parts fence, v9): 4 parts, "New stock" reroll (20g × coeff^1.25, flat since v13; it was +1× per reroll this visit), +4 bin slots. His table shows the actual stock, each item in a small pool of its rarity's light (no frames since v13).
   - **Stall screens (v11)**: left = your guns (hands, stash, lockup) as chips, the selected gun's 7 slots and its stats; right = the stock as rarity-framed cards (rare+ glow and pulse) with Buy, plus restock and expansion buttons. Hovering a part previews the change on the selected gun; hovering a gun shows a full compare card. Since v12 the two halves split the full screen width, centered, with a big picture of the selected gun on tall screens.
   - **Lady Lux's Gun Rack** (pink; Lady Lux, gun fence, v9): 3 guns, reroll, +1 stash slot. Prices: parts 25g, guns 50g × rarity (1 / 1.8 / 3.4 / 6.5 / 12, cursed 9) × coeff^1.25. Cards compare against the gun in your hands.
   - **Boomtown Ammo** (yellow; Big Bertha, loud ammo dealer): ammo refills and capacity upgrades.
@@ -219,7 +228,7 @@ Between stages the portal leads to a walkable hideout instead of a menu. Time an
   - WANTED bounty: 2 gems.
   - Bosses: 3 gems (the Kingpin drops 5).
   - Estimate: about 6 gems on stage 1, rising with the elite rate to about 10 on stages 3 to 5, so about 40 a run.
-- **Tracks:** 8 brands + 6 gun types, each with ranks 1–5.
+- **Tracks:** 8 brands + 6 gun types, each with ranks 1–6 (1–5 before v13).
   - Every brand rank gives that brand's guns +6% damage plus one secondary stat:
     - Scrapjaw: +8% magazine
     - Dravek: +2% crit chance
@@ -238,7 +247,7 @@ Between stages the portal leads to a walkable hideout instead of a menu. Time an
     - Launcher: +8% blast radius
   - **Perks (v12, unique per track):**
 
-    | Track | Rank 3 | Rank 5 |
+    | Track | Rank 3 | Rank 6 (was 5 in v12) |
     |---|---|---|
     | Scrapjaw | Quick Feed: reloads 30% faster | Scrap Bolt: every 8th shot is a heavy bolt (×3 damage, pierces 2) |
     | Dravek Military | Covering Fire: burst hits slow enemies 30% for 1 s | Kill Order: +20% crit chance while focusing |
@@ -256,11 +265,11 @@ Between stages the portal leads to a walkable hideout instead of a menu. Time an
     | Launcher | Big Payload: +35% blast radius | Twin Tubes: 1 in 3 shots fires a second rocket |
 
     The old generic perks (one fewer part for factory-fit tiers, ×1.75 matching parts, +25% ammo capacity, +15% damage / faster reloads) are gone. Each rank still gives +6% (brand) or +4% (type) damage plus its stat.
-- **Cost:** 2/3/4/5/6 gems for ranks 1–5 (20 to max a track).
-- **No focus tax (v8):** every track costs the same. The game nudges you toward 1–2 brands or types implicitly: gems are scarce (~40 a run, 20 to max one track), perks sit at ranks 3 and 5, and the list tags the tracks you already use ("in use").
-- **The list (v12):** two tabs, Brands (8 rows) and Gun types (6 rows). Each row: name, "in use" tag, rank pips; the per-rank bonus; Rank 3 and Rank 5 perks (lit once unlocked); "Rank N · gems" button. Buying takes two clicks. (v11 showed all 14 as tiles on one board; v7–v10 used 3 random cards with a 1-gem redraw.)
+- **Cost:** 2/3/4/5/6/7 gems for ranks 1–6 (27 to max a track; v12: 2–6, 20).
+- **No focus tax (v8):** every track costs the same. The game nudges you toward 1–2 brands or types implicitly: gems are scarce (~40 a run, 27 to max one track), perks sit at ranks 3 and 6, and the list tags the tracks you already use ("in use").
+- **The list (v13 layout, see changelog):** Rank 3 perk, Rank 6 perk, name + per-rank bonus over 6 diamonds, gem price; one click buys. **v12:** two tabs, Brands (8 rows) and Gun types (6 rows). Each row: name, "in use" tag, rank pips; the per-rank bonus; Rank 3 and Rank 5 perks (lit once unlocked); "Rank N · gems" button. Buying takes two clicks. (v11 showed all 14 as tiles on one board; v7–v10 used 3 random cards with a 1-gem redraw.)
 - Upgrades apply through the gun's stats, so cards, compare deltas and DPS include them. They never apply to enemies' guns.
-- The HUD shows gems under gold. Picking up a gem shows "+1 GEM"; spending pops "−N" by the gem counter.
+- The HUD shows gold and gems together ("480g ◆7", v13). Picking up a gem shows "+1 GEM"; spending pops "−N" by the gem counter.
 
 ## Legendary parts (v6)
 Each one fits any gun and does something no brand, prefix or normal part can do.
@@ -307,7 +316,7 @@ Removed in v6 (they overlapped with brands or plain stats): Twin Fang, Railspike
   - He drops 2 black-market guns.
 - Boss phase changes interrupt the current attack, so damage bursts can't skip a phase.
 - **WANTED** (v9: only via the bounty beacon mission): a named elite (bruiser, gunner, armed scav or shieldbot) arrives 2.5 s after you press the beacon, 620–880 px away, and comes straight for you.
-  - It has ×4 elite health, a gold crown and name tag, a gold off-screen arrow and a minimap marker.
+  - It has elite health × 1.6 on Easy rising to × 4 by Very Hard (v13; always × 4 before), a gold crown and name tag, a gold off-screen arrow and a minimap marker.
   - Bounty: 70g × coeff^1.25, a rare-or-better gun (elite pool) and a black-market-pool part.
   - Bounties collected appear on the end screens.
 
