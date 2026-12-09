@@ -18,6 +18,10 @@ const runMin = () => G.runTime / 60;
 // difficulty coefficient: coeff = (1 + minutes × 0.1012) × 1.15^stagesCompleted
 function diffNow() { return (1 + runMin() * 0.1012) * Math.pow(1.15, G.stage - 1); }
 // Easier difficulty (low coeff) = smaller waves and a softer WANTED target; both reach full strength around Very Hard.
+// how many enemies may be alive at once: 12 on fresh Easy, +8 per difficulty step, 48 at most.
+// While you're at the cap the director keeps (up to a limit of) its credits, and the longer it has
+// been capped the likelier its next spawn is an elite, so thinning the crowd brings tougher ones.
+function enemyCap(d = diffNow()) { return Math.round(clamp(12 + 8 * (d - 1), 12, 48)); }
 function waveScale(d) { return clamp(.5 + .17 * (d - 1), .5, 1); }
 function wantedHpMul(d) { return clamp(1.6 + .8 * (d - 1), 1.6, 4); }
 // enemy level = 1 + (coeff − 1) / 0.33
@@ -297,13 +301,16 @@ function spawnTick(dt) {
       if (alive <= Math.max(1, Math.round(W.size * .15)) || W.t <= 0) { W.phase = 'clear'; W.t = 18 + rnd() * 10; }
     } else if (W.phase === 'clear' && W.t <= 0) { W.phase = 'calm'; W.t = 16 + rnd() * 10; }
   }
-  const cap = 60;
+  let alive = 0; for (const e of G.enemies) if (!e.dead && !e.boss && !e.dummy && !e.nest) alive++;
+  const cap = enemyCap(d), capped = alive >= cap;
+  G.capT = capped ? (G.capT || 0) + dt : Math.max(0, (G.capT || 0) - dt * 2);
+  G.credits = Math.min(G.credits, 10 + 6 * d);
   const effT = G.stage > 1 ? 9999 : G.stageTime;
   const pool = Object.keys(ENEMIES).filter(k => ENEMIES[k].minStage <= G.stage && ENEMIES[k].minT <= effT);
   let guard = 6;
-  while (G.credits > 0 && G.enemies.length < cap && guard-- > 0) {
+  while (G.credits > 0 && alive < cap && guard-- > 0) {
     const id = pool[windex(pool.map(k => ENEMIES[k].w))];
-    const eliteCh = Math.min(.25, .03 + runMin() * .01 + (G.stage - 1) * .03);
+    const eliteCh = Math.min(.25, .03 + runMin() * .01 + (G.stage - 1) * .03) + Math.min(.2, (G.capT || 0) * .02);
     const elite = rnd() < eliteCh;
     const pack = id === 'rat' ? ri(2, 4) : (id === 'scav' && rnd() < .25) ? ri(2, 3) : 1;
     const cost = ENEMIES[id].cost * (elite ? 3 : 1) * pack;
@@ -317,7 +324,7 @@ function spawnTick(dt) {
       const bb = bldAt(x, y); ok = !hitWall(x, y) && (!bb || bb === pb);
     }
     if (!ok) break;
-    for (let i = 0; i < pack; i++) { const e = spawnEnemy(id, x + (rnd() - .5) * 60, y + (rnd() - .5) * 60, elite && i === 0); if (inWave) { e.wave = W.n; W.size++; } }
+    for (let i = 0; i < pack; i++) { const e = spawnEnemy(id, x + (rnd() - .5) * 60, y + (rnd() - .5) * 60, elite && i === 0); alive++; if (inWave) { e.wave = W.n; W.size++; } }
   }
 }
 
@@ -394,7 +401,7 @@ function fmtNum(n) { n = Math.round(n); return n >= 10000 ? (n / 1000).toFixed(1
 function applyElem(e, elem, base, b, cascade = false) {
   if (e.dead && elem !== 'shock') return;
   if (e.immune === elem) return;
-  const ed = b ? b.elemDmg : 1, dotM = b && b.brand === 'aetherion' && b.tier >= 2 ? 1.5 : 1;
+  const ed = b ? b.elemDmg : 1, dotM = b && b.brand === 'aetherion' && b.tier >= 2 ? 1.3 : 1;
   const dur = b && b.up && b.up.aetherion3 ? 2 : 1; // Lingering Charge
   e.statusT = 4 * dur;
   switch (elem) {
@@ -450,7 +457,7 @@ function fireGun(g, S, extraBurst = false, off = false) {
   const sp = spreadDeg * Math.PI / 180;
   let dmg = S.dmg * P.dmgMult;
   const up = S.up || {};
-  if (g.brand === 'dravek' && S.tier >= 2 && P.focus) dmg *= 1.2;
+  if (g.brand === 'dravek' && S.tier >= 2 && P.focus) dmg *= 1.12;
   let elem = S.elem, elemChance = S.elemChance;
   if (elem === 'prism') { elem = ELEM_IDS[g.prism % 5]; g.prism++; }
   // cursed effects
@@ -460,7 +467,7 @@ function fireGun(g, S, extraBurst = false, off = false) {
   const fullSpin = B.spin && g.spin > .97;
   let n = S.pellets + (fullSpin && S.tier >= 3 ? 1 : 0);
   const conv = B.converge && g.conv > .95;
-  let crit = S.crit + (P.focus ? .1 : 0) + (conv && S.tier >= 2 ? .25 : 0) + (P.focus && up.dravek6 ? .2 : 0);
+  let crit = S.crit + (P.focus ? .1 : 0) + (conv && S.tier >= 2 ? .15 : 0) + (P.focus && up.dravek6 ? .2 : 0);
   if (conv && up.helix6) dmg *= 1.3;
   const bolt = up.scrapjaw6 && (g.shots + 1) % 8 === 0; // Scrap Bolt
   // the off-hand gun (Akimbo Bracket) fires from your other hand
@@ -503,7 +510,7 @@ function fireGun(g, S, extraBurst = false, off = false) {
   // ammo
   let use = 1;
   if (fx.infinite) use = 0;
-  if (g.brand === 'scrapjaw' && S.tier >= 2 && rnd() < .15) use = 0;
+  if (g.brand === 'scrapjaw' && S.tier >= 2 && rnd() < .1) use = 0;
   if (up.zavod6 && fullSpin && rnd() < 1 / 3) use = 0;
   if (fx.starving && use) use = 2;
   g.ammo = Math.max(0, g.ammo - use);
@@ -532,7 +539,7 @@ function mkSimpleBullet(x, y, a, spd, dmg, kind, g, S) {
 function throwGun(g, S, x = P.x, y = P.y, a = P.aim, scale = 1, depth = 0) {
   const left = Math.max(0, g.ammo);
   const tier = S.tier;
-  const dmg = S.dmg * S.pellets * P.dmgMult * (1.6 + .55 * left) * (tier >= 1 ? 1.5 : 1) * scale;
+  const dmg = S.dmg * S.pellets * P.dmgMult * (1.6 + .55 * left) * (tier >= 1 ? 1.3 : 1) * scale;
   G.bullets.push({ x, y, vx: Math.cos(a) * 560, vy: Math.sin(a) * 560, spd: 560, dmg, crit: 0, critDmg: 2, elem: S.elem === 'prism' ? 'fire' : (S.elem || null), elemResolved: S.elem === 'prism' ? 'fire' : S.elem, elemChance: Math.min(1, S.elemChance * 2), elemDmg: S.elemDmg, pierce: 0, hit: [], splash: 70 * Math.sqrt(scale) + left * 1.5, life: .75, kind: 'toss', r: 8, spin: 0, fx: {}, brand: g.brand, tier, gun: g, toss: g, homing: tier >= 2 ? 3 : 0, bounce: 0, family: tier >= 3 && depth === 0, scale, up: depth === 0 ? S.up : null, syn: depth === 0 ? S.syn : null });
 }
 
@@ -580,7 +587,7 @@ function updateMainGun(dt) {
   }
   if (input.keys['KeyR']) { startReload(g, S); return; }
   let rate = S.rate * (g.rush > 0 ? 1.4 : 1) * synRate(g, S);
-  if (B.spin) rate *= .5 + g.spin * (1 + (S.tier >= 2 ? .3 : 0)) * .95;
+  if (B.spin) rate *= .5 + g.spin * (1 + (S.tier >= 2 ? .2 : 0)) * .95;
   const interval = 1 / rate;
   // Dravek burst
   const burstMode = B.burst && (P.focus || S.tier >= 3);
@@ -1066,7 +1073,7 @@ function updatePickups(dt) {
   for (const p of G.pickups) {
     p.t += dt;
     const d = Math.hypot(P.x - p.x, P.y - p.y) || 1;
-    const full = p.kind === 'ammo' && G.ammo[p.at] >= G.ammoMax[p.at];
+    const full = (p.kind === 'ammo' && G.ammo[p.at] >= G.ammoMax[p.at]) || (p.kind === 'heal' && (G.hearts ? P.hearts >= P.maxHearts : P.hp >= P.maxHp));
     const mag = p.kind === 'ammo' ? 300 : p.kind === 'gem' ? 260 : 170;
     if (p.t > .3 && d < mag && !full) { const s = 650 * Math.max(0, 1 - d / (mag + 30)) + 220; p.vx = (P.x - p.x) / d * s; p.vy = (P.y - p.y) / d * s; }
     else { p.vx *= Math.pow(.05, dt); p.vy *= Math.pow(.05, dt); }
@@ -1076,7 +1083,7 @@ function updatePickups(dt) {
       if (p.kind === 'ammo') { G.ammo[p.at] = Math.min(G.ammoMax[p.at], G.ammo[p.at] + p.v); addText(P.x, P.y - 22, '+' + p.v + ' ' + AMMO[p.at].label, AMMO[p.at].col, .9); AU.coin(); }
       if (p.kind === 'gold') { G.gold += p.v; G.stats.gold += p.v; AU.coin(); }
       else if (p.kind === 'gem') { G.gems += p.v; G.stats.gems += p.v; addText(P.x, P.y - 26, '+' + p.v + ' GEM', '#c991ff', 1.1); AU.loot(3); UI.gemFx(p.v); }
-      else if (p.kind === 'heal') { if (G.hearts) { if (P.hearts < P.maxHearts) P.hearts++; else G.gold += Math.round(10 * costScale()); addText(P.x, P.y - 24, '+½ HEART', '#ff6a7a'); } else { P.hp = Math.min(P.maxHp, P.hp + P.maxHp * .1); addText(P.x, P.y - 24, '+HP', '#6dff8a'); } }
+      else if (p.kind === 'heal') { if (G.hearts) { P.hearts = Math.min(P.maxHearts, P.hearts + 1); addText(P.x, P.y - 24, '+½ HEART', '#ff6a7a'); } else { P.hp = Math.min(P.maxHp, P.hp + P.maxHp * .1); addText(P.x, P.y - 24, '+HP', '#6dff8a'); } }
     }
   }
   G.pickups = G.pickups.filter(p => !p.dead);
@@ -1093,7 +1100,7 @@ function updatePickups(dt) {
 function findInteract() {
   let best = null, bd = 1e12;
   const consider = (d, max, obj) => { if (d < max * max && d < bd) { bd = d; best = obj; } };
-  if (G.hub) { for (const s of G.stations) consider(dist2(s.x, s.y, P.x, P.y), s.r, { kind: 'station', s }); return best; }
+  if (G.hub) { for (const L of G.loot) if (!L.dead && L.t > .35) consider(dist2(L.x, L.y, P.x, P.y) * .6, 58, { kind: 'loot', L }); for (const s of G.stations) consider(dist2(s.x, s.y, P.x, P.y), s.r, { kind: 'station', s }); return best; }
   for (const L of G.loot) if (!L.dead && L.t > .35) consider(dist2(L.x, L.y, P.x, P.y), 58, { kind: 'loot', L });
   for (const l of G.lootables) if (!l.open && dist2(l.x, l.y, P.x, P.y) < 60 * 60 && !wallBetween(P.x, P.y, l.x, l.y)) consider(dist2(l.x, l.y, P.x, P.y), 60, { kind: 'lootable', l });
   for (const m of G.missions) if (m.type === 'bounty' && m.state === 'idle') consider(dist2(m.x, m.y, P.x, P.y), 85, { kind: 'beacon', m });

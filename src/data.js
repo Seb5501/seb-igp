@@ -27,7 +27,7 @@ const LOOT_POOLS = {
 const SLOTS = ['barrel', 'mag', 'grip', 'sight', 'stock', 'accessory', 'element'];
 const SLOT_NAMES = { barrel: 'Barrel', mag: 'Magazine', grip: 'Grip', sight: 'Sight', stock: 'Stock', accessory: 'Accessory', element: 'Element Chip' };
 const SLOT_WEIGHTS = { barrel: 17, mag: 16, grip: 16, sight: 14, stock: 12, accessory: 14, element: 11 };
-const FIT = 1.4; // matched-brand part multiplier ("Factory Fit"; 1.5 until v15, trimmed so synergies can compete)
+const FIT = 1.25; // matched-brand part multiplier ("Factory Fit"; 1.5 until v15, 1.4 in v15)
 
 // Base stats for each weapon type (level 1, no parts)
 const TYPES = {
@@ -59,7 +59,7 @@ const BRANDS = {
       sight:  ['Iron Notch',   { crit: .02, range: .1 }],
       stock:  ['Rebar Stock',  { reload: .1, recoil: .15 }],
     },
-    tiers: [['Overstuffed', '+25% magazine size'], ['Scavenger', '15% chance a shot uses no ammo'], ['Junk Avalanche', 'Reloading an empty mag sprays shrapnel all around you']],
+    tiers: [['Overstuffed', '+15% magazine size'], ['Scavenger', '10% chance a shot uses no ammo'], ['Junk Avalanche', 'Reloading an empty mag sprays shrapnel all around you']],
   },
   dravek: {
     name: 'Dravek Military', motto: 'Discipline in every burst.',
@@ -75,7 +75,7 @@ const BRANDS = {
       sight:  ['Red Dot',           { crit: .04, spread: -.1 }],
       stock:  ['Folding Stock',     { recoil: -.25, move: .1 }],
     },
-    tiers: [['Drilled', 'Bursts fire +1 round'], ['Steady Hands', '+20% damage while focusing'], ['Full Doctrine', 'Bursts fire even without focusing, +10% fire rate']],
+    tiers: [['Drilled', 'Bursts fire +1 round'], ['Steady Hands', '+12% damage while focusing'], ['Full Doctrine', 'Bursts fire even without focusing, +5% fire rate']],
   },
   helix: {
     name: 'Helix Corp', motto: 'Accuracy is a quarterly target.',
@@ -91,7 +91,7 @@ const BRANDS = {
       sight:  ['Exec Scope',     { crit: .06, critDmg: .25 }],
       stock:  ['Skeleton Stock', { spread: -.1, move: .08 }],
     },
-    tiers: [['Calibrated', 'Accuracy converges 2x faster'], ['Leverage', '+25% crit chance at full accuracy'], ['Hostile Takeover', 'At full accuracy, shots ricochet to another enemy']],
+    tiers: [['Calibrated', 'Accuracy converges 2x faster'], ['Leverage', '+15% crit chance at full accuracy'], ['Hostile Takeover', 'At full accuracy, shots ricochet to another enemy']],
   },
   gravewood: {
     name: 'Gravewood & Sons', motto: 'More gun than you deserve.',
@@ -107,7 +107,7 @@ const BRANDS = {
       sight:  ['Brass Scope',    { critDmg: .6 }],
       stock:  ['Walnut Stock',   { dmg: .06, recoil: -.1 }],
     },
-    tiers: [['Fanning', 'Click-firing is even faster'], ['Dead Eye', '+100% crit damage'], ['Last Rites', 'Crit kills refund 2 ammo; shots pierce +1']],
+    tiers: [['Fanning', 'Click-firing is even faster'], ['Dead Eye', '+60% crit damage'], ['Last Rites', 'Crit kills refund 2 ammo; shots pierce +1']],
   },
   aetherion: {
     name: 'Aetherion', motto: 'Elegance, weaponized.',
@@ -123,7 +123,7 @@ const BRANDS = {
       sight:  ['Halo Sight',  { crit: .03, elem: .15 }],
       stock:  ['Gel Stock',   { elemDmg: .15, move: .05 }],
     },
-    tiers: [['Attunement', '+30% element chance'], ['Resonance', 'Elemental damage over time +50%'], ['Cascade', 'Elemental effects spread to 2 nearby enemies']],
+    tiers: [['Attunement', '+20% element chance'], ['Resonance', 'Elemental damage over time +30%'], ['Cascade', 'Elemental effects spread to 2 nearby enemies']],
   },
   tossco: {
     name: 'Toss-Co', motto: "Don't reload. Replace!",
@@ -139,7 +139,7 @@ const BRANDS = {
       sight:  ['Peep Hole',      { range: .15, crit: .02 }],
       stock:  ['Foam Stock',     { reload: .1, move: .12 }],
     },
-    tiers: [['Bulk Order', 'Thrown guns deal +50% damage'], ['Smart Toss', 'Thrown guns seek enemies'], ['Family Pack', 'Thrown guns burst into 3 more guns']],
+    tiers: [['Bulk Order', 'Thrown guns deal +30% damage'], ['Smart Toss', 'Thrown guns seek enemies'], ['Family Pack', 'Thrown guns burst into 3 more guns']],
   },
   blastwerk: {
     name: 'BLASTWERK', motto: 'EXPLOSIONS!!!',
@@ -155,7 +155,7 @@ const BRANDS = {
       sight:  ['BOOM Scope',  { splash: .25 }],
       stock:  ['Recoil Pad',  { recoil: -.2, splash: .1 }],
     },
-    tiers: [['LOUDER', '+25% explosion radius'], ['BIGGER', '+30% explosion damage'], ['EVERYTHING EXPLODES', 'Enemies you kill explode']],
+    tiers: [['LOUDER', '+15% explosion radius'], ['BIGGER', '+20% explosion damage'], ['EVERYTHING EXPLODES', 'Enemies you kill explode']],
   },
   zavod: {
     name: 'Zavod', motto: 'Production quota: exceeded.',
@@ -171,7 +171,7 @@ const BRANDS = {
       sight:  ['Rangefinder',   { rate: .05, crit: .02 }],
       stock:  ['Factory Stock', { recoil: -.15, rate: .05 }],
     },
-    tiers: [['Overtime', 'Spin-up is 2x faster'], ['Five-Year Plan', '+30% max fire rate'], ['Hero of Labor', 'Fully spun: +1 projectile per shot']],
+    tiers: [['Overtime', 'Spin-up is 2x faster'], ['Five-Year Plan', '+20% max fire rate'], ['Hero of Labor', 'Fully spun: +1 projectile per shot']],
   },
 };
 const BRAND_IDS = Object.keys(BRANDS);

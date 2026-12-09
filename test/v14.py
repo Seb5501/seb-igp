@@ -72,7 +72,7 @@ async def main():
           const heads = [...document.querySelectorAll('#binList .bgroup')].map(h => h.firstChild.textContent.trim());
           const filt = [...document.querySelectorAll('.bin .filters button')].map(b => b.innerText);
           return { heads, attachedBtn: filt.some(t => /other guns/i.test(t)), onOther: [...document.querySelectorAll('#binList .bpart.attached')].length }; }""")
-        check('parts bin: factory fit, other brands, On other guns, doesn\'t fit, in that order', r['heads'][-2:] == ['On other guns', "Doesn't fit this gun"] and 'Other brands' in r['heads'] and r['heads'][0].endswith('factory fit ×1.4') and r['onOther'] >= 1, r)
+        check('parts bin: factory fit, other brands, On other guns, doesn\'t fit, in that order', r['heads'][-2:] == ['On other guns', "Doesn't fit this gun"] and 'Other brands' in r['heads'] and r['heads'][0].endswith('factory fit ×1.25') and r['onOther'] >= 1, r)
         check('"On other guns" is a list now, not a filter button', not r['attachedBtn'], r)
         await pg.screenshot(path=str(OUT / 'v14_inventory.png'))
         r = await ev("""() => { const bin = document.querySelector('.bin'); const btn = [...document.querySelectorAll('.bin .bacts button, .pslots button, .actions button')].map(b => b.innerText.trim());

@@ -152,17 +152,17 @@ function computeStats(g) {
   const mt = matched;
   const tier = mt >= t3 ? 3 : mt >= 4 ? 2 : mt >= 2 ? 1 : 0;
   const br = g.brand;
-  if (br === 'scrapjaw' && tier >= 1) sum.mag += .25;
-  if (br === 'aetherion' && tier >= 1) sum.elem += .3;
-  if (br === 'blastwerk' && tier >= 1) sum.splash += .25;
-  if (br === 'gravewood' && tier >= 2) sum.critDmg += 1;
+  if (br === 'scrapjaw' && tier >= 1) sum.mag += .15;
+  if (br === 'aetherion' && tier >= 1) sum.elem += .2;
+  if (br === 'blastwerk' && tier >= 1) sum.splash += .15;
+  if (br === 'gravewood' && tier >= 2) sum.critDmg += .6;
   if (br === 'gravewood' && tier >= 3) sum.pierce += 1;
-  if (br === 'dravek' && tier >= 3) sum.rate += .1;
+  if (br === 'dravek' && tier >= 3) sum.rate += .05;
 
   const lvl = Math.pow(LEVEL_GROWTH, g.level - 1); // no hidden body-rarity bonus: power comes from level, body and parts
   const S = { sum };
   S.dmg = T.dmg * lvl * (bm.dmg || 1) * Math.max(.2, 1 + sum.dmg);
-  if (br === 'blastwerk' && tier >= 2) S.dmg *= 1.3;
+  if (br === 'blastwerk' && tier >= 2) S.dmg *= 1.2;
   if (U) S.dmg *= U.dmg;
   S.rate = T.rate * (bm.rate || 1) * Math.max(.3, 1 + sum.rate);
   S.mag = Math.max(1, Math.round(T.mag * (bm.mag || 1) * Math.max(.2, 1 + sum.mag)));

@@ -784,3 +784,7 @@ kbd { font: 600 11px "Chakra Petch", sans-serif; border: 1px solid #ffffff55; bo
 .upc-out.q em { font-style: normal; font-size: 11.5px; font-weight: 700; opacity: .85; }
 .upc-out.jackpot { animation: upPop .6s cubic-bezier(.2, 1.6, .4, 1), upJack 1.2s ease-in-out .6s 3; }
 @keyframes upJack { 0%, 100% { box-shadow: 0 0 26px color-mix(in srgb, var(--rc) 45%, transparent); } 50% { box-shadow: 0 0 60px var(--rc), 0 0 0 4px #fff; } }
+
+/* v16: previews never resize the stats / factory-fit row (it made the slots jump under the cursor) */
+.table > .tbottom > .pane { overflow: hidden; }
+.synrow s.lost { color: #ff7a7a; text-decoration-thickness: 2px; } .synrow b.gain { color: #b8fbff; text-shadow: 0 0 8px #5fe3ff; }

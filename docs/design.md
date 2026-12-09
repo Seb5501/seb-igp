@@ -1,13 +1,19 @@
-# Illegal Gun Parts — Prototype design reference (v15)
+# Illegal Gun Parts — Prototype design reference (v16)
 
 Playable prototype: https://claude.ai/artifact/1egW7J9PwjcB6MADBJkBPg (single HTML file, keyboard + mouse).
 
 Hosted: https://seb-igp.vercel.app, deployed automatically by Vercel from the `main` branch of GitHub repo `Seb5501/seb-igp` (game in `index.html`, source in `src/`, build with `python3 build.py`). Naming convention for Seb's projects: `seb-<project>`.
 
 ## Changelog
+- **v16 (playtest notes, 9 Dec 2026)**:
+  - **Enemy cap by difficulty**: at most 12 alive on fresh Easy, +8 per difficulty step (coeff), 48 at most (was a flat 60). Bosses, the scav den and range dummies don't count. While you're at the cap the director keeps its credits (up to 10 + 6 × coeff), and the longer it stays capped the likelier its next spawn is an elite (+2% per second capped, up to +20%). Inspired by Risk of Rain 2's directors, which bank credits that grow with coeff and spend them on groups of up to four, saving up for bigger spawns when cheap ones don't fit.
+  - **Health on the ground waits**: heart pickups aren't pulled in or taken while you're at full health (they used to turn into a little gold).
+  - **Drop and grab in the Hideout**: the inventory there has Drop next to Sell for spare/loadout guns and loose parts; E picks floor items up again (hold E equips a gun). Whatever is on the hideout floor when the van leaves is still there next visit.
+  - **Fix: layout jump when previewing a synergy part**: hovering Unbolt on a synergy part removed the synergy line from the factory-fit panel, the row shrank, the slots moved out from under the cursor and the preview flickered on and off. The stats / factory-fit row now keeps its height while previews come and go, and a synergy the change would break stays listed, struck through in red ("This change breaks it."); one it would complete shows as "+ Name".
+  - **Factory fit weaker**: matching parts ×1.25 (was ×1.4; ×1.5 before v15), and the set-bonus numbers are trimmed: Overstuffed +15% mag (was 25), Scavenger 10% (15), Steady Hands +12% (20), Full Doctrine +5% fire rate (10), Leverage +15% crit (25), Dead Eye +60% crit damage (100), Attunement +20% element chance (30), Resonance DoT +30% (50), Bulk Order +30% (50), LOUDER +15% radius (25), BIGGER +20% explosion damage (30), Five-Year Plan +20% max fire rate (30). The non-numeric effects are unchanged.
 - **v15 (playtest notes, 9 Dec 2026)**:
   - **Synergies** (24): a gun plus two specific parts from other brands make something new. Discovered by bolting the last piece (both slots flash cyan, chime, toast), kept between runs in the **synergy book** (localStorage), with a clue for every one not found yet. See Synergies.
-  - **Factory fit trimmed**: matching parts ×1.4 (was ×1.5), so synergies can compete. Helix's 2-part bonus renamed Calibrated (it was called "Synergy").
+  - **Factory fit trimmed**: matching parts ×1.4 (was ×1.5; ×1.25 since v16), so synergies can compete. Helix's 2-part bonus renamed Calibrated (it was called "Synergy").
   - **Cursed parts come in three kinds**: Restless (reshuffle every 4–9 s, as before), Fickle (reshuffle as you reload), Frenzied (reshuffle with every shot; never rolls magazine or reload). The card names the kind.
   - **Upcycler jackpot**: 1 in 10 runs jump one rarity further than promised (gold flash, fanfare, "JACKPOT!"). The preview says "small chance of <next rarity>".
   - Combat sims check that each synergy's effect actually fires (test/v15.py).
@@ -106,7 +112,7 @@ Source: Risk of Rain 2 wiki, "Difficulty" page (riskofrain2.wiki.gg/wiki/Difficu
 - **Enemy level** = 1 + (coeff − 1) / 0.33, shown on the HUD.
 - **Stage crates are free (v9).** Gold is spent only at the Hideout (prices = base × coeff^1.25). Each stage has 2 gun boxes: a Gun Crate (70% inside a building) and a Brand Locker (85%) or Black Market Case (15%). There are no fence stalls, health vendors or parts boxes in stages.
 - **Enemy gold** = 2 × coeff × monsterValue × 1.4.
-- **Director (v10, waves)**: base = 0.34 × coeff × (1 + stageTime/300) credits/s. Max 60 alive; stops once the portal opens; during the boss it's a steady 45% of base.
+- **Director (v10, waves)**: base = 0.34 × coeff × (1 + stageTime/300) credits/s. Alive cap = clamp(12 + 8 × (coeff − 1), 12, 48) since v16 (was 60); credits bank to 10 + 6 × coeff while capped, and elite chance rises 2%/s capped (max +20%); stops once the portal opens; during the boss it's a steady 45% of base.
   - **Calm** (16–26 s; the first one 8–18 s): a trickle at 10% of base.
   - **Wave**: a budget of (7 + 1.2 × min(wave #, 6)) × coeff × (1 + stageTime/420) credits × waveScale (0.5 on Easy up to 1 by Very Hard, v13), spent over ~6 s. Enemies come from one direction (±37°), and from wave 2 on, 30% of waves also come from a second side.
   - **Fight**: no spawns until 85% of that wave is dead (or 45 s pass).
@@ -170,6 +176,7 @@ Since v9 the last column is "legendary **or cursed**": its weight was doubled an
   - The Medic also sells one container per shop.
 - No free healing (v10): Doc Stitches sells Bandage (1 heart), Armor plate and a heart container.
 - In stages (v9): no health vendors. Health crates (2 per stage, break them) drop 1 heart; lockers and boxes sometimes drop ½ heart.
+- Heart pickups stay on the ground while you're at full health (v16), so you can come back for them.
 
 ## Limited ammo (always on)
 - Every run uses limited ammo; there is no option to turn it off.
@@ -235,6 +242,7 @@ Between stages the portal leads to a walkable hideout instead of a menu. Time an
   - Result rarity = floor(average rarity of the four) + 1, legendary at most (4 commons → uncommon, 2 epic + 2 common → rare, 4 epics → legendary, never cursed). The result slot previews it as "? <Rarity> part/gun" once 4 are in.
   - The result takes its slot, brand and (barrel/accessory) gun type, or for guns its brand and type, after one of the four, picked at random. Guns come out at the current item level and are rerolled until their parts show the promised rarity.
   - Free. The four are destroyed (a gun's parts go with it). Parts land in the bin (lockup if full), guns in the stash (lockup if full). One click, no confirm: filling the slots is the deliberate step.
+- **The floor (v16)**: Drop in the hideout inventory puts a gun or part on the floor at your feet; E picks it up (hold E equips a gun). Floor items stay in the hideout between stages.
 - **Your lockup** (chest in the middle): stores up to 6 guns and 30 parts that stay at the hideout. Moving things in and out is free. You must keep at least one gun on you. Since v11 the inventory reaches into it directly.
 - **The range** (fenced lane on the left): three dummies (flesh, armor, shield) that never die. Each shows live DPS over the last 3 s and total damage, so you can test guns and elements. The shield dummy's shield refills after 2 s without hits. Ammo is free in the hideout (reloads don't use your pools).
 - **Rest corner:** couch, fire barrel, string lights. Decoration only.
@@ -419,7 +427,7 @@ Removed in v6 (they overlapped with brands or plain stats): Twin Fang, Railspike
 
 ## Gun anatomy and brands
 - The body sets brand, type and gimmick; 7 slots; the accessory sets the prefix.
-- Factory fit ×1.4 (×1.5 until v15), with 2/4/all set bonuses. 8 brands.
+- Factory fit ×1.25 since v16 (×1.4 in v15, ×1.5 before), with 2/4/all set bonuses (numbers trimmed in v16, see changelog). 8 brands.
 - Brands only make parts they can use: element chips never come from Blastwerk or Gravewood & Sons (they refuse chips), and barrels and accessories only come from brands that make that weapon type.
 
 ## Open questions / next steps

@@ -66,7 +66,7 @@ async def main():
         r = await ev("""() => { const I = IGP; return { n: I.SYN.length, ids: new Set(I.SYN.map(s => s.id)).size, names: new Set(I.SYN.map(s => s.name)).size, clues: I.SYN.every(s => s.clue && s.desc), fit: I.FIT,
           helixTier: I.BRANDS.helix.tiers[0][0] }; }""")
         check('24 synergies with unique names, each with a clue and a description', r['n'] == 24 and r['ids'] == 24 and r['names'] == 24 and r['clues'], r)
-        check('factory fit trimmed to ×1.4; Helix\'s first set bonus no longer called "Synergy"', abs(r['fit'] - 1.4) < 1e-9 and r['helixTier'] != 'Synergy', r)
+        check('factory fit trimmed (×1.25 since v16); Helix\'s first set bonus no longer called "Synergy"', abs(r['fit'] - 1.25) < 1e-9 and r['helixTier'] != 'Synergy', r)
         r = await ev("""() => { const I = IGP, build = %s; const out = {}; for (const s of I.SYN) { const g = build(s.id); if (!g) { out[s.id] = 'unbuildable'; continue; }
             const okAll = s.parts.every(([pb, sl]) => g.parts[sl] && g.parts[sl].brand === pb && I.canInstall(g, g.parts[sl]).ok); const on = I.synergiesOn(g);
             if (!okAll || on.length !== 1 || on[0] !== s.id) out[s.id] = { okAll, on, brand: g.brand, type: g.type }; } return out; }""" % BUILD)

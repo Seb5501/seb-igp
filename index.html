@@ -795,6 +795,10 @@ kbd { font: 600 11px "Chakra Petch", sans-serif; border: 1px solid #ffffff55; bo
 .upc-out.jackpot { animation: upPop .6s cubic-bezier(.2, 1.6, .4, 1), upJack 1.2s ease-in-out .6s 3; }
 @keyframes upJack { 0%, 100% { box-shadow: 0 0 26px color-mix(in srgb, var(--rc) 45%, transparent); } 50% { box-shadow: 0 0 60px var(--rc), 0 0 0 4px #fff; } }
 
+/* v16: previews never resize the stats / factory-fit row (it made the slots jump under the cursor) */
+.table > .tbottom > .pane { overflow: hidden; }
+.synrow s.lost { color: #ff7a7a; text-decoration-thickness: 2px; } .synrow b.gain { color: #b8fbff; text-shadow: 0 0 8px #5fe3ff; }
+
 </style>
 </head>
 <body>
@@ -881,7 +885,7 @@ kbd { font: 600 11px "Chakra Petch", sans-serif; border: 1px solid #ffffff55; bo
           <li>Kill the boss and the portal opens. <b>No new enemies spawn after that</b>, so loot up and step through to <b>the Hideout</b>.</li>
         </ol>
         <h3>The Hideout</h3>
-        <p>Between stages you walk around the Hideout. Press <b>Tab</b> to open your inventory: here you bolt, swap and unbolt parts, and everything in your <b>lockup</b> chest (guns and parts) is right there too. Press E at a counter: <b>Nico's parts stall</b> and <b>Lady Lux's gun rack</b> sell stolen goods (pay to restock them) and expand your bin and stash, <b>Boomtown Ammo</b> sells ammo and capacity, <b>Doc Stitches</b> sells hearts and armor, <b>Madame Violet</b> sells gems and tunes any brand or gun type you pick, and <b>the Upcycler</b> turns 4 parts (or 4 spare guns) into 1 better one for free (sometimes a lot better). Tab or Esc closes any menu.</p>
+        <p>Between stages you walk around the Hideout. Press <b>Tab</b> to open your inventory: here you bolt, swap and unbolt parts, and everything in your <b>lockup</b> chest (guns and parts) is right there too. Press E at a counter: <b>Nico's parts stall</b> and <b>Lady Lux's gun rack</b> sell stolen goods (pay to restock them) and expand your bin and stash, <b>Boomtown Ammo</b> sells ammo and capacity, <b>Doc Stitches</b> sells hearts and armor, <b>Madame Violet</b> sells gems and tunes any brand or gun type you pick, and <b>the Upcycler</b> turns 4 parts (or 4 spare guns) into 1 better one for free (sometimes a lot better). Anything you drop on the hideout floor stays there for next time. Tab or Esc closes any menu.</p>
         <h3>Gems</h3>
         <p>Elites sometimes drop a purple <b>gem</b>; missions and bosses drop more, lockers rarely hold one, and Madame Violet sells them for gold (pricier with each one you buy per visit). She tunes any <b>brand</b> or <b>gun type</b> you pick, up to rank 6. Ranks 3 and 6 unlock a perk unique to that brand or type (Double Tap for pistols, Warm Barrels for Zavod, and so on). Gems are scarce, so they go furthest on the one or two you actually use.</p>
         <h3>The goal</h3>
@@ -915,7 +919,7 @@ kbd { font: 600 11px "Chakra Petch", sans-serif; border: 1px solid #ffffff55; bo
         <p>The <b>body</b> sets the brand, the weapon type and the brand's gimmick. Seven slots bolt onto it: <b>barrel</b>, <b>magazine</b>, <b>grip</b>, <b>sight</b>, <b>stock</b>, <b>accessory</b> and <b>element chip</b>. Barrels and accessories only fit their own weapon type. The accessory sets the gun's prefix (Ferocious, Feral, Stabby…).</p>
         <p><b>Rarity comes from the parts.</b> A gun is whatever rarity most of its parts are (4 blue and 2 white make a blue gun; ties round up). A legendary part makes it legendary and a cursed part makes it cursed. Swap parts and the rarity changes with them.</p>
         <h3>Factory fit</h3>
-        <p>A part from the <b>same brand</b> as the body gets <b>×1.4</b> to all its bonuses. Match 2, 4, and every slot (max 6) to unlock that brand's three set bonuses.</p>
+        <p>A part from the <b>same brand</b> as the body gets <b>×1.25</b> to all its bonuses. Match 2, 4, and every slot (max 6) to unlock that brand's three set bonuses.</p>
         <h3 style="color:#5fe3ff">Synergies</h3>
         <p>Some guns turn strange with two very specific parts from <b>other brands</b>. Bolt on the right pair and both slots light up cyan: you found a <b>synergy</b>. There are 24 to find. Your <b>synergy book</b> (top left of the inventory) keeps every one you've found, across runs, and has a clue for each one you haven't.</p>
         <h3>Elements</h3>
@@ -997,7 +1001,7 @@ const LOOT_POOLS = {
 const SLOTS = ['barrel', 'mag', 'grip', 'sight', 'stock', 'accessory', 'element'];
 const SLOT_NAMES = { barrel: 'Barrel', mag: 'Magazine', grip: 'Grip', sight: 'Sight', stock: 'Stock', accessory: 'Accessory', element: 'Element Chip' };
 const SLOT_WEIGHTS = { barrel: 17, mag: 16, grip: 16, sight: 14, stock: 12, accessory: 14, element: 11 };
-const FIT = 1.4; // matched-brand part multiplier ("Factory Fit"; 1.5 until v15, trimmed so synergies can compete)
+const FIT = 1.25; // matched-brand part multiplier ("Factory Fit"; 1.5 until v15, 1.4 in v15)
 
 // Base stats for each weapon type (level 1, no parts)
 const TYPES = {
@@ -1029,7 +1033,7 @@ const BRANDS = {
       sight:  ['Iron Notch',   { crit: .02, range: .1 }],
       stock:  ['Rebar Stock',  { reload: .1, recoil: .15 }],
     },
-    tiers: [['Overstuffed', '+25% magazine size'], ['Scavenger', '15% chance a shot uses no ammo'], ['Junk Avalanche', 'Reloading an empty mag sprays shrapnel all around you']],
+    tiers: [['Overstuffed', '+15% magazine size'], ['Scavenger', '10% chance a shot uses no ammo'], ['Junk Avalanche', 'Reloading an empty mag sprays shrapnel all around you']],
   },
   dravek: {
     name: 'Dravek Military', motto: 'Discipline in every burst.',
@@ -1045,7 +1049,7 @@ const BRANDS = {
       sight:  ['Red Dot',           { crit: .04, spread: -.1 }],
       stock:  ['Folding Stock',     { recoil: -.25, move: .1 }],
     },
-    tiers: [['Drilled', 'Bursts fire +1 round'], ['Steady Hands', '+20% damage while focusing'], ['Full Doctrine', 'Bursts fire even without focusing, +10% fire rate']],
+    tiers: [['Drilled', 'Bursts fire +1 round'], ['Steady Hands', '+12% damage while focusing'], ['Full Doctrine', 'Bursts fire even without focusing, +5% fire rate']],
   },
   helix: {
     name: 'Helix Corp', motto: 'Accuracy is a quarterly target.',
@@ -1061,7 +1065,7 @@ const BRANDS = {
       sight:  ['Exec Scope',     { crit: .06, critDmg: .25 }],
       stock:  ['Skeleton Stock', { spread: -.1, move: .08 }],
     },
-    tiers: [['Calibrated', 'Accuracy converges 2x faster'], ['Leverage', '+25% crit chance at full accuracy'], ['Hostile Takeover', 'At full accuracy, shots ricochet to another enemy']],
+    tiers: [['Calibrated', 'Accuracy converges 2x faster'], ['Leverage', '+15% crit chance at full accuracy'], ['Hostile Takeover', 'At full accuracy, shots ricochet to another enemy']],
   },
   gravewood: {
     name: 'Gravewood & Sons', motto: 'More gun than you deserve.',
@@ -1077,7 +1081,7 @@ const BRANDS = {
       sight:  ['Brass Scope',    { critDmg: .6 }],
       stock:  ['Walnut Stock',   { dmg: .06, recoil: -.1 }],
     },
-    tiers: [['Fanning', 'Click-firing is even faster'], ['Dead Eye', '+100% crit damage'], ['Last Rites', 'Crit kills refund 2 ammo; shots pierce +1']],
+    tiers: [['Fanning', 'Click-firing is even faster'], ['Dead Eye', '+60% crit damage'], ['Last Rites', 'Crit kills refund 2 ammo; shots pierce +1']],
   },
   aetherion: {
     name: 'Aetherion', motto: 'Elegance, weaponized.',
@@ -1093,7 +1097,7 @@ const BRANDS = {
       sight:  ['Halo Sight',  { crit: .03, elem: .15 }],
       stock:  ['Gel Stock',   { elemDmg: .15, move: .05 }],
     },
-    tiers: [['Attunement', '+30% element chance'], ['Resonance', 'Elemental damage over time +50%'], ['Cascade', 'Elemental effects spread to 2 nearby enemies']],
+    tiers: [['Attunement', '+20% element chance'], ['Resonance', 'Elemental damage over time +30%'], ['Cascade', 'Elemental effects spread to 2 nearby enemies']],
   },
   tossco: {
     name: 'Toss-Co', motto: "Don't reload. Replace!",
@@ -1109,7 +1113,7 @@ const BRANDS = {
       sight:  ['Peep Hole',      { range: .15, crit: .02 }],
       stock:  ['Foam Stock',     { reload: .1, move: .12 }],
     },
-    tiers: [['Bulk Order', 'Thrown guns deal +50% damage'], ['Smart Toss', 'Thrown guns seek enemies'], ['Family Pack', 'Thrown guns burst into 3 more guns']],
+    tiers: [['Bulk Order', 'Thrown guns deal +30% damage'], ['Smart Toss', 'Thrown guns seek enemies'], ['Family Pack', 'Thrown guns burst into 3 more guns']],
   },
   blastwerk: {
     name: 'BLASTWERK', motto: 'EXPLOSIONS!!!',
@@ -1125,7 +1129,7 @@ const BRANDS = {
       sight:  ['BOOM Scope',  { splash: .25 }],
       stock:  ['Recoil Pad',  { recoil: -.2, splash: .1 }],
     },
-    tiers: [['LOUDER', '+25% explosion radius'], ['BIGGER', '+30% explosion damage'], ['EVERYTHING EXPLODES', 'Enemies you kill explode']],
+    tiers: [['LOUDER', '+15% explosion radius'], ['BIGGER', '+20% explosion damage'], ['EVERYTHING EXPLODES', 'Enemies you kill explode']],
   },
   zavod: {
     name: 'Zavod', motto: 'Production quota: exceeded.',
@@ -1141,7 +1145,7 @@ const BRANDS = {
       sight:  ['Rangefinder',   { rate: .05, crit: .02 }],
       stock:  ['Factory Stock', { recoil: -.15, rate: .05 }],
     },
-    tiers: [['Overtime', 'Spin-up is 2x faster'], ['Five-Year Plan', '+30% max fire rate'], ['Hero of Labor', 'Fully spun: +1 projectile per shot']],
+    tiers: [['Overtime', 'Spin-up is 2x faster'], ['Five-Year Plan', '+20% max fire rate'], ['Hero of Labor', 'Fully spun: +1 projectile per shot']],
   },
 };
 const BRAND_IDS = Object.keys(BRANDS);
@@ -1466,17 +1470,17 @@ function computeStats(g) {
   const mt = matched;
   const tier = mt >= t3 ? 3 : mt >= 4 ? 2 : mt >= 2 ? 1 : 0;
   const br = g.brand;
-  if (br === 'scrapjaw' && tier >= 1) sum.mag += .25;
-  if (br === 'aetherion' && tier >= 1) sum.elem += .3;
-  if (br === 'blastwerk' && tier >= 1) sum.splash += .25;
-  if (br === 'gravewood' && tier >= 2) sum.critDmg += 1;
+  if (br === 'scrapjaw' && tier >= 1) sum.mag += .15;
+  if (br === 'aetherion' && tier >= 1) sum.elem += .2;
+  if (br === 'blastwerk' && tier >= 1) sum.splash += .15;
+  if (br === 'gravewood' && tier >= 2) sum.critDmg += .6;
   if (br === 'gravewood' && tier >= 3) sum.pierce += 1;
-  if (br === 'dravek' && tier >= 3) sum.rate += .1;
+  if (br === 'dravek' && tier >= 3) sum.rate += .05;
 
   const lvl = Math.pow(LEVEL_GROWTH, g.level - 1); // no hidden body-rarity bonus: power comes from level, body and parts
   const S = { sum };
   S.dmg = T.dmg * lvl * (bm.dmg || 1) * Math.max(.2, 1 + sum.dmg);
-  if (br === 'blastwerk' && tier >= 2) S.dmg *= 1.3;
+  if (br === 'blastwerk' && tier >= 2) S.dmg *= 1.2;
   if (U) S.dmg *= U.dmg;
   S.rate = T.rate * (bm.rate || 1) * Math.max(.3, 1 + sum.rate);
   S.mag = Math.max(1, Math.round(T.mag * (bm.mag || 1) * Math.max(.2, 1 + sum.mag)));
@@ -1998,6 +2002,10 @@ const runMin = () => G.runTime / 60;
 // difficulty coefficient: coeff = (1 + minutes × 0.1012) × 1.15^stagesCompleted
 function diffNow() { return (1 + runMin() * 0.1012) * Math.pow(1.15, G.stage - 1); }
 // Easier difficulty (low coeff) = smaller waves and a softer WANTED target; both reach full strength around Very Hard.
+// how many enemies may be alive at once: 12 on fresh Easy, +8 per difficulty step, 48 at most.
+// While you're at the cap the director keeps (up to a limit of) its credits, and the longer it has
+// been capped the likelier its next spawn is an elite, so thinning the crowd brings tougher ones.
+function enemyCap(d = diffNow()) { return Math.round(clamp(12 + 8 * (d - 1), 12, 48)); }
 function waveScale(d) { return clamp(.5 + .17 * (d - 1), .5, 1); }
 function wantedHpMul(d) { return clamp(1.6 + .8 * (d - 1), 1.6, 4); }
 // enemy level = 1 + (coeff − 1) / 0.33
@@ -2277,13 +2285,16 @@ function spawnTick(dt) {
       if (alive <= Math.max(1, Math.round(W.size * .15)) || W.t <= 0) { W.phase = 'clear'; W.t = 18 + rnd() * 10; }
     } else if (W.phase === 'clear' && W.t <= 0) { W.phase = 'calm'; W.t = 16 + rnd() * 10; }
   }
-  const cap = 60;
+  let alive = 0; for (const e of G.enemies) if (!e.dead && !e.boss && !e.dummy && !e.nest) alive++;
+  const cap = enemyCap(d), capped = alive >= cap;
+  G.capT = capped ? (G.capT || 0) + dt : Math.max(0, (G.capT || 0) - dt * 2);
+  G.credits = Math.min(G.credits, 10 + 6 * d);
   const effT = G.stage > 1 ? 9999 : G.stageTime;
   const pool = Object.keys(ENEMIES).filter(k => ENEMIES[k].minStage <= G.stage && ENEMIES[k].minT <= effT);
   let guard = 6;
-  while (G.credits > 0 && G.enemies.length < cap && guard-- > 0) {
+  while (G.credits > 0 && alive < cap && guard-- > 0) {
     const id = pool[windex(pool.map(k => ENEMIES[k].w))];
-    const eliteCh = Math.min(.25, .03 + runMin() * .01 + (G.stage - 1) * .03);
+    const eliteCh = Math.min(.25, .03 + runMin() * .01 + (G.stage - 1) * .03) + Math.min(.2, (G.capT || 0) * .02);
     const elite = rnd() < eliteCh;
     const pack = id === 'rat' ? ri(2, 4) : (id === 'scav' && rnd() < .25) ? ri(2, 3) : 1;
     const cost = ENEMIES[id].cost * (elite ? 3 : 1) * pack;
@@ -2297,7 +2308,7 @@ function spawnTick(dt) {
       const bb = bldAt(x, y); ok = !hitWall(x, y) && (!bb || bb === pb);
     }
     if (!ok) break;
-    for (let i = 0; i < pack; i++) { const e = spawnEnemy(id, x + (rnd() - .5) * 60, y + (rnd() - .5) * 60, elite && i === 0); if (inWave) { e.wave = W.n; W.size++; } }
+    for (let i = 0; i < pack; i++) { const e = spawnEnemy(id, x + (rnd() - .5) * 60, y + (rnd() - .5) * 60, elite && i === 0); alive++; if (inWave) { e.wave = W.n; W.size++; } }
   }
 }
 
@@ -2374,7 +2385,7 @@ function fmtNum(n) { n = Math.round(n); return n >= 10000 ? (n / 1000).toFixed(1
 function applyElem(e, elem, base, b, cascade = false) {
   if (e.dead && elem !== 'shock') return;
   if (e.immune === elem) return;
-  const ed = b ? b.elemDmg : 1, dotM = b && b.brand === 'aetherion' && b.tier >= 2 ? 1.5 : 1;
+  const ed = b ? b.elemDmg : 1, dotM = b && b.brand === 'aetherion' && b.tier >= 2 ? 1.3 : 1;
   const dur = b && b.up && b.up.aetherion3 ? 2 : 1; // Lingering Charge
   e.statusT = 4 * dur;
   switch (elem) {
@@ -2430,7 +2441,7 @@ function fireGun(g, S, extraBurst = false, off = false) {
   const sp = spreadDeg * Math.PI / 180;
   let dmg = S.dmg * P.dmgMult;
   const up = S.up || {};
-  if (g.brand === 'dravek' && S.tier >= 2 && P.focus) dmg *= 1.2;
+  if (g.brand === 'dravek' && S.tier >= 2 && P.focus) dmg *= 1.12;
   let elem = S.elem, elemChance = S.elemChance;
   if (elem === 'prism') { elem = ELEM_IDS[g.prism % 5]; g.prism++; }
   // cursed effects
@@ -2440,7 +2451,7 @@ function fireGun(g, S, extraBurst = false, off = false) {
   const fullSpin = B.spin && g.spin > .97;
   let n = S.pellets + (fullSpin && S.tier >= 3 ? 1 : 0);
   const conv = B.converge && g.conv > .95;
-  let crit = S.crit + (P.focus ? .1 : 0) + (conv && S.tier >= 2 ? .25 : 0) + (P.focus && up.dravek6 ? .2 : 0);
+  let crit = S.crit + (P.focus ? .1 : 0) + (conv && S.tier >= 2 ? .15 : 0) + (P.focus && up.dravek6 ? .2 : 0);
   if (conv && up.helix6) dmg *= 1.3;
   const bolt = up.scrapjaw6 && (g.shots + 1) % 8 === 0; // Scrap Bolt
   // the off-hand gun (Akimbo Bracket) fires from your other hand
@@ -2483,7 +2494,7 @@ function fireGun(g, S, extraBurst = false, off = false) {
   // ammo
   let use = 1;
   if (fx.infinite) use = 0;
-  if (g.brand === 'scrapjaw' && S.tier >= 2 && rnd() < .15) use = 0;
+  if (g.brand === 'scrapjaw' && S.tier >= 2 && rnd() < .1) use = 0;
   if (up.zavod6 && fullSpin && rnd() < 1 / 3) use = 0;
   if (fx.starving && use) use = 2;
   g.ammo = Math.max(0, g.ammo - use);
@@ -2512,7 +2523,7 @@ function mkSimpleBullet(x, y, a, spd, dmg, kind, g, S) {
 function throwGun(g, S, x = P.x, y = P.y, a = P.aim, scale = 1, depth = 0) {
   const left = Math.max(0, g.ammo);
   const tier = S.tier;
-  const dmg = S.dmg * S.pellets * P.dmgMult * (1.6 + .55 * left) * (tier >= 1 ? 1.5 : 1) * scale;
+  const dmg = S.dmg * S.pellets * P.dmgMult * (1.6 + .55 * left) * (tier >= 1 ? 1.3 : 1) * scale;
   G.bullets.push({ x, y, vx: Math.cos(a) * 560, vy: Math.sin(a) * 560, spd: 560, dmg, crit: 0, critDmg: 2, elem: S.elem === 'prism' ? 'fire' : (S.elem || null), elemResolved: S.elem === 'prism' ? 'fire' : S.elem, elemChance: Math.min(1, S.elemChance * 2), elemDmg: S.elemDmg, pierce: 0, hit: [], splash: 70 * Math.sqrt(scale) + left * 1.5, life: .75, kind: 'toss', r: 8, spin: 0, fx: {}, brand: g.brand, tier, gun: g, toss: g, homing: tier >= 2 ? 3 : 0, bounce: 0, family: tier >= 3 && depth === 0, scale, up: depth === 0 ? S.up : null, syn: depth === 0 ? S.syn : null });
 }
 
@@ -2560,7 +2571,7 @@ function updateMainGun(dt) {
   }
   if (input.keys['KeyR']) { startReload(g, S); return; }
   let rate = S.rate * (g.rush > 0 ? 1.4 : 1) * synRate(g, S);
-  if (B.spin) rate *= .5 + g.spin * (1 + (S.tier >= 2 ? .3 : 0)) * .95;
+  if (B.spin) rate *= .5 + g.spin * (1 + (S.tier >= 2 ? .2 : 0)) * .95;
   const interval = 1 / rate;
   // Dravek burst
   const burstMode = B.burst && (P.focus || S.tier >= 3);
@@ -3046,7 +3057,7 @@ function updatePickups(dt) {
   for (const p of G.pickups) {
     p.t += dt;
     const d = Math.hypot(P.x - p.x, P.y - p.y) || 1;
-    const full = p.kind === 'ammo' && G.ammo[p.at] >= G.ammoMax[p.at];
+    const full = (p.kind === 'ammo' && G.ammo[p.at] >= G.ammoMax[p.at]) || (p.kind === 'heal' && (G.hearts ? P.hearts >= P.maxHearts : P.hp >= P.maxHp));
     const mag = p.kind === 'ammo' ? 300 : p.kind === 'gem' ? 260 : 170;
     if (p.t > .3 && d < mag && !full) { const s = 650 * Math.max(0, 1 - d / (mag + 30)) + 220; p.vx = (P.x - p.x) / d * s; p.vy = (P.y - p.y) / d * s; }
     else { p.vx *= Math.pow(.05, dt); p.vy *= Math.pow(.05, dt); }
@@ -3056,7 +3067,7 @@ function updatePickups(dt) {
       if (p.kind === 'ammo') { G.ammo[p.at] = Math.min(G.ammoMax[p.at], G.ammo[p.at] + p.v); addText(P.x, P.y - 22, '+' + p.v + ' ' + AMMO[p.at].label, AMMO[p.at].col, .9); AU.coin(); }
       if (p.kind === 'gold') { G.gold += p.v; G.stats.gold += p.v; AU.coin(); }
       else if (p.kind === 'gem') { G.gems += p.v; G.stats.gems += p.v; addText(P.x, P.y - 26, '+' + p.v + ' GEM', '#c991ff', 1.1); AU.loot(3); UI.gemFx(p.v); }
-      else if (p.kind === 'heal') { if (G.hearts) { if (P.hearts < P.maxHearts) P.hearts++; else G.gold += Math.round(10 * costScale()); addText(P.x, P.y - 24, '+½ HEART', '#ff6a7a'); } else { P.hp = Math.min(P.maxHp, P.hp + P.maxHp * .1); addText(P.x, P.y - 24, '+HP', '#6dff8a'); } }
+      else if (p.kind === 'heal') { if (G.hearts) { P.hearts = Math.min(P.maxHearts, P.hearts + 1); addText(P.x, P.y - 24, '+½ HEART', '#ff6a7a'); } else { P.hp = Math.min(P.maxHp, P.hp + P.maxHp * .1); addText(P.x, P.y - 24, '+HP', '#6dff8a'); } }
     }
   }
   G.pickups = G.pickups.filter(p => !p.dead);
@@ -3073,7 +3084,7 @@ function updatePickups(dt) {
 function findInteract() {
   let best = null, bd = 1e12;
   const consider = (d, max, obj) => { if (d < max * max && d < bd) { bd = d; best = obj; } };
-  if (G.hub) { for (const s of G.stations) consider(dist2(s.x, s.y, P.x, P.y), s.r, { kind: 'station', s }); return best; }
+  if (G.hub) { for (const L of G.loot) if (!L.dead && L.t > .35) consider(dist2(L.x, L.y, P.x, P.y) * .6, 58, { kind: 'loot', L }); for (const s of G.stations) consider(dist2(s.x, s.y, P.x, P.y), s.r, { kind: 'station', s }); return best; }
   for (const L of G.loot) if (!L.dead && L.t > .35) consider(dist2(L.x, L.y, P.x, P.y), 58, { kind: 'loot', L });
   for (const l of G.lootables) if (!l.open && dist2(l.x, l.y, P.x, P.y) < 60 * 60 && !wallBetween(P.x, P.y, l.x, l.y)) consider(dist2(l.x, l.y, P.x, P.y), 60, { kind: 'lootable', l });
   for (const m of G.missions) if (m.type === 'bounty' && m.state === 'idle') consider(dist2(m.x, m.y, P.x, P.y), 85, { kind: 'beacon', m });
@@ -4768,7 +4779,7 @@ function dropGems(x, y, n) {
 // ---------------- the hideout world ----------------
 function startHub() {
   G.hub = true; G.state = 'play'; G.blds = []; G.lootables = []; G.missions = []; G.fog = null;
-  G.enemies = []; G.bullets = []; G.ebullets = []; G.pickups = []; G.loot = []; G.fx = []; G.texts = []; G.boss = null; G.hazards = []; G.wanted = null; G.chests = [];
+  G.enemies = []; G.bullets = []; G.ebullets = []; G.pickups = []; G.loot = (G.hubFloor || []).map(L => ({ ...L, t: 1, vx: 0, vy: 0, vz: 0, z: 0 })); G.hubFloor = null; G.fx = []; G.texts = []; G.boss = null; G.hazards = []; G.wanted = null; G.chests = [];
   G.eHold = null; G.leaveWarn = -99;
   legReset();
   genHub();
@@ -4814,6 +4825,7 @@ function genHub() {
   });
 }
 function leaveHub() {
+  G.hubFloor = G.loot.filter(L => !L.dead); // things left on the hideout floor wait there
   G.hub = false; G.walls = []; G.bounds = null; G.stations = [];
   nextStage();
 }
@@ -5799,7 +5811,7 @@ function partCompareHTML(p, g) {
   const A = stats(g), B = previewInstall(g, p);
   const rows = statRows(A, B).map(r => [r, deltaSpan(r, A, B)]).filter(x => x[1]);
   const cur = g.parts[p.slot];
-  return `<div class="cmp-head">On your <b style="color:${RAR[gunRarity(g)].color}">${esc(gunName(g))}</b>${cur ? ' (replacing ' + esc(partName(cur)) + ')' : ''}${p.brand === g.brand ? ' · <span class="g">factory fit ×1.4</span>' : ''}</div>
+  return `<div class="cmp-head">On your <b style="color:${RAR[gunRarity(g)].color}">${esc(gunName(g))}</b>${cur ? ' (replacing ' + esc(partName(cur)) + ')' : ''}${p.brand === g.brand ? ' · <span class="g">factory fit ×1.25</span>' : ''}</div>
     <div class="sheet cmp">${rows.length ? rows.map(([r, d]) => `<span class="k">${r[0]}</span><span class="v">${esc(r[1](B))}</span>${d}`).join('') : '<span class="k">No stat change</span><span></span><span></span>'}</div>`;
 }
 
@@ -5823,7 +5835,7 @@ function partCard(p, o = {}) {
   <div class="c-sub">${RAR[r].name} · ${esc(partSub(p))}</div>
   <img class="c-img" style="max-width:150px" src="${partImage(p, 150, 90)}" alt="">
   ${modsHTML(p)}${partExtra(p)}
-  ${p.cursed ? '' : `<div class="c-fit">Factory fit on ${esc(BRANDS[p.brand].name)} guns: bonuses ×1.4</div>`}${o.note ? `<div class="c-fit">${esc(o.note)}</div>` : ''}${o.cmp ? partCompareHTML(p, o.cmp) : ''}</div>`;
+  ${p.cursed ? '' : `<div class="c-fit">Factory fit on ${esc(BRANDS[p.brand].name)} guns: bonuses ×1.25</div>`}${o.note ? `<div class="c-fit">${esc(o.note)}</div>` : ''}${o.cmp ? partCompareHTML(p, o.cmp) : ''}</div>`;
 }
 function statGrid(S) {
   const cells = [['DMG', fmtNum(S.dmg) + (S.pellets > 1 ? '×' + S.pellets : '')], ['RATE', S.rate.toFixed(1)], ['MAG', S.mag], ['RELOAD', S.reload.toFixed(1) + 's'], ['ACC', S.acc], ['CRIT', pct(S.crit)]];
@@ -6173,7 +6185,7 @@ const UI = {
     h += `</div>`;
     $('bench').innerHTML = h;
     for (const id in keep) if ($(id)) $(id).scrollTop = keep[id];
-    this.renderSheet(); this.renderSyn();
+    this.renderSheet(); this.renderSyn(); this.lockBottom();
     if (B.flashSlot) { const t = document.querySelector(`.ps[data-slot="${B.flashSlot}"]`); if (t) t.classList.add('flash'); B.flashSlot = null; }
     this.applyFitFx();
   },
@@ -6219,7 +6231,7 @@ const UI = {
     const grp = e => e.host ? 2 : !canInstall(g, e.p).ok ? 3 : e.p.brand === g.brand ? 0 : 1;
     list.forEach(e => { e.grp = grp(e); e.fit = canInstall(g, e.p).ok; });
     list.sort((a, b) => (a.grp - b.grp) || (b.fit - a.fit) || ((b.p.brand === g.brand) - (a.p.brand === g.brand)) || (b.p.rarity - a.p.rarity) || (SLOTS.indexOf(a.p.slot) - SLOTS.indexOf(b.p.slot)));
-    const heads = [`${esc(BRANDS[g.brand].name)} parts · factory fit ×1.4`, 'Other brands', 'On other guns', "Doesn't fit this gun"];
+    const heads = [`${esc(BRANDS[g.brand].name)} parts · factory fit ×1.25`, 'Other brands', 'On other guns', "Doesn't fit this gun"];
     let lastG = -1;
     h += list.length ? list.map(e => { let hd = ''; if (e.grp !== lastG) { lastG = e.grp; hd = `<div class="bgroup g${e.grp}">${heads[e.grp]}<span>${list.filter(x => x.grp === e.grp).length}</span></div>`; } return hd + this.binPartHTML(e.p, g, shop, e.host, e.lock); }).join('') : `<div class="empty-note ${!B.filter ? 'pick' : ''}">${!B.filter ? (entries.length ? `Pick a part type.<span>${G.bin.length} loose${G.hub && G.lockup ? ' · ' + G.lockup.parts.length + ' in the lockup' : ''}${entries.some(e => e.host) ? ' · ' + entries.filter(e => e.host).length + ' on your other guns' : ''}</span>` : 'No loose parts yet. Strip a spare gun, or buy from Nico’s parts stall.') : entries.length ? 'Nothing here for this filter.' : 'No loose parts yet. Strip a spare gun, or buy from Nico’s parts stall.'}</div>`;
     h += `</div></div></div>`;
@@ -6495,12 +6507,12 @@ const UI = {
     const B = this.bench, shop = B.mode === 'shop', S = stats(x), r = gunRarity(x);
     let btns = '';
     const nLoad = G.loadout.filter(Boolean).length;
-    const sell = `<button class="btn xs" data-act="scrapgun" data-id="${x.id}" title="Sell it for ${scrapValue(x)} gold">Sell</button>`;
-    if (slotIdx >= 0) { if (nLoad > 1) btns += shop ? sell : `<button class="btn xs" data-act="dropgun" data-id="${x.id}">Drop</button>`; }
+    const sell = `<button class="btn xs" data-act="scrapgun" data-id="${x.id}" title="Sell it for ${scrapValue(x)} gold">Sell</button>`, drop = `<button class="btn xs" data-act="dropgun" data-id="${x.id}" title="${G.hub ? 'Put it on the floor here (it stays in the hideout)' : 'Leave it on the ground'}">Drop</button>`;
+    if (slotIdx >= 0) { if (nLoad > 1) btns += shop ? sell + (G.hub ? drop : '') : drop; }
     else if (slotIdx === -2) btns += `<button class="btn xs" data-act="lockout" data-id="${x.id}">Take</button>`;
     else {
       btns += G.loadout.includes(null) ? `<button class="btn xs" data-act="equip" data-id="${x.id}">Equip</button>` : '';
-      btns += shop ? sell : `<button class="btn xs" data-act="dropgun" data-id="${x.id}">Drop</button>`;
+      btns += shop ? sell + (G.hub ? drop : '') : drop;
     }
     return `<div class="rgun ${B.sel === x ? 'sel' : ''}" draggable="true" data-act="sel" data-id="${x.id}" data-tip="${x.id}" ${slotIdx >= 0 ? `data-lslot="${slotIdx}"` : ''} style="border-left-color:${RAR[r].color}">
       <img src="${gunImage(x, 144, 72)}" alt=""><div class="rtx"><div class="rn" style="color:${RAR[r].color}">${slotIdx >= 0 ? `<span class="kslot">${slotIdx + 1}</span> ` : ''}${esc(gunName(x))}</div>
@@ -6530,7 +6542,8 @@ const UI = {
     if (host && p.cursed) stuck = `<div class="stuck">Cursed · stuck on ${esc(gunName(host))}</div>`;
     else if (host && ok.ok && shop) { const fee = unboltFee(p) + (old ? unboltFee(old) : 0); action = `<button class="btn xs gold act move" data-act="bolt" data-id="${p.id}" title="Take it off ${esc(gunName(host))} and put it on ${esc(gunName(g))} · ${fee}g">Move</button>`; }
     else if (!host && ok.ok && shop) action = `<button class="btn xs gold act" data-act="bolt" data-id="${p.id}" title="${old ? 'Replace your ' + esc(partName(old)) + ' · ' + unboltFee(old) + 'g' : 'Bolt it onto ' + esc(gunName(g))}">${old ? 'Swap' : 'Bolt on'}</button>`;
-    const side = host ? '' : shop ? `<button class="btn xs sc" data-act="scrap" data-id="${p.id}" title="Sell for ${v} gold">Sell</button>` : `<button class="btn xs sc" data-act="droppart" data-id="${p.id}">Drop</button>`;
+    const dropB = `<button class="btn xs sc" data-act="droppart" data-id="${p.id}" title="${G.hub ? 'Put it on the floor here (it stays in the hideout)' : 'Leave it on the ground'}">Drop</button>`;
+    const side = host ? '' : shop ? `<button class="btn xs sc" data-act="scrap" data-id="${p.id}" title="Sell for ${v} gold">Sell</button>${G.hub && !lock ? dropB : ''}` : dropB;
     const kind = p.slot === 'barrel' || p.slot === 'accessory' ? (p.uni ? SLOT_NAMES[p.slot] : TYPES[p.type].name + ' ' + SLOT_NAMES[p.slot].toLowerCase()) : SLOT_NAMES[p.slot];
     const comp = ok.ok ? synWouldComplete(g, p) : [];
     return `<div class="bpart ${ok.ok ? '' : 'no'} ${host ? 'attached' : ''} ${lock ? 'inlock' : ''} ${comp.length ? 'syncomp' : ''}" data-act="part" data-id="${p.id}" ${shop && ok.ok ? 'draggable="true"' : ''} ${ok.ok ? '' : `title="${esc(ok.why)}"`} style="border-left-color:${RAR[r].color}">
@@ -6559,16 +6572,27 @@ const UI = {
     }
     $('sheet').innerHTML = `<div class="sheet2">${col(core.slice(0, half))}${col(core.slice(half))}</div><div class="sheet sheetw">${wide.map(row).join('')}</div>${note}`;
   },
+  lockBottom() {
+    const tb = document.querySelector('#bench .tbottom'); if (!tb) return;
+    const B = this.bench, key = (B.sel ? B.sel.id : 0) + ':' + innerWidth + 'x' + innerHeight;
+    if (B.tbKey !== key) { B.tbKey = key; B.tbH = 0; }
+    tb.style.height = ''; const nat = Math.ceil(tb.getBoundingClientRect().height);
+    B.tbH = Math.max(B.tbH || 0, nat); tb.style.height = B.tbH + 'px';
+  },
   renderSyn() {
     const g = this.bench.sel; if (!g || !$('syn')) return;
     const S = stats(g), N = this.previewStats(), B = BRANDS[g.brand];
     const need = [2, 4, S.t3];
     const m = N ? N.matched : S.matched, tier = N ? N.tier : S.tier;
     let h = `<h3>Factory fit <small>${esc(B.name)}</small></h3><div class="sline">${m} of ${S.nslots} parts are ${esc(B.name)}${pipsHTML(m, S.nslots)}${N && N.matched !== S.matched ? ` <span class="d ${N.matched > S.matched ? 'up' : 'down'}">${N.matched > S.matched ? '+1' : '−1'}</span>` : ''}</div>
-      <div class="sline small">Same-brand parts get ×1.4.</div>`;
+      <div class="sline small">Same-brand parts get ×1.25.</div>`;
     h += B.tiers.map((t, i) => `<div class="tier ${tier > i ? 'on' : ''}"><div class="tn">${need[i] === S.nslots && i === 2 ? 'ALL' : need[i]}</div><div><b>${esc(t[0])}</b><span>${esc(t[1])}</span></div></div>`).join('');
-    const sl = (N && N.synList) || S.synList || [];
-    if (sl.length) h += `<div class="synrow">${SYN_ICON}<div>${sl.map(id => `<b title="${esc(SYN_BY[id].desc)}">${esc(SYN_BY[id].name)}</b>`).join(' · ')}<span>${sl.length === 1 ? esc(SYN_BY[sl[0]].desc) : 'Hover a name for what it does.'}</span></div></div>`;
+    const now = S.synList || [], next = N ? (N.synList || []) : now, all = [...new Set([...now, ...next])], found = synFound();
+    if (all.length) {
+      const tag = id => { const s = SYN_BY[id], nm = found.has(id) || now.includes(id) ? s.name : '???'; return !next.includes(id) ? `<s class="lost" title="This change breaks it">${esc(nm)}</s>` : !now.includes(id) ? `<b class="gain" title="${esc(s.desc)}">+ ${esc(nm)}</b>` : `<b title="${esc(s.desc)}">${esc(nm)}</b>`; };
+      const one = all.length === 1 ? SYN_BY[all[0]] : null;
+      h += `<div class="synrow">${SYN_ICON}<div>${all.map(tag).join(' · ')}<span>${one ? (next.includes(one.id) ? esc(one.desc) : 'This change breaks it.') : 'Hover a name for what it does.'}</span></div></div>`;
+    }
     $('syn').innerHTML = h;
   },
   benchHover(e, on) {
@@ -6591,7 +6615,7 @@ const UI = {
       if (se && (!to || !se.contains(to))) { B.hoverSlot = null; changed = true; }
       if (rm && (!to || !rm.contains(to))) { B.hoverRemove = null; changed = true; }
     }
-    if (changed) { this.renderSheet(); this.renderSyn(); }
+    if (changed) { this.renderSheet(); this.renderSyn(); this.lockBottom(); }
   },
   install(p) {
     const B = this.bench, g = B.sel;
@@ -6640,7 +6664,7 @@ const UI = {
   applyFitFx() { // runs after every bench render until shown once
     const F = this.bench.fitPending; if (!F) return;
     const t = document.querySelector(`.ps[data-slot="${F.slot}"]`); if (!t) return;
-    t.classList.add('fitflash'); if (!t.querySelector('.fitpop')) t.insertAdjacentHTML('beforeend', `<div class="fitpop">Factory fit · ×1.4</div>`);
+    t.classList.add('fitflash'); if (!t.querySelector('.fitpop')) t.insertAdjacentHTML('beforeend', `<div class="fitpop">Factory fit · ×1.25</div>`);
     if (F.tier) { const tr = document.querySelectorAll('#syn .tier')[F.tier - 1]; if (tr) tr.classList.add('unlocked'); }
     const syn = document.querySelector('#syn .sline'); if (syn) syn.classList.add('bump');
     clearTimeout(this.fitT); this.fitT = setTimeout(() => { this.bench.fitPending = null; }, 60);
@@ -6690,13 +6714,14 @@ const UI = {
       case 'equip': { const g = this.findItem(id), i = G.loadout.indexOf(null); if (g && i >= 0) this.moveGun(g, { slot: i }); break; }
       case 'unequip': { const g = this.findItem(id); if (g) this.moveGun(g, { stash: true }); break; }
       case 'dropgun': {
-        const g = this.findItem(id); if (!g || shop) break;
+        const g = this.findItem(id); if (!g || (shop && !G.hub) || !(G.loadout.includes(g) || G.stash.includes(g))) break;
         const i = G.loadout.indexOf(g);
         if (i >= 0) { if (G.loadout.filter(Boolean).length <= 1) break; G.loadout[i] = null; if (G.cur === i) G.cur = G.loadout.findIndex(Boolean); }
         else G.stash.splice(G.stash.indexOf(g), 1);
-        dropItem(g); this.toast('Dropped ' + gunName(g) + ' on the ground'); AU.click(); break;
+        if (this.bench.sel === g) this.bench.sel = null;
+        dropItem(g); this.toast('Dropped ' + gunName(g) + (G.hub ? '. It stays here in the hideout.' : ' on the ground')); AU.click(); break;
       }
-      case 'droppart': { const p = this.findItem(id); if (!p || shop || !G.bin.includes(p)) break; G.bin.splice(G.bin.indexOf(p), 1); dropItem(p); B.hover = null; this.toast('Dropped ' + partName(p) + ' on the ground'); AU.click(); break; }
+      case 'droppart': { const p = this.findItem(id); if (!p || (shop && !G.hub) || !G.bin.includes(p)) break; G.bin.splice(G.bin.indexOf(p), 1); dropItem(p); B.hover = null; this.toast('Dropped ' + partName(p) + (G.hub ? '. It stays here in the hideout.' : ' on the ground')); AU.click(); break; }
       case 'upstash': { const c = stashUpCost(); if (!shop || G.gold < c || G.stashUp >= 4) return; G.gold -= c; G.stashUp++; G.stashCap += 1; AU.install(); this.renderBench(); this.goldFx(-c); return; }
       case 'upbin': { const c = binUpCost(); if (!shop || G.gold < c || G.binUp >= 4) return; G.gold -= c; G.binUp++; G.binCap += 4; AU.install(); this.renderBench(); this.goldFx(-c); return; }
       case 'scrapgun': { const g = this.findItem(id); if (!g || !shop || !(G.stash.includes(g) || G.loadout.includes(g))) break; if (G.loadout.includes(g) && G.loadout.filter(Boolean).length <= 1) { this.toast('Keep at least one gun on you.', 'bad'); AU.click(); break; } B.pending = { type: 'scrapgun', id, anchor: 'gun:' + id, gain: scrapValue(g), text: `Sell ${gunName(g)}? Its parts go with it.` }; AU.click(); break; }
@@ -6851,7 +6876,7 @@ const TitleGun = {
       const nm = SLOT_NAMES[sl].toUpperCase();
       c.strokeText(nm, tx, ty - 8); c.fillStyle = '#a29c8f'; c.fillText(nm, tx, ty - 8);
       c.font = '700 15px "Chakra Petch", sans-serif';
-      const sub = partName(p) + (p.brand === g.brand ? '  ×1.4' : '');
+      const sub = partName(p) + (p.brand === g.brand ? '  ×1.25' : '');
       c.strokeText(sub, tx, ty + 9); c.fillStyle = RAR[p.rarity].color; c.fillText(sub, tx, ty + 9);
     }
     // body caption
@@ -6938,7 +6963,7 @@ function boot() {
   UI.showTitle();
   requestAnimationFrame(loop);
   // handle for testing / tinkering from the console
-  window.IGP = { G, get P() { return P; }, UI, AU, CURSE_SHIFTS, curseShift, synBounceWall, SYN, SYN_BY, synergiesOn, synFound, synScan, synSave, synWouldComplete, synSlots, synRate, FIT, curseRoll, makeCursed, curseUpdate, upPerk, upcycleRarity, upcycleMake, upcycleOk, scrapValue, waveScale, wantedHpMul, spawnTick, UP_MAX, UP_COST, rankDiamonds, TYPES, fireGun, bulletHit, explode, startReload, itemCard, gunRarity, WORLD, CURSES, gunName, missionLines, navTarget, losClear, genMissions, startHub, leaveHub, genGemOffers, buyUpgrade, upCost, trackRank, STORES, HUB, LEGENDARIES, offhandGun, legFx, bossForStage, updateWanted, BOSSES, isFinalStage, LEGENDARIES, offhandGun, legFx, makeGun, makePart, stats, computeStats, input, update, draw, newRun, startStage, enterPortal, summonBoss, killEnemy, spawnEnemy, slotAllowed, touch, LEG, BRANDS, SLOTS, ZOOM: () => ZOOM, diffNow, itemLevel, canInstall, previewInstall, doInteract, interactDown, interactUp, nextStage, gunRarity, dropLoot, findInteract, unboltFee, enemyLevel, costScale, hurtPlayer, stats };
+  window.IGP = { G, get P() { return P; }, UI, AU, enemyCap, findInteract, collectLoot, updatePickups, CURSE_SHIFTS, curseShift, synBounceWall, SYN, SYN_BY, synergiesOn, synFound, synScan, synSave, synWouldComplete, synSlots, synRate, FIT, curseRoll, makeCursed, curseUpdate, upPerk, upcycleRarity, upcycleMake, upcycleOk, scrapValue, waveScale, wantedHpMul, spawnTick, UP_MAX, UP_COST, rankDiamonds, TYPES, fireGun, bulletHit, explode, startReload, itemCard, gunRarity, WORLD, CURSES, gunName, missionLines, navTarget, losClear, genMissions, startHub, leaveHub, genGemOffers, buyUpgrade, upCost, trackRank, STORES, HUB, LEGENDARIES, offhandGun, legFx, bossForStage, updateWanted, BOSSES, isFinalStage, LEGENDARIES, offhandGun, legFx, makeGun, makePart, stats, computeStats, input, update, draw, newRun, startStage, enterPortal, summonBoss, killEnemy, spawnEnemy, slotAllowed, touch, LEG, BRANDS, SLOTS, ZOOM: () => ZOOM, diffNow, itemLevel, canInstall, previewInstall, doInteract, interactDown, interactUp, nextStage, gunRarity, dropLoot, findInteract, unboltFee, enemyLevel, costScale, hurtPlayer, stats };
 }
 boot();
 

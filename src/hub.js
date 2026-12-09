@@ -147,7 +147,7 @@ function dropGems(x, y, n) {
 // ---------------- the hideout world ----------------
 function startHub() {
   G.hub = true; G.state = 'play'; G.blds = []; G.lootables = []; G.missions = []; G.fog = null;
-  G.enemies = []; G.bullets = []; G.ebullets = []; G.pickups = []; G.loot = []; G.fx = []; G.texts = []; G.boss = null; G.hazards = []; G.wanted = null; G.chests = [];
+  G.enemies = []; G.bullets = []; G.ebullets = []; G.pickups = []; G.loot = (G.hubFloor || []).map(L => ({ ...L, t: 1, vx: 0, vy: 0, vz: 0, z: 0 })); G.hubFloor = null; G.fx = []; G.texts = []; G.boss = null; G.hazards = []; G.wanted = null; G.chests = [];
   G.eHold = null; G.leaveWarn = -99;
   legReset();
   genHub();
@@ -193,6 +193,7 @@ function genHub() {
   });
 }
 function leaveHub() {
+  G.hubFloor = G.loot.filter(L => !L.dead); // things left on the hideout floor wait there
   G.hub = false; G.walls = []; G.bounds = null; G.stations = [];
   nextStage();
 }

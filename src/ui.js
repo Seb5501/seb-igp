@@ -86,7 +86,7 @@ function partCompareHTML(p, g) {
   const A = stats(g), B = previewInstall(g, p);
   const rows = statRows(A, B).map(r => [r, deltaSpan(r, A, B)]).filter(x => x[1]);
   const cur = g.parts[p.slot];
-  return `<div class="cmp-head">On your <b style="color:${RAR[gunRarity(g)].color}">${esc(gunName(g))}</b>${cur ? ' (replacing ' + esc(partName(cur)) + ')' : ''}${p.brand === g.brand ? ' · <span class="g">factory fit ×1.4</span>' : ''}</div>
+  return `<div class="cmp-head">On your <b style="color:${RAR[gunRarity(g)].color}">${esc(gunName(g))}</b>${cur ? ' (replacing ' + esc(partName(cur)) + ')' : ''}${p.brand === g.brand ? ' · <span class="g">factory fit ×1.25</span>' : ''}</div>
     <div class="sheet cmp">${rows.length ? rows.map(([r, d]) => `<span class="k">${r[0]}</span><span class="v">${esc(r[1](B))}</span>${d}`).join('') : '<span class="k">No stat change</span><span></span><span></span>'}</div>`;
 }
 
@@ -110,7 +110,7 @@ function partCard(p, o = {}) {
   <div class="c-sub">${RAR[r].name} · ${esc(partSub(p))}</div>
   <img class="c-img" style="max-width:150px" src="${partImage(p, 150, 90)}" alt="">
   ${modsHTML(p)}${partExtra(p)}
-  ${p.cursed ? '' : `<div class="c-fit">Factory fit on ${esc(BRANDS[p.brand].name)} guns: bonuses ×1.4</div>`}${o.note ? `<div class="c-fit">${esc(o.note)}</div>` : ''}${o.cmp ? partCompareHTML(p, o.cmp) : ''}</div>`;
+  ${p.cursed ? '' : `<div class="c-fit">Factory fit on ${esc(BRANDS[p.brand].name)} guns: bonuses ×1.25</div>`}${o.note ? `<div class="c-fit">${esc(o.note)}</div>` : ''}${o.cmp ? partCompareHTML(p, o.cmp) : ''}</div>`;
 }
 function statGrid(S) {
   const cells = [['DMG', fmtNum(S.dmg) + (S.pellets > 1 ? '×' + S.pellets : '')], ['RATE', S.rate.toFixed(1)], ['MAG', S.mag], ['RELOAD', S.reload.toFixed(1) + 's'], ['ACC', S.acc], ['CRIT', pct(S.crit)]];
@@ -460,7 +460,7 @@ const UI = {
     h += `</div>`;
     $('bench').innerHTML = h;
     for (const id in keep) if ($(id)) $(id).scrollTop = keep[id];
-    this.renderSheet(); this.renderSyn();
+    this.renderSheet(); this.renderSyn(); this.lockBottom();
     if (B.flashSlot) { const t = document.querySelector(`.ps[data-slot="${B.flashSlot}"]`); if (t) t.classList.add('flash'); B.flashSlot = null; }
     this.applyFitFx();
   },
@@ -506,7 +506,7 @@ const UI = {
     const grp = e => e.host ? 2 : !canInstall(g, e.p).ok ? 3 : e.p.brand === g.brand ? 0 : 1;
     list.forEach(e => { e.grp = grp(e); e.fit = canInstall(g, e.p).ok; });
     list.sort((a, b) => (a.grp - b.grp) || (b.fit - a.fit) || ((b.p.brand === g.brand) - (a.p.brand === g.brand)) || (b.p.rarity - a.p.rarity) || (SLOTS.indexOf(a.p.slot) - SLOTS.indexOf(b.p.slot)));
-    const heads = [`${esc(BRANDS[g.brand].name)} parts · factory fit ×1.4`, 'Other brands', 'On other guns', "Doesn't fit this gun"];
+    const heads = [`${esc(BRANDS[g.brand].name)} parts · factory fit ×1.25`, 'Other brands', 'On other guns', "Doesn't fit this gun"];
     let lastG = -1;
     h += list.length ? list.map(e => { let hd = ''; if (e.grp !== lastG) { lastG = e.grp; hd = `<div class="bgroup g${e.grp}">${heads[e.grp]}<span>${list.filter(x => x.grp === e.grp).length}</span></div>`; } return hd + this.binPartHTML(e.p, g, shop, e.host, e.lock); }).join('') : `<div class="empty-note ${!B.filter ? 'pick' : ''}">${!B.filter ? (entries.length ? `Pick a part type.<span>${G.bin.length} loose${G.hub && G.lockup ? ' · ' + G.lockup.parts.length + ' in the lockup' : ''}${entries.some(e => e.host) ? ' · ' + entries.filter(e => e.host).length + ' on your other guns' : ''}</span>` : 'No loose parts yet. Strip a spare gun, or buy from Nico’s parts stall.') : entries.length ? 'Nothing here for this filter.' : 'No loose parts yet. Strip a spare gun, or buy from Nico’s parts stall.'}</div>`;
     h += `</div></div></div>`;
@@ -782,12 +782,12 @@ const UI = {
     const B = this.bench, shop = B.mode === 'shop', S = stats(x), r = gunRarity(x);
     let btns = '';
     const nLoad = G.loadout.filter(Boolean).length;
-    const sell = `<button class="btn xs" data-act="scrapgun" data-id="${x.id}" title="Sell it for ${scrapValue(x)} gold">Sell</button>`;
-    if (slotIdx >= 0) { if (nLoad > 1) btns += shop ? sell : `<button class="btn xs" data-act="dropgun" data-id="${x.id}">Drop</button>`; }
+    const sell = `<button class="btn xs" data-act="scrapgun" data-id="${x.id}" title="Sell it for ${scrapValue(x)} gold">Sell</button>`, drop = `<button class="btn xs" data-act="dropgun" data-id="${x.id}" title="${G.hub ? 'Put it on the floor here (it stays in the hideout)' : 'Leave it on the ground'}">Drop</button>`;
+    if (slotIdx >= 0) { if (nLoad > 1) btns += shop ? sell + (G.hub ? drop : '') : drop; }
     else if (slotIdx === -2) btns += `<button class="btn xs" data-act="lockout" data-id="${x.id}">Take</button>`;
     else {
       btns += G.loadout.includes(null) ? `<button class="btn xs" data-act="equip" data-id="${x.id}">Equip</button>` : '';
-      btns += shop ? sell : `<button class="btn xs" data-act="dropgun" data-id="${x.id}">Drop</button>`;
+      btns += shop ? sell + (G.hub ? drop : '') : drop;
     }
     return `<div class="rgun ${B.sel === x ? 'sel' : ''}" draggable="true" data-act="sel" data-id="${x.id}" data-tip="${x.id}" ${slotIdx >= 0 ? `data-lslot="${slotIdx}"` : ''} style="border-left-color:${RAR[r].color}">
       <img src="${gunImage(x, 144, 72)}" alt=""><div class="rtx"><div class="rn" style="color:${RAR[r].color}">${slotIdx >= 0 ? `<span class="kslot">${slotIdx + 1}</span> ` : ''}${esc(gunName(x))}</div>
@@ -817,7 +817,8 @@ const UI = {
     if (host && p.cursed) stuck = `<div class="stuck">Cursed · stuck on ${esc(gunName(host))}</div>`;
     else if (host && ok.ok && shop) { const fee = unboltFee(p) + (old ? unboltFee(old) : 0); action = `<button class="btn xs gold act move" data-act="bolt" data-id="${p.id}" title="Take it off ${esc(gunName(host))} and put it on ${esc(gunName(g))} · ${fee}g">Move</button>`; }
     else if (!host && ok.ok && shop) action = `<button class="btn xs gold act" data-act="bolt" data-id="${p.id}" title="${old ? 'Replace your ' + esc(partName(old)) + ' · ' + unboltFee(old) + 'g' : 'Bolt it onto ' + esc(gunName(g))}">${old ? 'Swap' : 'Bolt on'}</button>`;
-    const side = host ? '' : shop ? `<button class="btn xs sc" data-act="scrap" data-id="${p.id}" title="Sell for ${v} gold">Sell</button>` : `<button class="btn xs sc" data-act="droppart" data-id="${p.id}">Drop</button>`;
+    const dropB = `<button class="btn xs sc" data-act="droppart" data-id="${p.id}" title="${G.hub ? 'Put it on the floor here (it stays in the hideout)' : 'Leave it on the ground'}">Drop</button>`;
+    const side = host ? '' : shop ? `<button class="btn xs sc" data-act="scrap" data-id="${p.id}" title="Sell for ${v} gold">Sell</button>${G.hub && !lock ? dropB : ''}` : dropB;
     const kind = p.slot === 'barrel' || p.slot === 'accessory' ? (p.uni ? SLOT_NAMES[p.slot] : TYPES[p.type].name + ' ' + SLOT_NAMES[p.slot].toLowerCase()) : SLOT_NAMES[p.slot];
     const comp = ok.ok ? synWouldComplete(g, p) : [];
     return `<div class="bpart ${ok.ok ? '' : 'no'} ${host ? 'attached' : ''} ${lock ? 'inlock' : ''} ${comp.length ? 'syncomp' : ''}" data-act="part" data-id="${p.id}" ${shop && ok.ok ? 'draggable="true"' : ''} ${ok.ok ? '' : `title="${esc(ok.why)}"`} style="border-left-color:${RAR[r].color}">
@@ -846,16 +847,27 @@ const UI = {
     }
     $('sheet').innerHTML = `<div class="sheet2">${col(core.slice(0, half))}${col(core.slice(half))}</div><div class="sheet sheetw">${wide.map(row).join('')}</div>${note}`;
   },
+  lockBottom() {
+    const tb = document.querySelector('#bench .tbottom'); if (!tb) return;
+    const B = this.bench, key = (B.sel ? B.sel.id : 0) + ':' + innerWidth + 'x' + innerHeight;
+    if (B.tbKey !== key) { B.tbKey = key; B.tbH = 0; }
+    tb.style.height = ''; const nat = Math.ceil(tb.getBoundingClientRect().height);
+    B.tbH = Math.max(B.tbH || 0, nat); tb.style.height = B.tbH + 'px';
+  },
   renderSyn() {
     const g = this.bench.sel; if (!g || !$('syn')) return;
     const S = stats(g), N = this.previewStats(), B = BRANDS[g.brand];
     const need = [2, 4, S.t3];
     const m = N ? N.matched : S.matched, tier = N ? N.tier : S.tier;
     let h = `<h3>Factory fit <small>${esc(B.name)}</small></h3><div class="sline">${m} of ${S.nslots} parts are ${esc(B.name)}${pipsHTML(m, S.nslots)}${N && N.matched !== S.matched ? ` <span class="d ${N.matched > S.matched ? 'up' : 'down'}">${N.matched > S.matched ? '+1' : '−1'}</span>` : ''}</div>
-      <div class="sline small">Same-brand parts get ×1.4.</div>`;
+      <div class="sline small">Same-brand parts get ×1.25.</div>`;
     h += B.tiers.map((t, i) => `<div class="tier ${tier > i ? 'on' : ''}"><div class="tn">${need[i] === S.nslots && i === 2 ? 'ALL' : need[i]}</div><div><b>${esc(t[0])}</b><span>${esc(t[1])}</span></div></div>`).join('');
-    const sl = (N && N.synList) || S.synList || [];
-    if (sl.length) h += `<div class="synrow">${SYN_ICON}<div>${sl.map(id => `<b title="${esc(SYN_BY[id].desc)}">${esc(SYN_BY[id].name)}</b>`).join(' · ')}<span>${sl.length === 1 ? esc(SYN_BY[sl[0]].desc) : 'Hover a name for what it does.'}</span></div></div>`;
+    const now = S.synList || [], next = N ? (N.synList || []) : now, all = [...new Set([...now, ...next])], found = synFound();
+    if (all.length) {
+      const tag = id => { const s = SYN_BY[id], nm = found.has(id) || now.includes(id) ? s.name : '???'; return !next.includes(id) ? `<s class="lost" title="This change breaks it">${esc(nm)}</s>` : !now.includes(id) ? `<b class="gain" title="${esc(s.desc)}">+ ${esc(nm)}</b>` : `<b title="${esc(s.desc)}">${esc(nm)}</b>`; };
+      const one = all.length === 1 ? SYN_BY[all[0]] : null;
+      h += `<div class="synrow">${SYN_ICON}<div>${all.map(tag).join(' · ')}<span>${one ? (next.includes(one.id) ? esc(one.desc) : 'This change breaks it.') : 'Hover a name for what it does.'}</span></div></div>`;
+    }
     $('syn').innerHTML = h;
   },
   benchHover(e, on) {
@@ -878,7 +890,7 @@ const UI = {
       if (se && (!to || !se.contains(to))) { B.hoverSlot = null; changed = true; }
       if (rm && (!to || !rm.contains(to))) { B.hoverRemove = null; changed = true; }
     }
-    if (changed) { this.renderSheet(); this.renderSyn(); }
+    if (changed) { this.renderSheet(); this.renderSyn(); this.lockBottom(); }
   },
   install(p) {
     const B = this.bench, g = B.sel;
@@ -927,7 +939,7 @@ const UI = {
   applyFitFx() { // runs after every bench render until shown once
     const F = this.bench.fitPending; if (!F) return;
     const t = document.querySelector(`.ps[data-slot="${F.slot}"]`); if (!t) return;
-    t.classList.add('fitflash'); if (!t.querySelector('.fitpop')) t.insertAdjacentHTML('beforeend', `<div class="fitpop">Factory fit · ×1.4</div>`);
+    t.classList.add('fitflash'); if (!t.querySelector('.fitpop')) t.insertAdjacentHTML('beforeend', `<div class="fitpop">Factory fit · ×1.25</div>`);
     if (F.tier) { const tr = document.querySelectorAll('#syn .tier')[F.tier - 1]; if (tr) tr.classList.add('unlocked'); }
     const syn = document.querySelector('#syn .sline'); if (syn) syn.classList.add('bump');
     clearTimeout(this.fitT); this.fitT = setTimeout(() => { this.bench.fitPending = null; }, 60);
@@ -977,13 +989,14 @@ const UI = {
       case 'equip': { const g = this.findItem(id), i = G.loadout.indexOf(null); if (g && i >= 0) this.moveGun(g, { slot: i }); break; }
       case 'unequip': { const g = this.findItem(id); if (g) this.moveGun(g, { stash: true }); break; }
       case 'dropgun': {
-        const g = this.findItem(id); if (!g || shop) break;
+        const g = this.findItem(id); if (!g || (shop && !G.hub) || !(G.loadout.includes(g) || G.stash.includes(g))) break;
         const i = G.loadout.indexOf(g);
         if (i >= 0) { if (G.loadout.filter(Boolean).length <= 1) break; G.loadout[i] = null; if (G.cur === i) G.cur = G.loadout.findIndex(Boolean); }
         else G.stash.splice(G.stash.indexOf(g), 1);
-        dropItem(g); this.toast('Dropped ' + gunName(g) + ' on the ground'); AU.click(); break;
+        if (this.bench.sel === g) this.bench.sel = null;
+        dropItem(g); this.toast('Dropped ' + gunName(g) + (G.hub ? '. It stays here in the hideout.' : ' on the ground')); AU.click(); break;
       }
-      case 'droppart': { const p = this.findItem(id); if (!p || shop || !G.bin.includes(p)) break; G.bin.splice(G.bin.indexOf(p), 1); dropItem(p); B.hover = null; this.toast('Dropped ' + partName(p) + ' on the ground'); AU.click(); break; }
+      case 'droppart': { const p = this.findItem(id); if (!p || (shop && !G.hub) || !G.bin.includes(p)) break; G.bin.splice(G.bin.indexOf(p), 1); dropItem(p); B.hover = null; this.toast('Dropped ' + partName(p) + (G.hub ? '. It stays here in the hideout.' : ' on the ground')); AU.click(); break; }
       case 'upstash': { const c = stashUpCost(); if (!shop || G.gold < c || G.stashUp >= 4) return; G.gold -= c; G.stashUp++; G.stashCap += 1; AU.install(); this.renderBench(); this.goldFx(-c); return; }
       case 'upbin': { const c = binUpCost(); if (!shop || G.gold < c || G.binUp >= 4) return; G.gold -= c; G.binUp++; G.binCap += 4; AU.install(); this.renderBench(); this.goldFx(-c); return; }
       case 'scrapgun': { const g = this.findItem(id); if (!g || !shop || !(G.stash.includes(g) || G.loadout.includes(g))) break; if (G.loadout.includes(g) && G.loadout.filter(Boolean).length <= 1) { this.toast('Keep at least one gun on you.', 'bad'); AU.click(); break; } B.pending = { type: 'scrapgun', id, anchor: 'gun:' + id, gain: scrapValue(g), text: `Sell ${gunName(g)}? Its parts go with it.` }; AU.click(); break; }
@@ -1138,7 +1151,7 @@ const TitleGun = {
       const nm = SLOT_NAMES[sl].toUpperCase();
       c.strokeText(nm, tx, ty - 8); c.fillStyle = '#a29c8f'; c.fillText(nm, tx, ty - 8);
       c.font = '700 15px "Chakra Petch", sans-serif';
-      const sub = partName(p) + (p.brand === g.brand ? '  ×1.4' : '');
+      const sub = partName(p) + (p.brand === g.brand ? '  ×1.25' : '');
       c.strokeText(sub, tx, ty + 9); c.fillStyle = RAR[p.rarity].color; c.fillText(sub, tx, ty + 9);
     }
     // body caption
