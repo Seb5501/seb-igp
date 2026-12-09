@@ -187,6 +187,8 @@ function computeStats(g) {
   S.elem = elem;
   S.elemChance = elem && elem !== 'explosive' ? clamp(T.proc * (bm.elem || 1) * Math.max(0, 1 + sum.elem), 0, 1) : 0;
   S.elemDmg = (bm.elemDmg || 1) * Math.max(.2, 1 + sum.elemDmg);
+  const syn = typeof synergiesOn === 'function' && !g.enemyGun ? synergiesOn(g) : []; // synergies: a gun plus two specific parts
+  S.synList = syn; S.syn = null; if (syn.length) { S.syn = {}; for (const id of syn) S.syn[id] = true; }
   S.fx = fx; S.up = U ? U.up : {}; S.tier = tier; S.matched = matched; S.nslots = slots.length; S.t3 = t3;
   // DPS estimate (for comparing)
   // rough value of legendary effects, so the compare cards rank them sensibly
@@ -195,6 +197,7 @@ function computeStats(g) {
   if (fx.cursed) for (const k in CURSES) if (fx[k]) legK *= CURSES[k].dps;
   const UP_DPS = { scrapjaw6: 1.15, dravek6: 1.05, helix6: 1.15, gravewood6: 1.1, aetherion6: 1.12, tossco6: 1.1, blastwerk3: 1.12, blastwerk6: 1.15, zavod6: 1.08, pistol3: 1.25, pistol6: 1.1, smg6: 1.15, shotgun6: 1.2, launcher6: 1.33 };
   for (const k in UP_DPS) if (S.up[k]) legK *= UP_DPS[k];
+  for (const id of syn) legK *= SYN_BY[id].dps;
   const perShot = S.dmg * S.pellets * (1 + S.crit * (S.critDmg - 1)) * legK;
   const effRate = S.rate * (B.spin ? 1.15 : 1);
   const cycle = fx.infinite ? S.mag / effRate : S.mag / effRate + S.reload;

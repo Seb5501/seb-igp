@@ -762,6 +762,38 @@ kbd { font: 600 11px "Chakra Petch", sans-serif; border: 1px solid #ffffff55; bo
 .upc-go.btn.gold { background: #123a31; border-color: var(--sc); color: #bff5e6; }
 .upc-go.btn.gold:not([disabled]):hover { background: #1a5245; }
 .ammo-place > .ammo-list { max-width: 1080px; }
+/* v15: synergies (cyan, shimmering) and the synergy book */
+:root { --syn: #5fe3ff; }
+.synico { width: 1em; height: 1em; vertical-align: -.14em; flex: none; }
+.ps.synpart { border-color: var(--syn) !important; box-shadow: 0 0 0 1px #5fe3ff66, 0 0 16px #5fe3ff40; position: relative; overflow: hidden; }
+.ps.synpart::after, .bpart.syncomp::after, .offer.syncomp::after { content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+  background: linear-gradient(110deg, transparent 35%, #5fe3ff22 45%, #ffffff30 50%, #5fe3ff22 55%, transparent 65%); background-size: 260% 100%; animation: synSheen 2.6s linear infinite; }
+@keyframes synSheen { from { background-position: 130% 0; } to { background-position: -130% 0; } }
+.ps .synl { color: var(--syn); margin-left: 6px; font-style: normal; filter: drop-shadow(0 0 4px #5fe3ff); }
+.ps.synflash { animation: synFlash 1.1s ease-out 2; }
+@keyframes synFlash { 0% { box-shadow: 0 0 0 3px #fff, 0 0 40px #5fe3ff; } 100% { box-shadow: 0 0 0 1px #5fe3ff66, 0 0 16px #5fe3ff40; } }
+.bpart.syncomp, .offer.syncomp { border-color: var(--syn) !important; box-shadow: 0 0 12px #5fe3ff40; position: relative; }
+.syntag { color: var(--syn); font-size: 11.5px; font-weight: 700; display: flex; align-items: center; gap: 4px; margin-top: 2px; }
+.c-syn { color: var(--syn); font-weight: 700; font-size: 12.5px; display: flex; align-items: center; gap: 5px; margin-top: 4px; }
+.synrow { display: flex; gap: 8px; align-items: flex-start; color: var(--syn); border-top: 1px solid #1d4a55; margin-top: 6px; padding-top: 6px; font-size: 12.5px; }
+.synrow .synico { margin-top: 2px; } .synrow b { color: var(--syn); cursor: help; } .synrow span { display: block; color: #bfe9f2; font-size: 11.5px; }
+.toast.syn { border-left-color: var(--syn); box-shadow: 0 0 22px #5fe3ff40; } .toast.syn .tn { color: #e6fbff; }
+.bookbtn { order: -1; margin-right: 12px; color: var(--syn); border-color: #1d5a66; background: #0c1b20; display: inline-flex; align-items: center; gap: 6px; }
+.bookbtn.on, .bookbtn:hover { background: #10323b; border-color: var(--syn); }
+.placebody.book-place { display: flex; flex-direction: column; gap: 12px; min-height: 0; overflow: hidden; background: radial-gradient(ellipse at 50% 0%, #0d3440 0%, transparent 65%), #15181dee; }
+.book-place > * { max-width: 1500px; width: 100%; margin: 0 auto; }
+.book-head { display: flex; align-items: center; gap: 12px; } .book-head h3 { margin: 0; color: var(--syn); font-size: 22px; display: flex; align-items: center; gap: 8px; } .book-head .bk-count { color: #9fdbe8; } .book-head .spacer { flex: 1; }
+.book-grid { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; align-content: start; padding-right: 4px; }
+.bk { background: #0e161a; border: 2px solid #1f4a55; border-radius: 8px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; }
+.bk .bk-n { font-family: var(--stencil); font-size: 19px; color: var(--syn); }
+.bk .bk-r { font-size: 12px; color: #9fdbe8; font-weight: 700; }
+.bk .bk-d { font-size: 12.5px; color: #e6f6fa; }
+.bk .bk-on { font-size: 11.5px; color: var(--gold); }
+.bk.live { border-color: var(--syn); box-shadow: 0 0 14px #5fe3ff33; }
+.bk.unk { border-style: dashed; border-color: #2b3540; background: #0f1215; } .bk.unk .bk-n { color: #56606b; } .bk.unk .bk-c { font-size: 12.5px; color: #a7b0ba; font-style: italic; }
+.upc-out.q em { font-style: normal; font-size: 11.5px; font-weight: 700; opacity: .85; }
+.upc-out.jackpot { animation: upPop .6s cubic-bezier(.2, 1.6, .4, 1), upJack 1.2s ease-in-out .6s 3; }
+@keyframes upJack { 0%, 100% { box-shadow: 0 0 26px color-mix(in srgb, var(--rc) 45%, transparent); } 50% { box-shadow: 0 0 60px var(--rc), 0 0 0 4px #fff; } }
 
 </style>
 </head>
@@ -849,7 +881,7 @@ kbd { font: 600 11px "Chakra Petch", sans-serif; border: 1px solid #ffffff55; bo
           <li>Kill the boss and the portal opens. <b>No new enemies spawn after that</b>, so loot up and step through to <b>the Hideout</b>.</li>
         </ol>
         <h3>The Hideout</h3>
-        <p>Between stages you walk around the Hideout. Press <b>Tab</b> to open your inventory: here you bolt, swap and unbolt parts, and everything in your <b>lockup</b> chest (guns and parts) is right there too. Press E at a counter: <b>Nico's parts stall</b> and <b>Lady Lux's gun rack</b> sell stolen goods (pay to restock them) and expand your bin and stash, <b>Boomtown Ammo</b> sells ammo and capacity, <b>Doc Stitches</b> sells hearts and armor, <b>Madame Violet</b> sells gems and tunes any brand or gun type you pick, and <b>the Upcycler</b> turns 4 parts (or 4 spare guns) into 1 better one for free. Tab or Esc closes any menu.</p>
+        <p>Between stages you walk around the Hideout. Press <b>Tab</b> to open your inventory: here you bolt, swap and unbolt parts, and everything in your <b>lockup</b> chest (guns and parts) is right there too. Press E at a counter: <b>Nico's parts stall</b> and <b>Lady Lux's gun rack</b> sell stolen goods (pay to restock them) and expand your bin and stash, <b>Boomtown Ammo</b> sells ammo and capacity, <b>Doc Stitches</b> sells hearts and armor, <b>Madame Violet</b> sells gems and tunes any brand or gun type you pick, and <b>the Upcycler</b> turns 4 parts (or 4 spare guns) into 1 better one for free (sometimes a lot better). Tab or Esc closes any menu.</p>
         <h3>Gems</h3>
         <p>Elites sometimes drop a purple <b>gem</b>; missions and bosses drop more, lockers rarely hold one, and Madame Violet sells them for gold (pricier with each one you buy per visit). She tunes any <b>brand</b> or <b>gun type</b> you pick, up to rank 6. Ranks 3 and 6 unlock a perk unique to that brand or type (Double Tap for pistols, Warm Barrels for Zavod, and so on). Gems are scarce, so they go furthest on the one or two you actually use.</p>
         <h3>The goal</h3>
@@ -864,7 +896,7 @@ kbd { font: 600 11px "Chakra Petch", sans-serif; border: 1px solid #ffffff55; bo
         <h3>Legendary parts</h3>
         <p>Legendaries fit any gun and each one does something no brand or part can: boomerang shots, black holes, ghost allies, a third eye that copies your shots, slowed time, a second gun firing from your other hand, and more. They are very rare.</p>
         <h3 style="color:#ff2e63">Cursed parts</h3>
-        <p>Just as rare as legendaries. A cursed part fits any gun and comes with huge, erratic numbers that <b>reshuffle every few seconds</b>, plus one unhinged effect: wild damage, stray shots, a gun that fires on its own, double ammo use, jams, or a random element every shot. <b>Once you bolt it on, it never comes off.</b> The gun is cursed for good.</p>
+        <p>Just as rare as legendaries. A cursed part fits any gun and comes with huge, erratic numbers that reshuffle: <b>Restless</b> ones every few seconds, <b>Fickle</b> ones every reload, <b>Frenzied</b> ones with every shot, plus one unhinged effect: wild damage, stray shots, a gun that fires on its own, double ammo use, jams, or a random element every shot. <b>Once you bolt it on, it never comes off.</b> The gun is cursed for good.</p>
         <h3>Time is the enemy</h3>
         <p>Difficulty grows with time and with every stage: <b>coeff = (1 + 0.1012 × minutes) × 1.15<sup>stages</sup></b>. It sets the <b>enemy level</b> (1 + (coeff − 1) / 0.33), how fast enemies arrive, their gold, and Hideout prices (base × coeff<sup>1.25</sup>). Time stops while paused, in the inventory and in the Hideout.</p>
         <h3>Levels</h3>
@@ -883,7 +915,9 @@ kbd { font: 600 11px "Chakra Petch", sans-serif; border: 1px solid #ffffff55; bo
         <p>The <b>body</b> sets the brand, the weapon type and the brand's gimmick. Seven slots bolt onto it: <b>barrel</b>, <b>magazine</b>, <b>grip</b>, <b>sight</b>, <b>stock</b>, <b>accessory</b> and <b>element chip</b>. Barrels and accessories only fit their own weapon type. The accessory sets the gun's prefix (Ferocious, Feral, Stabby…).</p>
         <p><b>Rarity comes from the parts.</b> A gun is whatever rarity most of its parts are (4 blue and 2 white make a blue gun; ties round up). A legendary part makes it legendary and a cursed part makes it cursed. Swap parts and the rarity changes with them.</p>
         <h3>Factory fit</h3>
-        <p>A part from the <b>same brand</b> as the body gets <b>×1.5</b> to all its bonuses. Match 2, 4, and every slot (max 6) to unlock that brand's three set bonuses.</p>
+        <p>A part from the <b>same brand</b> as the body gets <b>×1.4</b> to all its bonuses. Match 2, 4, and every slot (max 6) to unlock that brand's three set bonuses.</p>
+        <h3 style="color:#5fe3ff">Synergies</h3>
+        <p>Some guns turn strange with two very specific parts from <b>other brands</b>. Bolt on the right pair and both slots light up cyan: you found a <b>synergy</b>. There are 24 to find. Your <b>synergy book</b> (top left of the inventory) keeps every one you've found, across runs, and has a clue for each one you haven't.</p>
         <h3>Elements</h3>
         <p><span style="color:#ff6a2b">Incendiary</span> melts flesh (red bars) · <span style="color:#9be32e">Corrosive</span> melts armor (yellow bars) · <span style="color:#5fb8ff">Shock</span> shreds shields (blue bars) · <span style="color:#aef0ff">Cryo</span> slows · <span style="color:#c66bff">Slag</span> makes them take +50% from everything else. Big damage numbers mean a weakness; small grey ones mean a resistance. <b>Robots carry yellow (armor) health bars</b>, so bring corrosive.</p>
         <h3>Enemies have habits</h3>
@@ -963,7 +997,7 @@ const LOOT_POOLS = {
 const SLOTS = ['barrel', 'mag', 'grip', 'sight', 'stock', 'accessory', 'element'];
 const SLOT_NAMES = { barrel: 'Barrel', mag: 'Magazine', grip: 'Grip', sight: 'Sight', stock: 'Stock', accessory: 'Accessory', element: 'Element Chip' };
 const SLOT_WEIGHTS = { barrel: 17, mag: 16, grip: 16, sight: 14, stock: 12, accessory: 14, element: 11 };
-const FIT = 1.5; // matched-brand part multiplier ("Factory Fit")
+const FIT = 1.4; // matched-brand part multiplier ("Factory Fit"; 1.5 until v15, trimmed so synergies can compete)
 
 // Base stats for each weapon type (level 1, no parts)
 const TYPES = {
@@ -1027,7 +1061,7 @@ const BRANDS = {
       sight:  ['Exec Scope',     { crit: .06, critDmg: .25 }],
       stock:  ['Skeleton Stock', { spread: -.1, move: .08 }],
     },
-    tiers: [['Synergy', 'Accuracy converges 2x faster'], ['Leverage', '+25% crit chance at full accuracy'], ['Hostile Takeover', 'At full accuracy, shots ricochet to another enemy']],
+    tiers: [['Calibrated', 'Accuracy converges 2x faster'], ['Leverage', '+25% crit chance at full accuracy'], ['Hostile Takeover', 'At full accuracy, shots ricochet to another enemy']],
   },
   gravewood: {
     name: 'Gravewood & Sons', motto: 'More gun than you deserve.',
@@ -1467,6 +1501,8 @@ function computeStats(g) {
   S.elem = elem;
   S.elemChance = elem && elem !== 'explosive' ? clamp(T.proc * (bm.elem || 1) * Math.max(0, 1 + sum.elem), 0, 1) : 0;
   S.elemDmg = (bm.elemDmg || 1) * Math.max(.2, 1 + sum.elemDmg);
+  const syn = typeof synergiesOn === 'function' && !g.enemyGun ? synergiesOn(g) : []; // synergies: a gun plus two specific parts
+  S.synList = syn; S.syn = null; if (syn.length) { S.syn = {}; for (const id of syn) S.syn[id] = true; }
   S.fx = fx; S.up = U ? U.up : {}; S.tier = tier; S.matched = matched; S.nslots = slots.length; S.t3 = t3;
   // DPS estimate (for comparing)
   // rough value of legendary effects, so the compare cards rank them sensibly
@@ -1475,6 +1511,7 @@ function computeStats(g) {
   if (fx.cursed) for (const k in CURSES) if (fx[k]) legK *= CURSES[k].dps;
   const UP_DPS = { scrapjaw6: 1.15, dravek6: 1.05, helix6: 1.15, gravewood6: 1.1, aetherion6: 1.12, tossco6: 1.1, blastwerk3: 1.12, blastwerk6: 1.15, zavod6: 1.08, pistol3: 1.25, pistol6: 1.1, smg6: 1.15, shotgun6: 1.2, launcher6: 1.33 };
   for (const k in UP_DPS) if (S.up[k]) legK *= UP_DPS[k];
+  for (const id of syn) legK *= SYN_BY[id].dps;
   const perShot = S.dmg * S.pellets * (1 + S.crit * (S.critDmg - 1)) * legK;
   const effRate = S.rate * (B.spin ? 1.15 : 1);
   const cycle = fx.infinite ? S.mag / effRate : S.mag / effRate + S.reload;
@@ -1935,6 +1972,7 @@ const AU = {
   dash() { if (!this.ok('dash', .1)) return; this.nz(.15, 700, .8, .07, 'highpass'); },
   fit() { if (!this.ok('fit', .1)) return; this.nz(.05, 1400, 4, .15); [784, 988, 1318].forEach((f, i) => this.tone(f, .14, .06, 'triangle', 1.02, .04 + i * .055)); this.tone(1568, .3, .035, 'sine', 1, .2); },
   setBonus() { if (!this.ok('setb', .3)) return; [523, 659, 784, 1046, 1318].forEach((f, i) => this.tone(f, .18, .07, 'square', 1, .1 + i * .07)); this.tone(1046, .6, .05, 'triangle', 1.01, .45); this.nz(.4, 4000, .6, .06, 'highpass', .45); },
+  synergy() { if (!this.ok('syn', .4)) return; [659, 880, 1175, 1568].forEach((f, i) => this.tone(f, .22, .06, 'triangle', 1.01, i * .06)); [1318, 1760].forEach((f, i) => this.tone(f, .5, .035, 'sine', 1, .26 + i * .08)); this.nz(.2, 3000, 6, .05, 'highpass'); },
   lvl() { if (!this.ok('lvl', .3)) return; [523, 659, 784, 1046].forEach((f, i) => this.tone(f, .15, .06, 'square', 1, i * .07)); },
   boss() { if (!this.ok('boss', 1)) return; this.tone(60, 1.2, .3, 'sawtooth', .8); this.tone(90, 1.2, .2, 'sawtooth', .7, .1); },
   portal() { if (!this.ok('portal', .5)) return; this.tone(200, .8, .12, 'sine', 4); this.tone(300, .8, .08, 'triangle', 3, .1); },
@@ -2267,7 +2305,7 @@ function killEnemy(e, o = {}) {
   if (e.dead) return;
   e.dead = true; G.kills++; G.stats.kills++;
   const b = o.b;
-  const gs = b && b.fx && b.fx.lucky ? 2 : 1;
+  const gs = (b && b.fx && b.fx.lucky ? 2 : 1) * (b && b.syn && b.syn.payday ? 1.5 : 1);
   if (!e.boss) {
     const tot = Math.max(1, Math.round(e.gold * gs * (.85 + rnd() * .3)));
     const n = Math.min(4, 1 + (tot > 10 ? 2 : tot > 5 ? 1 : 0));
@@ -2284,6 +2322,7 @@ function killEnemy(e, o = {}) {
     if (o.crit && b.brand === 'gravewood' && b.tier >= 3 && b.gun) b.gun.ammo = Math.min(stats(b.gun).mag, b.gun.ammo + 2);
   }
   legOnKill(e, b);
+  synOnKill(e, b, o.crit);
   if (e.wanted) wantedKilled(e);
   if (e.nest) nestDied(e);
   if (e.boss) bossDied(e);
@@ -2360,6 +2399,7 @@ function applyElem(e, elem, base, b, cascade = false) {
     const skip = [e];
     for (let i = 0; i < 2; i++) { const n = nearestEnemy(e.x, e.y, 170, skip); if (!n) break; skip.push(n); addFx({ kind: 'zap', x: e.x, y: e.y, x2: n.x, y2: n.y, t: 0, life: .2, col: ELEMENTS[elem].color }); applyElem(n, elem, base * .7, b, true); }
   }
+  synOnElem(e, elem, base, b);
 }
 
 function explode(x, y, R, dmg, elem, b, o = {}) {
@@ -2372,6 +2412,7 @@ function explode(x, y, R, dmg, elem, b, o = {}) {
     hurtEnemy(e, dmg * f, elem, { b, noChain: o.noChain });
     if (b && b.elemChance && b.elemResolved && b.elemResolved !== 'explosive' && rnd() < b.elemChance) applyElem(e, b.elemResolved, dmg * f, b);
   });
+  synOnExplode(x, y, R, dmg, b);
   for (const o of G.obstacles) if (o.breakable && !o.dead && dist2(o.x, o.y, x, y) < (R + o.r) ** 2) breakCrate(o);
   if (b && b.up && b.up.blastwerk6 && !b.bomblet && !b.clustered) { // Cluster Munitions
     b.clustered = true;
@@ -2431,6 +2472,7 @@ function fireGun(g, S, extraBurst = false, off = false) {
     c.vx = Math.cos(c.a) * c.spd; c.vy = Math.sin(c.a) * c.spd; c.x -= Math.cos(c.a) * 12; c.y -= Math.sin(c.a) * 12;
     G.bullets.push(c); made.push(c);
   }
+  synOnShot(g, S, made, dmg);
   legOnShot(g, S, made, dmg, elem);
   if (fx.grenadier) { g.nade = (g.nade || 0) + 1; if (g.nade >= 6) { g.nade = 0; G.bullets.push({ x: hx, y: hy, vx: Math.cos(P.aim) * 520, vy: Math.sin(P.aim) * 520, spd: 520, dmg: dmg * 3 * S.pellets, crit: 0, critDmg: 2, elem: 'explosive', elemResolved: elem, elemChance: S.elemChance, elemDmg: S.elemDmg, pierce: 0, hit: [], splash: 70, life: .9, kind: 'nade', r: 5, fx: {}, brand: g.brand, tier: 0, gun: g, homing: 0, bounce: 0 }); } }
   g.shots++;
@@ -2445,6 +2487,7 @@ function fireGun(g, S, extraBurst = false, off = false) {
   if (up.zavod6 && fullSpin && rnd() < 1 / 3) use = 0;
   if (fx.starving && use) use = 2;
   g.ammo = Math.max(0, g.ammo - use);
+  if (fx.cursed && !g.enemyGun) for (const p of curseOn(g, 'shot')) { curseRoll(p); touch(g); }
   if (fx.jinxed && g.ammo > 0 && rnd() < 1 / 14) { g.ammo = 0; g.burstLeft = 0; addText(P.x, P.y - 40, 'JAMMED', '#ff2e63', 1.1); AU.click(); }
 }
 
@@ -2458,6 +2501,7 @@ function startReload(g, S) {
     for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; G.bullets.push(mkSimpleBullet(P.x, P.y, a, 700, S.dmg * P.dmgMult * .8, 'b', g, S)); }
     addFx({ kind: 'ring', x: P.x, y: P.y, r: 10, R: 80, t: 0, life: .3, col: BRANDS.scrapjaw.col.acc });
   }
+  if (S.fx.cursed && !g.enemyGun && !G.hub) { const cp = curseOn(g, 'reload'); for (const p of cp) curseShift(g, p, true); if (cp.length) S = stats(g); } // Fickle curses reshuffle as you reload
   g.reloadT = S.reload; g.reloadMax = S.reload; g.spin = Math.max(S.up && S.up.zavod3 ? .5 : 0, g.spin * .3); g.burstLeft = 0;
   if (S.fx.rewind && g.echo && g.echo.length) { G.leg.echoes.push({ list: g.echo, i: 0, t: 0 }); g.echo = []; }
   AU.reload();
@@ -2469,13 +2513,14 @@ function throwGun(g, S, x = P.x, y = P.y, a = P.aim, scale = 1, depth = 0) {
   const left = Math.max(0, g.ammo);
   const tier = S.tier;
   const dmg = S.dmg * S.pellets * P.dmgMult * (1.6 + .55 * left) * (tier >= 1 ? 1.5 : 1) * scale;
-  G.bullets.push({ x, y, vx: Math.cos(a) * 560, vy: Math.sin(a) * 560, spd: 560, dmg, crit: 0, critDmg: 2, elem: S.elem === 'prism' ? 'fire' : (S.elem || null), elemResolved: S.elem === 'prism' ? 'fire' : S.elem, elemChance: Math.min(1, S.elemChance * 2), elemDmg: S.elemDmg, pierce: 0, hit: [], splash: 70 * Math.sqrt(scale) + left * 1.5, life: .75, kind: 'toss', r: 8, spin: 0, fx: {}, brand: g.brand, tier, gun: g, toss: g, homing: tier >= 2 ? 3 : 0, bounce: 0, family: tier >= 3 && depth === 0, scale, up: depth === 0 ? S.up : null });
+  G.bullets.push({ x, y, vx: Math.cos(a) * 560, vy: Math.sin(a) * 560, spd: 560, dmg, crit: 0, critDmg: 2, elem: S.elem === 'prism' ? 'fire' : (S.elem || null), elemResolved: S.elem === 'prism' ? 'fire' : S.elem, elemChance: Math.min(1, S.elemChance * 2), elemDmg: S.elemDmg, pierce: 0, hit: [], splash: 70 * Math.sqrt(scale) + left * 1.5, life: .75, kind: 'toss', r: 8, spin: 0, fx: {}, brand: g.brand, tier, gun: g, toss: g, homing: tier >= 2 ? 3 : 0, bounce: 0, family: tier >= 3 && depth === 0, scale, up: depth === 0 ? S.up : null, syn: depth === 0 ? S.syn : null });
 }
 
 function finishReload(g, S) {
   g.reloadT = 0;
   if (G.limitedAmmo && !G.hub && !S.fx.infinite) { const take = Math.min(S.mag - g.ammo, G.ammo[g.type]); g.ammo += take; G.ammo[g.type] -= take; }
   else g.ammo = S.mag;
+  synOnReload(g, S);
 }
 function updateGun(dt) { updateMainGun(dt); updateOffhand(dt); }
 // Akimbo Bracket: the next loadout gun fires along with the one in your hand
@@ -2514,7 +2559,7 @@ function updateMainGun(dt) {
     return;
   }
   if (input.keys['KeyR']) { startReload(g, S); return; }
-  let rate = S.rate * (g.rush > 0 ? 1.4 : 1);
+  let rate = S.rate * (g.rush > 0 ? 1.4 : 1) * synRate(g, S);
   if (B.spin) rate *= .5 + g.spin * (1 + (S.tier >= 2 ? .3 : 0)) * .95;
   const interval = 1 / rate;
   // Dravek burst
@@ -2562,11 +2607,13 @@ function updateBullets(dt) {
     }
     if (b.kind === 'toss') b.spin += dt * 18;
     if (b.orbit || b.boomer || b.frac > 0) { legBullet(b, dt); if (b.dead) continue; }
+    if (b.helix) synBullet(b, dt);
     b.x += b.vx * dt; b.y += b.vy * dt;
     if (b.life <= 0) { bulletEnd(b); continue; }
     if (b.x < 0 || b.y < 0 || b.x > WORLD || b.y > WORLD) { b.dead = true; continue; }
-    for (const o of G.obstacles) if (!o.dead && dist2(b.x, b.y, o.x, o.y) < o.r * o.r) { if (o.breakable) breakCrate(o); bulletEnd(b); break; }
-    if (!b.dead && G.walls.length && hitWall(b.x, b.y)) bulletEnd(b);
+    if (b.phase === 'phase' && !b.phased && ((G.walls.length && hitWall(b.x, b.y)) || G.obstacles.some(o => !o.dead && dist2(b.x, b.y, o.x, o.y) < o.r * o.r))) { b.phased = true; synN('phase'); }
+    if (!b.phase) for (const o of G.obstacles) if (!o.dead && dist2(b.x, b.y, o.x, o.y) < o.r * o.r) { if (o.breakable) breakCrate(o); if (!synBounceObs(b, o)) bulletEnd(b); break; }
+    if (!b.dead && G.walls.length && !b.phase && hitWall(b.x, b.y) && !synBounceWall(b, dt)) bulletEnd(b);
     if (G.hub && !b.dead && (b.x < HUB.x0 || b.x > HUB.x1 || b.y < HUB.y0 || b.y > HUB.y1)) bulletEnd(b);
     if (b.dead || b.fuse) continue; // fused bombs only go off when their timer runs out
     near(b.x, b.y, b.r + 40, e => {
@@ -2580,6 +2627,7 @@ function updateBullets(dt) {
 }
 function bulletEnd(b) {
   if (b.dead) return; b.dead = true;
+  synOnEnd(b);
   if (b.kind === 'hole') { legVortex(b); return; }
   if (b.splash > 0 && (b.kind === 'rocket' || b.kind === 'gyro' || b.kind === 'nade' || b.kind === 'toss')) {
     explode(b.x, b.y, b.splash, b.dmg * (b.kind === 'gyro' ? .6 : 1), b.kind === 'toss' ? (b.elemResolved || 'explosive') : 'explosive', b);
@@ -2598,6 +2646,7 @@ function bulletHit(b, e) {
   if (crit && up.pistol6) b.bounce = Math.max(b.bounce, 1); // Trick Shot
   const elem = b.elemResolved;
   hurtEnemy(e, dmg, elem, { crit, b });
+  synOnHit(b, e, crit, dmg);
   if (crit) AU.crit();
   else AU.hit();
   e.kx += b.vx / (b.spd || 1) * (b.kind === 'slug' ? 140 : 40) / (e.boss ? 8 : 1);
@@ -2983,7 +3032,7 @@ function updatePlayer(dt) {
     P.x += P.vx * dt; P.y += P.vy * dt;
     if ((input.keys.Space || input.keys.ShiftLeft) && P.dashCd <= 0) {
       if (ml) { P.dx = mx; P.dy = my; } else { P.dx = Math.cos(P.aim); P.dy = Math.sin(P.aim); }
-      P.dashT = .16; P.dashCd = 1; P.dashHit = []; AU.dash(); legOnDash(g, S);
+      P.dashT = .16; P.dashCd = 1; P.dashHit = []; AU.dash(); legOnDash(g, S); synOnDash(g, S);
     }
   }
   if (P.moving) P.step += dt * 10;
@@ -3122,6 +3171,7 @@ function update(dt) {
   updateEnemies(dt * G.slow);
   updateEBullets(dt * G.slow);
   legUpdate(dt);
+  synUpdate(dt);
   spawnTick(dt);
   updateWanted();
   updateHazards(dt * G.slow);
@@ -3150,6 +3200,7 @@ function update(dt) {
 function legReset() {
   G.leg = { vortex: [], trail: [], allies: [], decoys: [], echoes: [], trailD: 0, lx: P.x, ly: P.y, tick: 0, tickT: 0, pc: 0 };
   G.slow = 1; P.chrono = 1; G.decoyTarget = null;
+  synReset();
 }
 function legFx() { const g = curGun(); return g ? stats(g).fx : {}; }
 function legEyePos() { return { x: P.x + Math.cos(G.time * 2.1) * 30, y: P.y - 34 + Math.sin(G.time * 4.2) * 5 }; }
@@ -3436,13 +3487,22 @@ const CURSE_STATS = {
   dmg: [-.45, 1.3], rate: [-.5, 1.1], mag: [-.55, 1.3], reload: [-.6, .7], spread: [-.6, 1.6],
   crit: [-.08, .25], critDmg: [-.6, 1.5], speed: [-.4, .9], move: [-.15, .2], elem: [-.3, .8],
 };
+// when the numbers reshuffle: on a timer, every reload, or with every single shot
+const CURSE_SHIFTS = {
+  time:   { name: 'Restless', txt: 'every few seconds' },
+  reload: { name: 'Fickle',   txt: 'every time you reload' },
+  shot:   { name: 'Frenzied', txt: 'with every shot' },
+};
+const CURSE_SHIFT_IDS = Object.keys(CURSE_SHIFTS);
 const CURSE_NOUN = { barrel: 'Barrel', mag: 'Magazine', grip: 'Grip', sight: 'Sight', stock: 'Stock', accessory: 'Rig', element: 'Chip' };
 
 function makeCursed(p, o = {}) {
   p.rarity = 5; p.cursed = true; p.uni = true; p.type = null;
   p.curse = o.curse || pick(CURSE_IDS);
   if (p.slot === 'element') p.elem = pick(ELEM_IDS);
-  const keys = Object.keys(CURSE_STATS).filter(k => !(k === 'elem' && p.slot !== 'element' && rnd() < .5));
+  p.shift = o.shift || pick(CURSE_SHIFT_IDS);
+  // a part that reshuffles every shot leaves the magazine and reload alone (they'd change mid-magazine)
+  const keys = Object.keys(CURSE_STATS).filter(k => !(k === 'elem' && p.slot !== 'element' && rnd() < .5) && !(p.shift === 'shot' && (k === 'mag' || k === 'reload')));
   p.cstats = [];
   while (p.cstats.length < 3 + (rnd() < .5 ? 1 : 0)) { const k = pick(keys); if (!p.cstats.includes(k)) p.cstats.push(k); }
   p.name = CURSES[p.curse].adj + ' ' + CURSE_NOUN[p.slot];
@@ -3461,6 +3521,15 @@ function curseRoll(p) {
     p.mods[k] = Math.round(v * 100) / 100;
   });
 }
+// reshuffle one cursed part's numbers (and give back rounds that no longer fit)
+function curseShift(g, p, loud) {
+  const am = g.ammo; curseRoll(p); touch(g);
+  const m = stats(g).mag;
+  if (G.limitedAmmo && am != null && am > m) { G.ammo[g.type] = Math.min(G.ammoMax[g.type], G.ammo[g.type] + am - m); g.ammo = m; } // spare rounds go back to the reserve
+  else if (am != null && am > m) g.ammo = m;
+  if (loud && g === curGun() && !G.hub) { addText(P.x, P.y - 44, 'CURSE SHIFTS', '#ff2e63', .9); UI.dirty = true; }
+}
+function curseOn(g, mode) { const out = []; for (const s of SLOTS) { const p = g.parts[s]; if (p && p.cursed && (p.shift || 'time') === mode) out.push(p); } return out; }
 function curseRangeText(p) {
   return p.cstats.map(k => { const [lo, hi] = CURSE_STATS[k]; return STAT_LABEL[k] + ' ' + (lo < 0 ? '−' : '+') + Math.round(Math.abs(lo) * 100) + '% to +' + Math.round(hi * 100) + '%'; }).join(' · ');
 }
@@ -3471,13 +3540,11 @@ function curseUpdate(dt) {
     if (!g) continue;
     for (const s of SLOTS) {
       const p = g.parts[s]; if (!p || !p.cursed) continue;
+      if ((p.shift || 'time') !== 'time') continue;
       p.shiftT -= dt;
       if (p.shiftT > 0) continue;
       p.shiftT = 4 + rnd() * 5;
-      const am = g.ammo; curseRoll(p); touch(g);
-      const m = stats(g).mag;
-      if (G.limitedAmmo && am != null && am > m) { G.ammo[g.type] = Math.min(G.ammoMax[g.type], G.ammo[g.type] + am - m); g.ammo = m; } // spare rounds go back to the reserve
-      if (g === curGun() && !G.hub) { addText(P.x, P.y - 44, 'CURSE SHIFTS', '#ff2e63', .9); UI.dirty = true; }
+      curseShift(g, p, true);
     }
   }
   // Possessed: if you leave it alone, it finds something to shoot
@@ -3495,6 +3562,297 @@ function curseUpdate(dt) {
   }
   g.possT = (g.possT == null ? 3 : g.possT) - dt;
   if (g.possT <= 0) { g.possN = 3; g.possGap = 0; g.possA = rnd() * 6.28; g.possT = 3 + rnd() * 3; addText(P.x, P.y - 40, 'IT FIRES ON ITS OWN', '#ff2e63', .8); }
+}
+
+// ============================================================
+// SYNERGIES: a gun plus two specific parts that do something new.
+// You find them by experimenting; the synergy book remembers them
+// between runs. Clues name one part and hint at the other with a
+// brand nickname: junk = Scrapjaw, military = Dravek, precision = Helix,
+// undertaker's = Gravewood, charged = Aetherion, throwers' = Toss-Co,
+// LOUD = BLASTWERK, spinning factory = Zavod.
+// ============================================================
+const SYN = [
+  // a brand AND a gun type
+  { id: 'helix2', name: 'Double Helix', gun: { brand: 'blastwerk', type: 'pistol' }, parts: [['aetherion', 'mag'], ['helix', 'barrel']], dps: 1.3,
+    desc: 'Every shot splits into two strands that twist around each other. Each strand carries a random element into its explosion.',
+    clue: 'A Helix barrel on a little BLASTWERK pistol, fed by something that is always charged.' },
+  { id: 'splinter', name: 'Splinter Rounds', gun: { brand: 'scrapjaw', type: 'smg' }, parts: [['dravek', 'barrel'], ['zavod', 'mag']], dps: 1.25,
+    desc: 'Bullets split into two shards on their first hit (45% damage each).',
+    clue: 'A Scrapjaw SMG firing through military steel, fed by the spinning factory.' },
+  // a brand
+  { id: 'static', name: 'Static Crit', gun: { brand: 'dravek' }, parts: [['helix', 'sight'], ['zavod', 'grip']], dps: 1.15,
+    desc: 'Crits arc lightning to 2 nearby enemies (40% damage).',
+    clue: 'A Dravek gun with a Helix sight, held by a hand from the spinning factory.' },
+  { id: 'echo', name: 'Echo Chamber', gun: { brand: 'zavod' }, parts: [['aetherion', 'grip'], ['dravek', 'mag']], dps: 1.23,
+    desc: 'Every 3rd shot fires again a moment later from the same spot (70% damage).',
+    clue: 'A Zavod gun with a charged grip, fed by military rounds.' },
+  { id: 'recycle', name: 'Recycler', gun: { brand: 'scrapjaw' }, parts: [['tossco', 'stock'], ['aetherion', 'mag']], dps: 1.12,
+    desc: 'Kills put a round back in the magazine.',
+    clue: 'A Scrapjaw gun braced by a Toss-Co stock, fed by something always charged.' },
+  { id: 'opening', name: 'Opening Statement', gun: { brand: 'gravewood' }, parts: [['dravek', 'sight'], ['scrapjaw', 'mag']], dps: 1.12,
+    desc: 'The first shot after a reload deals triple damage and pierces 3 enemies.',
+    clue: 'A Gravewood gun looking through a Dravek sight, fed by a magazine made of junk.' },
+  { id: 'ret', name: 'Return to Sender', gun: { brand: 'tossco' }, parts: [['zavod', 'sight'], ['gravewood', 'grip']], dps: 1.2,
+    desc: 'Thrown guns fly back toward you and blow up again on the way (60% damage).',
+    clue: "A Toss-Co gun with a Zavod sight, held by an undertaker's hand." },
+  { id: 'combust', name: 'Combustion', gun: { brand: 'aetherion' }, parts: [['blastwerk', 'sight'], ['tossco', 'grip']], dps: 1.2,
+    desc: 'Every 3rd element effect you land makes that enemy blow up.',
+    clue: 'An Aetherion gun with a LOUD sight and a grip made for throwing.' },
+  { id: 'laser', name: 'Laser Focus', gun: { brand: 'helix' }, parts: [['zavod', 'mag'], ['gravewood', 'sight']], dps: 1.2,
+    desc: 'At full accuracy, shots fly 50% faster, deal +25% damage and pierce 3 enemies.',
+    clue: "A Helix gun fed by the spinning factory, aimed through an undertaker's sight." },
+  // a gun type
+  { id: 'mines', name: 'Minefield', gun: { type: 'shotgun' }, parts: [['blastwerk', 'stock'], ['tossco', 'mag']], dps: 1.15,
+    desc: 'Every 4th shot leaves a mine where it lands. Mines blow up when enemies walk over them.',
+    clue: "Any shotgun braced by BLASTWERK and fed by the throwers." },
+  { id: 'hound', name: 'Hound Rounds', gun: { type: 'smg' }, parts: [['tossco', 'sight'], ['dravek', 'grip']], dps: 1.15,
+    desc: 'Bullets bend toward enemies.',
+    clue: 'Any SMG looking through a Toss-Co sight, held with military discipline.' },
+  { id: 'dashfan', name: 'Dash Fan', gun: { type: 'pistol' }, parts: [['tossco', 'grip'], ['helix', 'mag']], dps: 1.08,
+    desc: 'Dashing fires a ring of 10 bullets.',
+    clue: 'Any pistol held with a Toss-Co grip and fed with precision.' },
+  { id: 'phase', name: 'Phase Rounds', gun: { type: 'sniper' }, parts: [['helix', 'mag'], ['aetherion', 'stock']], dps: 1.1,
+    desc: 'Shots pass through walls and crates.',
+    clue: 'Any sniper fed by Helix and braced by something always charged.' },
+  { id: 'final', name: 'Final Word', gun: { type: 'ar' }, parts: [['zavod', 'stock'], ['blastwerk', 'mag']], dps: 1.15,
+    desc: 'The last round in the magazine deals 4× damage and explodes.',
+    clue: 'Any assault rifle braced by the spinning factory and fed by BLASTWERK.' },
+  { id: 'choke', name: 'Choke Point', gun: { type: 'shotgun' }, parts: [['helix', 'grip'], ['dravek', 'stock']], dps: 1.15,
+    desc: 'While focusing, pellets fly in a tight line and pierce 1 more enemy.',
+    clue: 'Any shotgun held with a Helix grip and braced like the military.' },
+  { id: 'thunder', name: 'Thunder Clap', gun: { type: 'launcher' }, parts: [['dravek', 'mag'], ['zavod', 'element']], dps: 1.2,
+    desc: 'Explosions throw lightning at up to 4 nearby enemies (50% damage).',
+    clue: 'Any launcher fed by Dravek, with a chip from the spinning factory.' },
+  // any gun
+  { id: 'wildfire', name: 'Wildfire', gun: {}, parts: [['aetherion', 'element'], ['scrapjaw', 'grip']], dps: 1.1,
+    desc: 'Kills leave a patch of fire on the ground for 3 s.',
+    clue: 'An Aetherion chip and a grip made of junk. Where things fall, the ground catches.' },
+  { id: 'shatter', name: 'Shatterpoint', gun: {}, parts: [['aetherion', 'sight'], ['gravewood', 'stock']], dps: 1.1,
+    desc: 'Crit kills shatter into 6 shards that fly out (40% damage).',
+    clue: "A charged sight and an undertaker's stock. Some deaths break into pieces." },
+  { id: 'bank', name: 'Bank Shot', gun: {}, parts: [['helix', 'stock'], ['scrapjaw', 'sight']], dps: 1.08,
+    desc: 'Bullets bounce off walls and crates up to 2 times.',
+    clue: "A Helix stock and a sight made of junk. Walls aren't the end." },
+  { id: 'kick', name: 'Kickback', gun: {}, parts: [['gravewood', 'mag'], ['blastwerk', 'grip']], dps: 1.1,
+    desc: 'Finishing a reload sends out a shockwave that hurts and shoves nearby enemies.',
+    clue: "An undertaker's magazine and a LOUD grip. Reloading could hit back." },
+  { id: 'payday', name: 'Payday', gun: {}, parts: [['scrapjaw', 'stock'], ['gravewood', 'sight']], dps: 1,
+    desc: 'Kills drop 50% more gold.',
+    clue: "A stock made of junk and an undertaker's sight. Someone's getting paid." },
+  { id: 'saw', name: 'Sawblade', gun: {}, parts: [['tossco', 'element'], ['blastwerk', 'mag']], dps: 1.15,
+    desc: 'Every 6th shot launches a spinning sawblade that cuts through everything.',
+    clue: 'A Toss-Co chip and a magazine from BLASTWERK. Something spins.' },
+  { id: 'overclock', name: 'Overclock', gun: {}, parts: [['zavod', 'sight'], ['tossco', 'mag']], dps: 1.12,
+    desc: 'Kills in quick succession speed up your fire rate, up to +30%.',
+    clue: 'A Zavod sight and a magazine from the throwers. Kills feed the machine.' },
+  { id: 'orbit', name: 'Grave Orbit', gun: {}, parts: [['helix', 'element'], ['scrapjaw', 'stock']], dps: 1.12,
+    desc: 'Kills summon a blade that circles you for 6 s (up to 4).',
+    clue: 'A Helix chip and a stock made of junk. The dead keep circling.' },
+];
+const SYN_BY = {}; for (const s of SYN) SYN_BY[s.id] = s;
+
+// every synergy this gun completes
+function synergiesOn(g) {
+  const out = [];
+  for (const s of SYN) {
+    if (s.gun.brand && g.brand !== s.gun.brand) continue;
+    if (s.gun.type && g.type !== s.gun.type) continue;
+    if (s.parts.every(([b, sl]) => g.parts[sl] && g.parts[sl].brand === b)) out.push(s.id);
+  }
+  return out;
+}
+// slot -> synergy names, for the cyan borders
+function synSlots(g) { const out = {}; for (const id of stats(g).synList || []) for (const [, sl] of SYN_BY[id].parts) (out[sl] = out[sl] || []).push(SYN_BY[id].name); return out; }
+// discovered synergies this part would complete on this gun
+function synWouldComplete(g, p) {
+  if (p.slot === undefined || g.parts[p.slot] === p) return [];
+  const have = new Set(stats(g).synList || []), found = synFound();
+  const t = { brand: g.brand, type: g.type, parts: { ...g.parts, [p.slot]: p } };
+  return synergiesOn(t).filter(id => !have.has(id) && found.has(id));
+}
+function synGunText(s) {
+  const b = s.gun.brand ? BRANDS[s.gun.brand].name : '', t = s.gun.type ? TYPES[s.gun.type].name : '';
+  return b && t ? `${b} ${t}` : b ? `Any ${b} gun` : t ? `Any ${t.toLowerCase()}` : 'Any gun';
+}
+function synPartText(s) { return s.parts.map(([b, sl]) => `${BRANDS[b].name} ${SLOT_NAMES[sl].toLowerCase()}`).join(' + '); }
+
+// ---------- the book: kept between runs ----------
+const SYN_KEY = 'igp.synergies.v1';
+let SYN_FOUND = null;
+function synFound() {
+  if (!SYN_FOUND) { SYN_FOUND = new Set(); try { for (const id of JSON.parse(localStorage.getItem(SYN_KEY) || '[]')) if (SYN_BY[id]) SYN_FOUND.add(id); } catch (e) { /* private mode etc. */ } }
+  return SYN_FOUND;
+}
+function synSave() { try { localStorage.setItem(SYN_KEY, JSON.stringify([...synFound()])); } catch (e) { /* not saved this time */ } }
+// look for synergies you haven't seen yet on any gun you own
+function synScan() {
+  if (!G.loadout) return [];
+  const found = synFound(), news = [];
+  for (const g of UI.ownedGuns()) for (const id of stats(g).synList || []) if (!found.has(id)) { found.add(id); news.push({ id, g }); }
+  if (!news.length) return news;
+  synSave(); AU.synergy();
+  UI.synFlash = { ids: news.map(n => n.id), t: performance.now() };
+  for (const n of news) UI.toast(`Synergy discovered: ${SYN_BY[n.id].name}. ${SYN_BY[n.id].desc}`, 'syn', 8000);
+  return news;
+}
+
+// ---------- combat ----------
+function synReset() { G.syn = { mines: [], blades: [], later: [], oc: { n: 0, t: -9 }, scanT: 0, n: {} }; }
+function synN(id) { if (G.syn) G.syn.n[id] = (G.syn.n[id] || 0) + 1; } // how often each effect fired (tests)
+function synRate(g, S) { if (!S.syn || !S.syn.overclock || !G.syn) return 1; const o = G.syn.oc; if (G.time - o.t > 2.5) { o.n = 0; return 1; } return 1 + .06 * o.n; }
+function synOnShot(g, S, made, dmg) {
+  const sy = S.syn; if (!sy || !made.length) return;
+  for (const b of made) b.syn = sy;
+  g.synN = (g.synN || 0) + 1;
+  if (sy.helix2) { // Double Helix: two twisting strands, each with its own element
+    synN('helix2');
+    for (const b of made.slice()) {
+      const c = { ...b, hit: [] }; b.dmg *= .65; c.dmg = b.dmg;
+      b.helix = { t: 0, off: 0, ph: 0 }; c.helix = { t: 0, off: 0, ph: Math.PI };
+      for (const x of [b, c]) { x.elemResolved = x.elem = pick(ELEM_IDS); x.elemChance = 1; }
+      G.bullets.push(c); made.push(c);
+    }
+  }
+  if (sy.opening && g.synFresh) { g.synFresh = false; synN('opening'); for (const b of made) { b.dmg *= 3; b.pierce += 3; if (b.kind === 'b') b.kind = 'slug'; } addFx({ kind: 'ring', x: made[0].x, y: made[0].y, r: 4, R: 26, t: 0, life: .25, col: '#7ef0ff' }); }
+  if (sy.final && g.ammo <= 1) { synN('final'); for (const b of made) { b.dmg *= 4; b.finalBoom = true; if (b.kind === 'b') b.kind = 'slug'; } }
+  if (sy.laser && g.conv > .95) synN('laser');
+  if (sy.laser && g.conv > .95) for (const b of made) { b.vx *= 1.5; b.vy *= 1.5; b.spd *= 1.5; b.life /= 1.5; b.dmg *= 1.25; b.pierce += 3; if (b.kind === 'b') b.kind = 'slug'; }
+  if (sy.choke && P.focus) synN('choke');
+  if (sy.choke && P.focus) for (const b of made) { const a = P.aim + (rnd() - .5) * .03; b.vx = Math.cos(a) * b.spd; b.vy = Math.sin(a) * b.spd; b.pierce += 1; }
+  if (sy.hound) { synN('hound'); for (const b of made) b.homing = Math.max(b.homing, 1); }
+  if (sy.phase) for (const b of made) b.phase = 'phase';
+  if (sy.bank) for (const b of made) b.bank = 2;
+  if (sy.mines && g.synN % 4 === 0) { made[0].mine = dmg * S.pellets * 1.5; synN('mines'); }
+  if (sy.echo && g.synN % 3 === 0) synN('echo');
+  if (sy.echo && g.synN % 3 === 0) G.syn.later.push({ t: .15, bs: made.map(b => ({ ...b, hit: [], dmg: b.dmg * .7, syn: null, helix: b.helix ? { ...b.helix } : null })) });
+  if (sy.saw && g.synN % 6 === 0) {
+    synN('saw');
+    const b0 = made[0], a = P.aim, spd = 560;
+    G.bullets.push({ x: b0.x, y: b0.y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, spd, a, dmg: dmg * S.pellets * 1.6, crit: S.crit, critDmg: S.critDmg, elem: null, elemResolved: null, elemChance: 0, elemDmg: 1, pierce: 999, hit: [], splash: 0, life: 1.2, kind: 'saw', r: 11, bank: 2, gun: g, brand: g.brand, tier: 0, fx: {} });
+  }
+}
+// per-frame movement: the two helix strands weave around their path
+function synBullet(b, dt) {
+  const h = b.helix; h.t += dt;
+  const amp = 15 * Math.min(1, h.t * 7), off = amp * Math.sin(h.t * 24 + h.ph), a = Math.atan2(b.vy, b.vx), d = off - h.off;
+  b.x += -Math.sin(a) * d; b.y += Math.cos(a) * d; h.off = off;
+}
+// bounce a bullet off a wall (Bank Shot, sawblades); true if it bounced
+function synBounceWall(b, dt) {
+  if (!(b.bank > 0)) return false;
+  if (b.syn && b.syn.bank) synN('bank');
+  b.bank--; const px = b.x - b.vx * dt, py = b.y - b.vy * dt;
+  if (!hitWall(px, b.y)) b.vy = -b.vy; else if (!hitWall(b.x, py)) b.vx = -b.vx; else { b.vx = -b.vx; b.vy = -b.vy; }
+  b.x = px; b.y = py; b.hit = []; b.life = Math.max(b.life, .35);
+  addFx({ kind: 'spark', x: b.x, y: b.y, t: 0, life: .12, col: '#7ef0ff', a: Math.atan2(b.vy, b.vx) });
+  return true;
+}
+function synBounceObs(b, o) {
+  if (!(b.bank > 0)) return false;
+  if (b.syn && b.syn.bank) synN('bank');
+  b.bank--; const nx = b.x - o.x, ny = b.y - o.y, d = Math.hypot(nx, ny) || 1, ux = nx / d, uy = ny / d, dot = b.vx * ux + b.vy * uy;
+  b.vx -= 2 * dot * ux; b.vy -= 2 * dot * uy; b.x = o.x + ux * (o.r + 2); b.y = o.y + uy * (o.r + 2); b.hit = []; b.life = Math.max(b.life, .35);
+  return true;
+}
+function synOnHit(b, e, crit, dmg) {
+  const sy = b.syn;
+  if (b.mine) { synMine(b.x, b.y, b.mine); b.mine = 0; }
+  if (b.finalBoom) { b.finalBoom = false; explode(b.x, b.y, 110, b.dmg * .8, 'explosive', null, { noChain: true }); }
+  if (!sy) return;
+  if (sy.static && crit) { // Static Crit
+    synN('static');
+    const hit = [e];
+    for (let i = 0; i < 2; i++) { const n = nearestEnemy(e.x, e.y, 200, hit); if (!n) break; hit.push(n); addFx({ kind: 'zap', x: e.x, y: e.y, x2: n.x, y2: n.y, t: 0, life: .18, col: '#7ef0ff' }); hurtEnemy(n, dmg * .4, 'shock', {}); }
+  }
+  if (sy.splinter && !b.split) { // Splinter Rounds
+    synN('splinter');
+    b.split = true; const a = Math.atan2(b.vy, b.vx), s = Math.hypot(b.vx, b.vy);
+    for (const da of [-.6, .6]) G.bullets.push({ ...b, hit: [e], vx: Math.cos(a + da) * s, vy: Math.sin(a + da) * s, dmg: b.dmg * .45, split: true, syn: null, life: .3, pierce: 0, bounce: 0, mine: 0, finalBoom: false });
+  }
+}
+function synOnEnd(b) {
+  if (b.mine) { synMine(b.x, b.y, b.mine); b.mine = 0; }
+  if (b.finalBoom) { b.finalBoom = false; explode(b.x, b.y, 110, b.dmg * .8, 'explosive', null, { noChain: true }); }
+  if (b.kind === 'toss' && b.syn && b.syn.ret && !b.returned && !b.after) { // Return to Sender
+    const a = Math.atan2(P.y - b.y, P.x - b.x), d = Math.hypot(P.x - b.x, P.y - b.y), spd = 520;
+    synN('ret'); if (d > 90) G.bullets.push({ ...b, dead: false, hit: [], returned: true, syn: null, family: false, x: b.x, y: b.y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, spd, life: (d - 60) / spd, dmg: b.dmg * .6 });
+  }
+}
+function synMine(x, y, dmg) { const M = G.syn.mines; if (M.length >= 8) M.shift(); M.push({ x, y, t: 0, life: 10, dmg }); }
+function synOnExplode(x, y, R, dmg, b) {
+  if (!b || !b.syn || !b.syn.thunder || b.thundered) return; // Thunder Clap
+  b.thundered = true; synN('thunder'); const hit = [];
+  for (let i = 0; i < 4; i++) { const n = nearestEnemy(x, y, R + 160, hit); if (!n) break; hit.push(n); addFx({ kind: 'zap', x, y, x2: n.x, y2: n.y, t: 0, life: .2, col: ELEMENTS.shock.color }); hurtEnemy(n, dmg * .5, 'shock', {}); }
+}
+function synOnElem(e, elem, base, b) {
+  if (!b || !b.syn || !b.syn.combust || e.dead) return; // Combustion
+  G.syn.combN = (G.syn.combN || 0) + 1;
+  if (G.syn.combN >= 3) { G.syn.combN = 0; synN('combust'); addText(e.x, e.y - e.r - 26, 'COMBUSTION', '#ff8a3d', 1.05); explode(e.x, e.y, 100, base * 2, 'explosive', null, { noChain: true }); }
+}
+function synOnKill(e, b, crit) {
+  const sy = b && b.syn; if (!sy) return;
+  if (sy.recycle && b.gun && b.gun.ammo != null) synN('recycle');
+  if (sy.recycle && b.gun && b.gun.ammo != null) b.gun.ammo = Math.min(stats(b.gun).mag, b.gun.ammo + 1);
+  if (sy.wildfire) synN('wildfire');
+  if (sy.wildfire && G.leg) G.leg.trail.push({ x: e.x, y: e.y, t: 0, life: 3, r: 46, elem: 'fire', dps: b.dmg * 1.2 });
+  if (sy.shatter && crit) synN('shatter');
+  if (sy.shatter && crit) for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + rnd() * .3; G.bullets.push({ x: e.x, y: e.y, vx: Math.cos(a) * 640, vy: Math.sin(a) * 640, spd: 640, dmg: b.dmg * .4, crit: 0, critDmg: 2, elem: 'cryo', elemResolved: 'cryo', elemChance: .3, elemDmg: 1, pierce: 0, hit: [e], splash: 0, life: .35, kind: 'b', r: 3, fx: {} }); }
+  if (sy.payday) synN('payday');
+  if (sy.overclock) { synN('overclock'); const o = G.syn.oc; o.n = Math.min(5, (G.time - o.t < 2.5 ? o.n : 0) + 1); o.t = G.time; }
+  if (sy.orbit) { synN('orbit'); const B = G.syn.blades; if (B.length >= 4) B.shift(); B.push({ a: B.length ? B[B.length - 1].a + Math.PI / 2 : rnd() * 6.28, t: 0, life: 6, dmg: b.dmg * .8 }); }
+}
+function synOnReload(g, S) {
+  if (!S.syn) return;
+  if (S.syn.opening) g.synFresh = true;
+  if (S.syn.kick && !G.hub) { // Kickback
+    synN('kick');
+    explode(P.x, P.y, 150, S.dmg * S.pellets * P.dmgMult * 2.5, null, null, { noChain: true });
+    near(P.x, P.y, 200, e => { const a = Math.atan2(e.y - P.y, e.x - P.x), k = e.boss ? 40 : 260; e.kx += Math.cos(a) * k; e.ky += Math.sin(a) * k; });
+    addFx({ kind: 'ring', x: P.x, y: P.y, r: 20, R: 170, t: 0, life: .3, col: '#7ef0ff' });
+  }
+}
+function synOnDash(g, S) {
+  if (!S || !S.syn || !S.syn.dashfan) return; // Dash Fan
+  synN('dashfan');
+  for (let i = 0; i < 10; i++) G.bullets.push(mkSimpleBullet(P.x, P.y, i / 10 * Math.PI * 2, 760, S.dmg * P.dmgMult * .8, 'b', g, S));
+}
+function synUpdate(dt) {
+  const Y = G.syn; if (!Y) return;
+  for (const L of Y.later) { L.t -= dt; if (L.t <= 0) for (const b of L.bs) G.bullets.push(b); }
+  if (Y.later.length) Y.later = Y.later.filter(L => L.t > 0);
+  for (const m of Y.mines) {
+    m.t += dt; if (m.t < .4) continue;
+    let trig = false; near(m.x, m.y, 60, e => { if (!e.under && !e.dummy && dist2(e.x, e.y, m.x, m.y) < (e.r + 26) ** 2) { trig = true; return false; } });
+    if (trig || m.t >= m.life) { m.dead = true; explode(m.x, m.y, 95, trig ? m.dmg : m.dmg * .5, 'explosive', null, { noChain: true }); }
+  }
+  if (Y.mines.length) Y.mines = Y.mines.filter(m => !m.dead);
+  for (const s of Y.blades) {
+    s.t += dt; s.a += 4.2 * dt;
+    const x = P.x + Math.cos(s.a) * 64, y = P.y + Math.sin(s.a) * 64;
+    near(x, y, 50, e => { if (e.under || dist2(e.x, e.y, x, y) > (e.r + 12) ** 2) return; if (e._bladeT && G.time - e._bladeT < .4) return; e._bladeT = G.time; hurtEnemy(e, s.dmg, null, {}); addFx({ kind: 'spark', x, y, t: 0, life: .12, col: '#7ef0ff', a: s.a }); });
+  }
+  if (Y.blades.length) Y.blades = Y.blades.filter(s => s.t < s.life);
+  Y.scanT -= dt; if (Y.scanT <= 0) { Y.scanT = .5; if (G.state === 'play') synScan(); }
+}
+function drawSynUnder() {
+  const Y = G.syn; if (!Y) return;
+  for (const m of Y.mines) {
+    ctx.save(); ctx.translate(m.x, m.y); ctx.fillStyle = '#2a2f35'; ctx.strokeStyle = '#111'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(0, 0, 9, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = m.t < .4 || Math.sin(G.time * 10 + m.x) > 0 ? '#ff4a2a' : '#5a1a10'; ctx.beginPath(); ctx.arc(0, 0, 3.5, 0, 7); ctx.fill();
+    ctx.restore();
+  }
+}
+function drawSynOver() {
+  const Y = G.syn; if (!Y) return;
+  for (const s of Y.blades) {
+    const x = P.x + Math.cos(s.a) * 64, y = P.y + Math.sin(s.a) * 64, k = s.life - s.t < 1 ? (s.life - s.t) : 1;
+    ctx.save(); ctx.translate(x, y); ctx.rotate(G.time * 14); ctx.globalAlpha = .5 + .5 * k;
+    ctx.shadowColor = '#7ef0ff'; ctx.shadowBlur = 10; ctx.fillStyle = '#e8f6ff'; ctx.strokeStyle = '#2a6a7a'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); for (let i = 0; i < 3; i++) { const a = i * 2.094; ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a) * 12, Math.sin(a) * 12); ctx.lineTo(Math.cos(a + .7) * 6, Math.sin(a + .7) * 6); } ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
 }
 
 // ============================================================
@@ -4564,8 +4922,9 @@ function drawUpcycler(c, x, y, s, t) {
 // it takes its slot / type / brand after one of the four, picked at random
 function upcycleRarity(items) { const avg = items.reduce((t, it) => t + itemRarity(it), 0) / items.length; return Math.min(4, Math.floor(avg + 1e-9) + 1); }
 function upcycleOk(it) { return itemRarity(it) <= 3; }
-function upcycleMake(items) {
-  const r = upcycleRarity(items), tpl = pick(items);
+const UPCYCLE_JACKPOT = .1; // 1 in 10: the result jumps one rarity further
+function upcycleMake(items, bonus = 0) {
+  const r = Math.min(4, upcycleRarity(items) + bonus), tpl = pick(items);
   if (tpl.kind === 'part') return makePart({ rarity: r, slot: tpl.slot, brand: tpl.brand, type: tpl.type || undefined, noCursed: true });
   let g = null;
   for (let k = 0; k < 40; k++) { g = makeGun({ level: itemLevel(), rarity: r, brand: tpl.brand, type: tpl.type, noCursed: true }); if (gunRarity(g) === r) break; }
@@ -4827,10 +5186,12 @@ function draw() {
   drawHazards();
   for (const b of G.ebullets) if (b.bomb) { ctx.save(); ctx.globalAlpha = .25 + .2 * Math.sin(G.time * 20); ctx.fillStyle = b.pool ? '#7bd32e' : '#ff3b2f'; ctx.beginPath(); ctx.arc(b.tx, b.ty, b.blast, 0, 7); ctx.fill(); ctx.restore(); }
   drawLegUnder();
+  drawSynUnder();
   const reap = legFx().execute;
   for (const e of G.enemies) if (vis(e.x, e.y, e.r)) { drawEnemy(e); if (reap && !e.under) drawReapMark(e); if (e.wanted) drawWantedTag(e); }
   drawPlayer();
   drawLegOver();
+  drawSynOver();
   for (const b of G.bullets) if (vis(b.x, b.y)) drawBullet(b);
   for (const b of G.ebullets) if (vis(b.x, b.y)) drawEBullet(b);
   for (const f of G.fx) if (vis(f.x, f.y, 120)) drawFx(f);
@@ -5209,6 +5570,7 @@ function drawBullet(b) {
   const a = Math.atan2(b.vy, b.vx);
   ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(a);
   if (b.ghost) ctx.globalAlpha = .6;
+  if (b.helix) { ctx.shadowColor = col; ctx.shadowBlur = 12; }
   switch (b.kind) {
     case 'boomer': ctx.rotate(G.time * 26); ctx.fillStyle = col; ctx.strokeStyle = '#111'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(0, 0, 6, 0, 3.6); ctx.arc(1.5, 1.5, 3.5, 3.6, 0, true); ctx.closePath(); ctx.fill(); ctx.stroke(); break;
     case 'hole': ctx.fillStyle = '#000'; ctx.strokeStyle = '#c991ff'; ctx.lineWidth = 2.5; ctx.shadowColor = '#c991ff'; ctx.shadowBlur = 14; ctx.beginPath(); ctx.arc(0, 0, 8 + Math.sin(G.time * 30), 0, 7); ctx.fill(); ctx.stroke(); break;
@@ -5217,12 +5579,13 @@ function drawBullet(b) {
     case 'rocket': case 'gyro': {
       const s = b.kind === 'rocket' ? 1 : .55;
       ctx.fillStyle = 'rgba(255,160,40,.8)'; ctx.beginPath(); ctx.moveTo(-8 * s, -3 * s); ctx.lineTo(-20 * s - Math.random() * 8 * s, 0); ctx.lineTo(-8 * s, 3 * s); ctx.fill();
-      ctx.fillStyle = b.kind === 'rocket' ? '#d9d6cc' : '#ffcf1a'; ctx.strokeStyle = '#111'; ctx.lineWidth = 1.5;
+      ctx.fillStyle = b.helix ? col : b.kind === 'rocket' ? '#d9d6cc' : '#ffcf1a'; ctx.strokeStyle = '#111'; ctx.lineWidth = 1.5;
       ctx.beginPath(); ctx.moveTo(10 * s, 0); ctx.lineTo(4 * s, -4 * s); ctx.lineTo(-8 * s, -4 * s); ctx.lineTo(-8 * s, 4 * s); ctx.lineTo(4 * s, 4 * s); ctx.closePath(); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#d63b2b'; fr(-8 * s, -6 * s, 4 * s, 12 * s);
       if (b.kind === 'rocket' && Math.random() < .5) addFx({ kind: 'smoke', x: b.x, y: b.y, t: 0, life: .5 });
       break;
     }
+    case 'saw': { ctx.rotate(G.time * 30); ctx.fillStyle = '#d8dde3'; ctx.strokeStyle = '#2a2f35'; ctx.lineWidth = 1.5; ctx.beginPath(); for (let i = 0; i < 16; i++) { const r = i % 2 ? 8 : 12, a = i / 16 * Math.PI * 2; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); } ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#7ef0ff'; ctx.beginPath(); ctx.arc(0, 0, 3, 0, 7); ctx.fill(); break; }
     case 'nade': ctx.fillStyle = '#4a5a3a'; ctx.strokeStyle = '#111'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(0, 0, 5, 0, 7); ctx.fill(); ctx.stroke(); break;
     case 'pellet': ctx.fillStyle = col; fr(-4, -1.5, 8, 3); break;
     case 'slug': ctx.shadowColor = col; ctx.shadowBlur = 10; ctx.fillStyle = '#fff'; fr(-26, -1.5, 30, 3); ctx.fillStyle = col; fr(-40, -1, 16, 2); break;
@@ -5436,7 +5799,7 @@ function partCompareHTML(p, g) {
   const A = stats(g), B = previewInstall(g, p);
   const rows = statRows(A, B).map(r => [r, deltaSpan(r, A, B)]).filter(x => x[1]);
   const cur = g.parts[p.slot];
-  return `<div class="cmp-head">On your <b style="color:${RAR[gunRarity(g)].color}">${esc(gunName(g))}</b>${cur ? ' (replacing ' + esc(partName(cur)) + ')' : ''}${p.brand === g.brand ? ' · <span class="g">factory fit ×1.5</span>' : ''}</div>
+  return `<div class="cmp-head">On your <b style="color:${RAR[gunRarity(g)].color}">${esc(gunName(g))}</b>${cur ? ' (replacing ' + esc(partName(cur)) + ')' : ''}${p.brand === g.brand ? ' · <span class="g">factory fit ×1.4</span>' : ''}</div>
     <div class="sheet cmp">${rows.length ? rows.map(([r, d]) => `<span class="k">${r[0]}</span><span class="v">${esc(r[1](B))}</span>${d}`).join('') : '<span class="k">No stat change</span><span></span><span></span>'}</div>`;
 }
 
@@ -5448,7 +5811,7 @@ function modsHTML(p) {
 function partExtra(p) {
   let h = '';
   if (p.leg) { const L = LEG[p.leg]; h += `<div class="c-red">${esc(L.desc)}</div><div class="c-flav">“${esc(L.flavor)}”</div>`; }
-  if (p.cursed) h += `<div class="c-red cursed">${esc(CURSES[p.curse].desc)}</div><div class="c-fit">Erratic: the numbers above reshuffle every few seconds. ${esc(curseRangeText(p))}.</div><div class="c-curse">Once bolted to a gun, it never comes off.</div>`;
+  if (p.cursed) h += `<div class="c-red cursed">${esc(CURSES[p.curse].desc)}</div><div class="c-fit">${esc(CURSE_SHIFTS[p.shift || 'time'].name)}: the numbers above reshuffle ${esc(CURSE_SHIFTS[p.shift || 'time'].txt)}. ${esc(curseRangeText(p))}.</div><div class="c-curse">Once bolted to a gun, it never comes off.</div>`;
   if (p.special && SPECIAL_DESC[p.special]) h += `<div class="c-red">${esc(SPECIAL_DESC[p.special])}</div>`;
   if (p.slot === 'accessory' && p.prefix) h += `<div class="c-fit">Gives the gun the <b>${esc(p.prefix)}</b> prefix</div>`;
   if (p.slot === 'element' && p.elem && p.elem !== 'prism') h += `<div class="c-fit" style="color:${elemCol(p.elem)}">${esc(ELEMENTS[p.elem].desc)}</div>`;
@@ -5460,7 +5823,7 @@ function partCard(p, o = {}) {
   <div class="c-sub">${RAR[r].name} · ${esc(partSub(p))}</div>
   <img class="c-img" style="max-width:150px" src="${partImage(p, 150, 90)}" alt="">
   ${modsHTML(p)}${partExtra(p)}
-  ${p.cursed ? '' : `<div class="c-fit">Factory fit on ${esc(BRANDS[p.brand].name)} guns: bonuses ×1.5</div>`}${o.note ? `<div class="c-fit">${esc(o.note)}</div>` : ''}${o.cmp ? partCompareHTML(p, o.cmp) : ''}</div>`;
+  ${p.cursed ? '' : `<div class="c-fit">Factory fit on ${esc(BRANDS[p.brand].name)} guns: bonuses ×1.4</div>`}${o.note ? `<div class="c-fit">${esc(o.note)}</div>` : ''}${o.cmp ? partCompareHTML(p, o.cmp) : ''}</div>`;
 }
 function statGrid(S) {
   const cells = [['DMG', fmtNum(S.dmg) + (S.pellets > 1 ? '×' + S.pellets : '')], ['RATE', S.rate.toFixed(1)], ['MAG', S.mag], ['RELOAD', S.reload.toFixed(1) + 's'], ['ACC', S.acc], ['CRIT', pct(S.crit)]];
@@ -5479,6 +5842,9 @@ function rarityWhy(g) {
   return `Rarity from its parts: ${[3, 2, 1, 0].filter(k => c[k]).map(k => `<span style="color:${RAR[k].color}">${c[k]} ${RAR[k].name}</span>`).join(' · ')}`;
 }
 function pipsHTML(n, tot) { let h = '<span class="pips">'; for (let i = 0; i < tot; i++) h += `<i class="${i < n ? 'on' : ''}"></i>`; return h + '</span>'; }
+const SYN_ICON = '<svg class="synico" viewBox="0 0 16 16" aria-hidden="true"><path d="M6.6 9.4l2.8-2.8M7.2 4.6l1.1-1.1a2.6 2.6 0 013.7 3.7L10.9 8.3M8.8 11.4l-1.1 1.1a2.6 2.6 0 01-3.7-3.7L5.1 7.7" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>';
+// synergy names on a gun: undiscovered ones stay secret until the gun is yours
+function synNames(g) { const f = synFound(); return (stats(g).synList || []).map(id => f.has(id) ? SYN_BY[id].name : '???'); }
 function gunCard(g, o = {}) {
   const S = stats(g), r = gunRarity(g), B = BRANDS[g.brand];
   const tierName = S.tier ? B.tiers[S.tier - 1][0] : 'no set bonus';
@@ -5488,7 +5854,7 @@ function gunCard(g, o = {}) {
   <div class="c-sub">${lvlTag(g)} · ${RAR[r].name} ${esc(B.name)} ${esc(TYPES[g.type].name)}</div>
   <img class="c-img" src="${gunImage(g, 260, 120)}" alt="">
   ${o.cmp && o.cmp !== g ? compareHTML(g, o.cmp) : statGrid(S)}${elemLine}
-  <div class="c-fit">Factory fit ${S.matched}/${S.nslots}${pipsHTML(S.matched, S.nslots)} · ${esc(tierName)}</div><div class="c-fit rwhy">${rarityWhy(g)}</div>${parts}
+  <div class="c-fit">Factory fit ${S.matched}/${S.nslots}${pipsHTML(S.matched, S.nslots)} · ${esc(tierName)}</div><div class="c-fit rwhy">${rarityWhy(g)}</div>${(S.synList || []).length ? `<div class="c-syn">${SYN_ICON} Synergy: ${synNames(g).map(esc).join(', ')}</div>` : ''}${parts}
   <div class="c-red">${esc(B.gimmick)}</div>${o.note ? `<div class="c-fit">${esc(o.note)}</div>` : ''}</div>`;
 }
 function itemCard(it, o) { return it.kind === 'gun' ? gunCard(it, o) : partCard(it, o); }
@@ -5666,7 +6032,7 @@ const UI = {
       this.st('gunSub', 'Lv ' + g.level + ' ' + BRANDS[g.brand].name + ' ' + TYPES[g.type].name + (S.elem ? ' · ' + elemName(S.elem) : '') + (behind >= 3 ? ' · ' + behind + ' levels behind' : ''));
       $('gunSub').style.color = behind >= 3 ? '#ff7a5a' : '';
       const og = offhandGun();
-      this.st('gunSyn', 'Factory fit ' + S.matched + '/' + S.nslots + (S.tier ? ' · ' + BRANDS[g.brand].tiers[S.tier - 1][0] : '') + (og ? ' · Off-hand: ' + gunName(og) + ' ' + (og.reloadT > 0 ? '(reloading)' : Math.max(0, og.ammo == null ? stats(og).mag : og.ammo) + '/' + stats(og).mag) : ''));
+      this.st('gunSyn', 'Factory fit ' + S.matched + '/' + S.nslots + (S.tier ? ' · ' + BRANDS[g.brand].tiers[S.tier - 1][0] : '') + ((S.synList || []).length ? ' · ' + synNames(g).join(' · ') : '') + (og ? ' · Off-hand: ' + gunName(og) + ' ' + (og.reloadT > 0 ? '(reloading)' : Math.max(0, og.ammo == null ? stats(og).mag : og.ammo) + '/' + stats(og).mag) : ''));
       this.st('ammoTxt', g.reloadT > 0 ? '—' : S.fx.infinite ? '∞' : String(Math.max(0, g.ammo)));
       if (G.limitedAmmo && !S.fx.infinite) { const res = G.ammo[g.type]; this.st('magTxt', '/' + res); $('magTxt').style.color = res < G.ammoMax[g.type] * .15 ? '#ff7a5a' : ''; }
       else { this.st('magTxt', '/' + S.mag); $('magTxt').style.color = ''; }
@@ -5783,15 +6149,16 @@ const UI = {
   renderBench() {
     const B = this.bench, shop = B.mode === 'shop', store = G.state === 'shop' ? B.store : null, S = store ? STORES[store] : null;
     if (!B.sel || !this.ownedGuns().includes(B.sel)) B.sel = curGun() || G.loadout.find(Boolean);
-    if (!store) B.tab = 'bench';
+    if (!store && B.tab !== 'book') B.tab = 'bench';
+    synScan(); // bolting the last piece of a synergy discovers it right here
     if (B.tab === 'medic' && !G.hearts) B.tab = 'bench';
     if (B.tab === 'ammo' && !G.limitedAmmo) B.tab = 'bench';
-    const keep = {}; for (const id of ['binList', 'stashList', 'lockList', 'fenceGuns', 'upList']) if ($(id)) keep[id] = $(id).scrollTop;
+    const keep = {}; for (const id of ['binList', 'stashList', 'lockList', 'fenceGuns', 'upList', 'bookList']) if ($(id)) keep[id] = $(id).scrollTop;
     let h = `<div class="bwrap" style="--sc:${S ? S.col : '#e2b13c'}" data-store="${store || 'inv'}"><div class="bhead">`;
     if (store) {
       h += `<div class="storehead"><img class="sh-p" src="${npcPortrait(store)}" alt=""><div class="sh-t"><h2>${esc(S.name)}</h2><div class="sh-o">${S.owner ? esc(S.owner) + ' · ' + S.role : esc(S.sub || 'Stays at the hideout')}</div></div>${G.quips && G.quips[store] ? `<div class="sh-q">“${esc(G.quips[store])}”</div>` : ''}</div>`;
       if (S.tabs.length > 1) h += `<nav class="places" role="tablist">${S.tabs.map(([k, n]) => `<button role="tab" aria-selected="${B.tab === k}" class="place ${B.tab === k ? 'on' : ''}" data-act="tab" data-t="${k}">${n}</button>`).join('')}</nav>`;
-    } else h += `<div class="btitle"><h2>Inventory</h2><span class="sub">${G.hub ? 'The Hideout' : 'Stage ' + G.stage + ' · paused'}</span></div>${G.hub ? '' : '<div class="lockbar">Parts are locked until the Hideout.</div>'}`;
+    } else h += `<button class="btn sm bookbtn ${B.tab === 'book' ? 'on' : ''}" data-act="book">${SYN_ICON} Synergy book <b>${synFound().size}/${SYN.length}</b></button><div class="btitle"><h2>Inventory</h2><span class="sub">${G.hub ? 'The Hideout' : 'Stage ' + G.stage + ' · paused'}</span></div>${G.hub ? '' : '<div class="lockbar">Parts are locked until the Hideout.</div>'}`;
     h += `<div class="spacer"></div><span class="goldtag" id="goldTag">${G.gold}g</span><span class="gemtag" id="gemTag">${GEM_ICON}${G.gems}</span>`;
     h += store ? `<button class="btn big" data-act="continue">Back to the hideout <kbd>Tab</kbd></button>` : `<button class="btn big" data-act="closeinv">${G.hub ? 'Back to the hideout' : 'Back to the fight'} <kbd>Tab</kbd></button>`;
     h += `</div>`;
@@ -5801,6 +6168,7 @@ const UI = {
     else if (B.tab === 'gems') h += this.gemsHTML();
     else if (B.tab === 'lockup') h += this.lockupHTML();
     else if (B.tab === 'upcycle') h += this.upcycleHTML();
+    else if (B.tab === 'book') h += this.bookHTML();
     else h += this.workbenchHTML(shop);
     h += `</div>`;
     $('bench').innerHTML = h;
@@ -5851,7 +6219,7 @@ const UI = {
     const grp = e => e.host ? 2 : !canInstall(g, e.p).ok ? 3 : e.p.brand === g.brand ? 0 : 1;
     list.forEach(e => { e.grp = grp(e); e.fit = canInstall(g, e.p).ok; });
     list.sort((a, b) => (a.grp - b.grp) || (b.fit - a.fit) || ((b.p.brand === g.brand) - (a.p.brand === g.brand)) || (b.p.rarity - a.p.rarity) || (SLOTS.indexOf(a.p.slot) - SLOTS.indexOf(b.p.slot)));
-    const heads = [`${esc(BRANDS[g.brand].name)} parts · factory fit ×1.5`, 'Other brands', 'On other guns', "Doesn't fit this gun"];
+    const heads = [`${esc(BRANDS[g.brand].name)} parts · factory fit ×1.4`, 'Other brands', 'On other guns', "Doesn't fit this gun"];
     let lastG = -1;
     h += list.length ? list.map(e => { let hd = ''; if (e.grp !== lastG) { lastG = e.grp; hd = `<div class="bgroup g${e.grp}">${heads[e.grp]}<span>${list.filter(x => x.grp === e.grp).length}</span></div>`; } return hd + this.binPartHTML(e.p, g, shop, e.host, e.lock); }).join('') : `<div class="empty-note ${!B.filter ? 'pick' : ''}">${!B.filter ? (entries.length ? `Pick a part type.<span>${G.bin.length} loose${G.hub && G.lockup ? ' · ' + G.lockup.parts.length + ' in the lockup' : ''}${entries.some(e => e.host) ? ' · ' + entries.filter(e => e.host).length + ' on your other guns' : ''}</span>` : 'No loose parts yet. Strip a spare gun, or buy from Nico’s parts stall.') : entries.length ? 'Nothing here for this filter.' : 'No loose parts yet. Strip a spare gun, or buy from Nico’s parts stall.'}</div>`;
     h += `</div></div></div>`;
@@ -5874,9 +6242,10 @@ const UI = {
   offerHTML(m, i, k) {
     const it = m.it, r = itemRarity(it), col = RAR[r].color, gun = it.kind === 'gun';
     const sub = gun ? `${lvlTag(it)} ${esc(BRANDS[it.brand].name)} ${esc(TYPES[it.type].name)} · ${fmtNum(stats(it).dps)} DPS` : `${esc(BRANDS[it.brand].name)} · ${esc(it.slot === 'barrel' || it.slot === 'accessory' ? (it.uni ? SLOT_NAMES[it.slot] : TYPES[it.type].name + ' ' + SLOT_NAMES[it.slot].toLowerCase()) : SLOT_NAMES[it.slot])}`;
-    return `<div class="offer r${r} ${m.sold ? 'sold' : ''}" style="--rc:${col}" data-tip="${it.id}" ${gun ? '' : `data-id="${it.id}"`}>
+    const comp = !gun && this.bench.sel && !m.sold && canInstall(this.bench.sel, it).ok ? synWouldComplete(this.bench.sel, it) : [];
+    return `<div class="offer r${r} ${m.sold ? 'sold' : ''} ${comp.length ? 'syncomp' : ''}" style="--rc:${col}" data-tip="${it.id}" ${gun ? '' : `data-id="${it.id}"`}>
       <div class="of-img"><img src="${gun ? gunImage(it, 150, 75) : partImage(it)}" alt=""></div>
-      <div class="of-t"><div class="of-r" style="color:${col}">${RAR[r].name}</div><div class="of-n" style="color:${col}">${esc(gun ? gunName(it) : partName(it))}</div><div class="of-s">${sub}</div></div>
+      <div class="of-t"><div class="of-r" style="color:${col}">${RAR[r].name}</div><div class="of-n" style="color:${col}">${esc(gun ? gunName(it) : partName(it))}</div><div class="of-s">${sub}</div>${comp.length ? `<div class="syntag">${SYN_ICON} Completes ${esc(comp.map(id => SYN_BY[id].name).join(', '))}</div>` : ''}</div>
       <div class="of-b">${m.sold ? '<span class="small">Sold</span>' : `<button class="btn xs gold" data-act="buy" data-k="${k}" data-i="${i}" ${G.gold < m.price ? 'disabled' : ''}>Buy · ${m.price}g</button>`}</div></div>`;
   },
   fenceHTML(k) {
@@ -6022,6 +6391,17 @@ const UI = {
       <div class="gr-b">${buy}</div></div>`;
   },
   // ---------- the Upcycler: feed it 4 parts (or 4 guns), get 1 random one of better quality ----------
+  // the synergy book: everything you've found (kept between runs) and clues for the rest
+  bookHTML() {
+    const found = synFound(), owned = this.ownedGuns();
+    let h = `<div class="placebody book-place"><div class="book-head"><h3>${SYN_ICON} Synergy book</h3><span class="bk-count">${found.size} / ${SYN.length} found</span><div class="spacer"></div><button class="btn sm" data-act="book">Back to your guns</button></div><div class="book-grid" id="bookList">`;
+    for (const s of SYN) {
+      if (!found.has(s.id)) { h += `<div class="bk unk"><div class="bk-n">???</div><div class="bk-c">${esc(s.clue)}</div></div>`; continue; }
+      const on = owned.filter(g => (stats(g).synList || []).includes(s.id));
+      h += `<div class="bk ${on.length ? 'live' : ''}"><div class="bk-n">${esc(s.name)}</div><div class="bk-r">${esc(synGunText(s))} + ${esc(synPartText(s))}</div><div class="bk-d">${esc(s.desc)}</div>${on.length ? `<div class="bk-on">On your ${on.map(g => esc(gunName(g))).join(', ')}</div>` : ''}</div>`;
+    }
+    return h + `</div></div>`;
+  },
   upPool(kind) {
     const L = G.lockup || { parts: [], guns: [] };
     const list = kind === 'gun' ? [...G.stash.map(it => ({ it, where: 'stash' })), ...L.guns.map(it => ({ it, where: 'lockup' }))]
@@ -6042,8 +6422,8 @@ const UI = {
     const slot = i => { const it = ins[i]; if (!it) return `<div class="ups-slot"></div>`; const r = itemRarity(it);
       return `<div class="ups-slot full" data-act="upout" data-id="${it.id}" data-tip="${it.id}" style="--rc:${RAR[r].color}"><img src="${it.kind === 'gun' ? gunImage(it, 120, 60) : partImage(it)}" alt=""><span style="color:${RAR[r].color}">${RAR[r].name}</span></div>`; };
     let outH;
-    if (out != null) outH = `<div class="upc-out q" style="--rc:${RAR[out].color}"><b>?</b><span>${RAR[out].name} ${kind}</span></div>`;
-    else if (last) { const r = itemRarity(last); outH = `<div class="upc-out got ${B.upFresh ? 'fresh' : ''}" data-tip="${last.id}" style="--rc:${RAR[r].color}"><img src="${last.kind === 'gun' ? gunImage(last, 200, 100) : partImage(last, 120, 80)}" alt=""><span style="color:${RAR[r].color}">${esc(last.kind === 'gun' ? gunName(last) : partName(last))}</span></div>`; }
+    if (out != null) outH = `<div class="upc-out q" style="--rc:${RAR[out].color}"><b>?</b><span>${RAR[out].name} ${kind}</span>${out < 4 ? `<em style="color:${RAR[out + 1].color}">small chance of ${RAR[out + 1].name}</em>` : ''}</div>`;
+    else if (last) { const r = itemRarity(last); outH = `<div class="upc-out got ${B.upFresh ? 'fresh' : ''} ${B.upJack ? 'jackpot' : ''}" data-tip="${last.id}" style="--rc:${RAR[r].color}"><img src="${last.kind === 'gun' ? gunImage(last, 200, 100) : partImage(last, 120, 80)}" alt=""><span style="color:${RAR[r].color}">${esc(last.kind === 'gun' ? gunName(last) : partName(last))}</span></div>`; }
     else outH = `<div class="upc-out"></div>`;
     B.upFresh = false;
     let h = `<div class="placebody upc-place"><div class="upc-machine"><div class="gem-tabs"><button class="gtab ${kind === 'part' ? 'on' : ''}" data-act="uptab" data-t="part">Parts</button><button class="gtab ${kind === 'gun' ? 'on' : ''}" data-act="uptab" data-t="gun">Guns</button></div>
@@ -6059,14 +6439,15 @@ const UI = {
     if (ins.length !== 4) return;
     const L = G.lockup || { parts: [], guns: [] };
     for (const it of ins) for (const arr of kind === 'gun' ? [G.stash, L.guns] : [G.bin, L.parts]) { const i = arr.indexOf(it); if (i >= 0) { arr.splice(i, 1); break; } }
-    const res = upcycleMake(ins);
+    const base = upcycleRarity(ins), jack = base < 4 && rnd() < (this.upJackpot != null ? this.upJackpot : UPCYCLE_JACKPOT);
+    const res = upcycleMake(ins, jack ? 1 : 0);
     if (kind === 'gun') { if (G.stash.length < G.stashCap || !G.lockup) G.stash.push(res); else L.guns.push(res); }
     else this.stowPart(res);
     if (ins.includes(B.sel)) B.sel = null;
-    B.upIn = []; B.upLast = res; B.upFresh = true; B.hover = null;
+    B.upIn = []; B.upLast = res; B.upFresh = true; B.upJack = jack; B.hover = null;
     const r = itemRarity(res);
-    if (r >= 4) AU.lvl(); else AU.install();
-    this.toast(`Upcycled: ${res.kind === 'gun' ? gunName(res) : partName(res)} (${RAR[r].name})`, r >= 3 ? 'tip' : '', 4500);
+    if (jack) AU.setBonus(); else if (r >= 4) AU.lvl(); else AU.install();
+    this.toast(`${jack ? 'JACKPOT! ' : ''}Upcycled: ${res.kind === 'gun' ? gunName(res) : partName(res)} (${RAR[r].name})`, jack || r >= 3 ? 'tip' : '', jack ? 6000 : 4500);
   },
   lockupHTML() {
     const L = G.lockup;
@@ -6129,8 +6510,9 @@ const UI = {
   slotTile(g, s, shop) {
     const allowed = slotAllowed(g, s), p = g.parts[s], B = this.bench;
     const binFull = !this.partRoom();
-    let cls = 'ps' + (p ? ' filled' : '') + (p && p.brand === g.brand ? ' fitpart' : '') + (!allowed ? ' dis' : '') + (B.filter === s ? ' filter-on' : '');
-    let inner = `<div class="pl"><span>${SLOT_NAMES[s].replace(' Chip', '')}</span>${p && p.cursed ? '<span class="stucktag">Cursed · stuck</span>' : p && shop ? `<button class="btn xs rm ${binFull ? 'warn' : ''}" data-act="remove" data-slot="${s}" title="${binFull ? 'Parts bin is full' : 'Take this part off · ' + unboltFee(p) + 'g'}">${binFull ? 'Bin full' : 'Unbolt'}</button>` : ''}</div>`;
+    const sn = p ? synSlots(g)[s] : null, fl = sn && this.synFlash && performance.now() - this.synFlash.t < 2200 && (stats(g).synList || []).some(id => this.synFlash.ids.includes(id));
+    let cls = 'ps' + (p ? ' filled' : '') + (p && p.brand === g.brand ? ' fitpart' : '') + (sn ? ' synpart' : '') + (fl ? ' synflash' : '') + (!allowed ? ' dis' : '') + (B.filter === s ? ' filter-on' : '');
+    let inner = `<div class="pl"><span>${SLOT_NAMES[s].replace(' Chip', '')}${sn ? `<i class="synl" title="Synergy: ${esc(sn.join(', '))}">${SYN_ICON}</i>` : ''}</span>${p && p.cursed ? '<span class="stucktag">Cursed · stuck</span>' : p && shop ? `<button class="btn xs rm ${binFull ? 'warn' : ''}" data-act="remove" data-slot="${s}" title="${binFull ? 'Parts bin is full' : 'Take this part off · ' + unboltFee(p) + 'g'}">${binFull ? 'Bin full' : 'Unbolt'}</button>` : ''}</div>`;
     if (!allowed) inner += `<div class="pm" style="color:var(--mute)">${esc(s === 'stock' ? "Pistols don't take stocks" : BRANDS[g.brand].name + ' refuses element chips')}</div>`;
     else if (p) {
       inner += `<div class="pbody"><img src="${partImage(p)}" alt=""><div><div class="pn" style="color:${RAR[p.rarity].color}">${esc(partName(p))}</div><div class="pbrand ${p.brand === g.brand ? 'fit' : ''}">${esc(BRANDS[p.brand].name)}</div></div></div>`;
@@ -6150,9 +6532,10 @@ const UI = {
     else if (!host && ok.ok && shop) action = `<button class="btn xs gold act" data-act="bolt" data-id="${p.id}" title="${old ? 'Replace your ' + esc(partName(old)) + ' · ' + unboltFee(old) + 'g' : 'Bolt it onto ' + esc(gunName(g))}">${old ? 'Swap' : 'Bolt on'}</button>`;
     const side = host ? '' : shop ? `<button class="btn xs sc" data-act="scrap" data-id="${p.id}" title="Sell for ${v} gold">Sell</button>` : `<button class="btn xs sc" data-act="droppart" data-id="${p.id}">Drop</button>`;
     const kind = p.slot === 'barrel' || p.slot === 'accessory' ? (p.uni ? SLOT_NAMES[p.slot] : TYPES[p.type].name + ' ' + SLOT_NAMES[p.slot].toLowerCase()) : SLOT_NAMES[p.slot];
-    return `<div class="bpart ${ok.ok ? '' : 'no'} ${host ? 'attached' : ''} ${lock ? 'inlock' : ''}" data-act="part" data-id="${p.id}" ${shop && ok.ok ? 'draggable="true"' : ''} ${ok.ok ? '' : `title="${esc(ok.why)}"`} style="border-left-color:${RAR[r].color}">
+    const comp = ok.ok ? synWouldComplete(g, p) : [];
+    return `<div class="bpart ${ok.ok ? '' : 'no'} ${host ? 'attached' : ''} ${lock ? 'inlock' : ''} ${comp.length ? 'syncomp' : ''}" data-act="part" data-id="${p.id}" ${shop && ok.ok ? 'draggable="true"' : ''} ${ok.ok ? '' : `title="${esc(ok.why)}"`} style="border-left-color:${RAR[r].color}">
       <img src="${partImage(p)}" alt=""><div class="btx"><div class="bn" style="color:${RAR[r].color}">${esc(partName(p))}</div>
-      <div class="bs"><span class="${ok.ok && p.brand === g.brand ? 'fitb' : ''}">${esc(BRANDS[p.brand].name)}</span> · ${esc(kind)}</div>${host ? `<div class="host">on ${esc(gunName(host))}</div>` : lock ? '<div class="host lk">in your lockup</div>' : ''}${stuck}</div><div class="bacts">${action}${side}</div>${this.pendHTML('part:' + p.id)}</div>`;
+      <div class="bs"><span class="${ok.ok && p.brand === g.brand ? 'fitb' : ''}">${esc(BRANDS[p.brand].name)}</span> · ${esc(kind)}</div>${host ? `<div class="host">on ${esc(gunName(host))}</div>` : lock ? '<div class="host lk">in your lockup</div>' : ''}${comp.length ? `<div class="syntag">${SYN_ICON} Completes ${esc(comp.map(id => SYN_BY[id].name).join(', '))}</div>` : ''}${stuck}</div><div class="bacts">${action}${side}</div>${this.pendHTML('part:' + p.id)}</div>`;
   },
   previewStats() {
     const B = this.bench, g = B.sel, pd = B.pending;
@@ -6182,8 +6565,10 @@ const UI = {
     const need = [2, 4, S.t3];
     const m = N ? N.matched : S.matched, tier = N ? N.tier : S.tier;
     let h = `<h3>Factory fit <small>${esc(B.name)}</small></h3><div class="sline">${m} of ${S.nslots} parts are ${esc(B.name)}${pipsHTML(m, S.nslots)}${N && N.matched !== S.matched ? ` <span class="d ${N.matched > S.matched ? 'up' : 'down'}">${N.matched > S.matched ? '+1' : '−1'}</span>` : ''}</div>
-      <div class="sline small">Same-brand parts get ×1.5.</div>`;
+      <div class="sline small">Same-brand parts get ×1.4.</div>`;
     h += B.tiers.map((t, i) => `<div class="tier ${tier > i ? 'on' : ''}"><div class="tn">${need[i] === S.nslots && i === 2 ? 'ALL' : need[i]}</div><div><b>${esc(t[0])}</b><span>${esc(t[1])}</span></div></div>`).join('');
+    const sl = (N && N.synList) || S.synList || [];
+    if (sl.length) h += `<div class="synrow">${SYN_ICON}<div>${sl.map(id => `<b title="${esc(SYN_BY[id].desc)}">${esc(SYN_BY[id].name)}</b>`).join(' · ')}<span>${sl.length === 1 ? esc(SYN_BY[sl[0]].desc) : 'Hover a name for what it does.'}</span></div></div>`;
     $('syn').innerHTML = h;
   },
   benchHover(e, on) {
@@ -6255,7 +6640,7 @@ const UI = {
   applyFitFx() { // runs after every bench render until shown once
     const F = this.bench.fitPending; if (!F) return;
     const t = document.querySelector(`.ps[data-slot="${F.slot}"]`); if (!t) return;
-    t.classList.add('fitflash'); if (!t.querySelector('.fitpop')) t.insertAdjacentHTML('beforeend', `<div class="fitpop">Factory fit · ×1.5</div>`);
+    t.classList.add('fitflash'); if (!t.querySelector('.fitpop')) t.insertAdjacentHTML('beforeend', `<div class="fitpop">Factory fit · ×1.4</div>`);
     if (F.tier) { const tr = document.querySelectorAll('#syn .tier')[F.tier - 1]; if (tr) tr.classList.add('unlocked'); }
     const syn = document.querySelector('#syn .sline'); if (syn) syn.classList.add('bump');
     clearTimeout(this.fitT); this.fitT = setTimeout(() => { this.bench.fitPending = null; }, 60);
@@ -6357,6 +6742,7 @@ const UI = {
       case 'attached': B.showAttached = !B.showAttached; break;
       case 'tab': B.tab = a.dataset.t; B.hover = null; break;
       case 'gemtab': B.gemTab = a.dataset.t; break;
+      case 'book': B.tab = B.tab === 'book' ? 'bench' : 'book'; B.pending = null; AU.click(); break;
       case 'uptab': if ((B.upKind || 'part') !== a.dataset.t) { B.upKind = a.dataset.t; B.upIn = []; } break;
       case 'upin': { const x = id; B.upIn = B.upIn || []; if (B.upIn.includes(x)) B.upIn = B.upIn.filter(v => v !== x); else if (B.upIn.length < 4) B.upIn.push(x); else { AU.click(); return; } AU.click(); break; }
       case 'upout': B.upIn = (B.upIn || []).filter(v => v !== id); AU.click(); break;
@@ -6465,7 +6851,7 @@ const TitleGun = {
       const nm = SLOT_NAMES[sl].toUpperCase();
       c.strokeText(nm, tx, ty - 8); c.fillStyle = '#a29c8f'; c.fillText(nm, tx, ty - 8);
       c.font = '700 15px "Chakra Petch", sans-serif';
-      const sub = partName(p) + (p.brand === g.brand ? '  ×1.5' : '');
+      const sub = partName(p) + (p.brand === g.brand ? '  ×1.4' : '');
       c.strokeText(sub, tx, ty + 9); c.fillStyle = RAR[p.rarity].color; c.fillText(sub, tx, ty + 9);
     }
     // body caption
@@ -6552,7 +6938,7 @@ function boot() {
   UI.showTitle();
   requestAnimationFrame(loop);
   // handle for testing / tinkering from the console
-  window.IGP = { G, get P() { return P; }, UI, AU, upPerk, upcycleRarity, upcycleMake, upcycleOk, scrapValue, waveScale, wantedHpMul, spawnTick, UP_MAX, UP_COST, rankDiamonds, TYPES, fireGun, bulletHit, explode, startReload, itemCard, gunRarity, WORLD, CURSES, gunName, missionLines, navTarget, losClear, genMissions, startHub, leaveHub, genGemOffers, buyUpgrade, upCost, trackRank, STORES, HUB, LEGENDARIES, offhandGun, legFx, bossForStage, updateWanted, BOSSES, isFinalStage, LEGENDARIES, offhandGun, legFx, makeGun, makePart, stats, computeStats, input, update, draw, newRun, startStage, enterPortal, summonBoss, killEnemy, spawnEnemy, slotAllowed, touch, LEG, BRANDS, SLOTS, ZOOM: () => ZOOM, diffNow, itemLevel, canInstall, previewInstall, doInteract, interactDown, interactUp, nextStage, gunRarity, dropLoot, findInteract, unboltFee, enemyLevel, costScale, hurtPlayer, stats };
+  window.IGP = { G, get P() { return P; }, UI, AU, CURSE_SHIFTS, curseShift, synBounceWall, SYN, SYN_BY, synergiesOn, synFound, synScan, synSave, synWouldComplete, synSlots, synRate, FIT, curseRoll, makeCursed, curseUpdate, upPerk, upcycleRarity, upcycleMake, upcycleOk, scrapValue, waveScale, wantedHpMul, spawnTick, UP_MAX, UP_COST, rankDiamonds, TYPES, fireGun, bulletHit, explode, startReload, itemCard, gunRarity, WORLD, CURSES, gunName, missionLines, navTarget, losClear, genMissions, startHub, leaveHub, genGemOffers, buyUpgrade, upCost, trackRank, STORES, HUB, LEGENDARIES, offhandGun, legFx, bossForStage, updateWanted, BOSSES, isFinalStage, LEGENDARIES, offhandGun, legFx, makeGun, makePart, stats, computeStats, input, update, draw, newRun, startStage, enterPortal, summonBoss, killEnemy, spawnEnemy, slotAllowed, touch, LEG, BRANDS, SLOTS, ZOOM: () => ZOOM, diffNow, itemLevel, canInstall, previewInstall, doInteract, interactDown, interactUp, nextStage, gunRarity, dropLoot, findInteract, unboltFee, enemyLevel, costScale, hurtPlayer, stats };
 }
 boot();
 

@@ -20,7 +20,7 @@ async def main():
         await pg.click('#btnStart'); await pg.wait_for_timeout(150)
         await pg.click('#starterRow [data-i="0"] .card'); await pg.wait_for_timeout(400)
         ev = pg.evaluate
-        await ev("() => { const I = IGP, G = I.G; G.enemies = []; G.portal.state = 'open'; I.enterPortal(); G.gold = 5000; G.binCap = 40; }"); await pg.wait_for_timeout(300)
+        await ev("() => { const I = IGP, G = I.G; G.enemies = []; G.portal.state = 'open'; I.enterPortal(); G.gold = 5000; G.binCap = 40; I.UI.upJackpot = 0; }"); await pg.wait_for_timeout(300)
 
         # ---- the Upcycler
         r = await ev("() => { const G = IGP.G; const st = G.stations.find(s => s.kind === 'upcycle'), w = G.walls.find(w => w.kind === 'upcycler'); return { st: !!st, w: !!w, name: IGP.STORES.upcycle && IGP.STORES.upcycle.name }; }")
@@ -33,7 +33,7 @@ async def main():
         check('it lists loose parts but never legendary or cursed ones; Upcycle waits for 4', r['listed'] and r['noLeg'] and r['cards'] == 4 and r['go'], r)
         await pg.click('[data-act="upauto"]'); await pg.wait_for_timeout(120)
         r = await ev("""() => { const q = document.querySelector('.upc-out.q'); return { n: document.querySelectorAll('.ups-slot.full').length, q: q && q.innerText.replace(/\\s+/g, ' ').trim(), go: document.querySelector('[data-act="upgo"]').disabled }; }""")
-        check('Auto-fill puts 4 in; the result slot previews "? Uncommon part"', r['n'] == 4 and r['q'].lower() == '? uncommon part' and not r['go'], r)
+        check('Auto-fill puts 4 in; the result slot previews "? Uncommon part"', r['n'] == 4 and r['q'].lower().startswith('? uncommon part') and not r['go'], r)
         await pg.screenshot(path=str(OUT / 'v14_upcycler_ready.png'))
         await ev("() => document.querySelector('.ups-slot.full').click()"); await pg.wait_for_timeout(80)
         r = await ev("() => document.querySelectorAll('.ups-slot.full').length")
@@ -72,7 +72,7 @@ async def main():
           const heads = [...document.querySelectorAll('#binList .bgroup')].map(h => h.firstChild.textContent.trim());
           const filt = [...document.querySelectorAll('.bin .filters button')].map(b => b.innerText);
           return { heads, attachedBtn: filt.some(t => /other guns/i.test(t)), onOther: [...document.querySelectorAll('#binList .bpart.attached')].length }; }""")
-        check('parts bin: factory fit, other brands, On other guns, doesn\'t fit, in that order', r['heads'][-2:] == ['On other guns', "Doesn't fit this gun"] and 'Other brands' in r['heads'] and r['heads'][0].endswith('factory fit ×1.5') and r['onOther'] >= 1, r)
+        check('parts bin: factory fit, other brands, On other guns, doesn\'t fit, in that order', r['heads'][-2:] == ['On other guns', "Doesn't fit this gun"] and 'Other brands' in r['heads'] and r['heads'][0].endswith('factory fit ×1.4') and r['onOther'] >= 1, r)
         check('"On other guns" is a list now, not a filter button', not r['attachedBtn'], r)
         await pg.screenshot(path=str(OUT / 'v14_inventory.png'))
         r = await ev("""() => { const bin = document.querySelector('.bin'); const btn = [...document.querySelectorAll('.bin .bacts button, .pslots button, .actions button')].map(b => b.innerText.trim());

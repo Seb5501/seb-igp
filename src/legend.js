@@ -5,6 +5,7 @@
 function legReset() {
   G.leg = { vortex: [], trail: [], allies: [], decoys: [], echoes: [], trailD: 0, lx: P.x, ly: P.y, tick: 0, tickT: 0, pc: 0 };
   G.slow = 1; P.chrono = 1; G.decoyTarget = null;
+  synReset();
 }
 function legFx() { const g = curGun(); return g ? stats(g).fx : {}; }
 function legEyePos() { return { x: P.x + Math.cos(G.time * 2.1) * 30, y: P.y - 34 + Math.sin(G.time * 4.2) * 5 }; }

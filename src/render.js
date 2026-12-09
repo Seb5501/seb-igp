@@ -64,10 +64,12 @@ function draw() {
   drawHazards();
   for (const b of G.ebullets) if (b.bomb) { ctx.save(); ctx.globalAlpha = .25 + .2 * Math.sin(G.time * 20); ctx.fillStyle = b.pool ? '#7bd32e' : '#ff3b2f'; ctx.beginPath(); ctx.arc(b.tx, b.ty, b.blast, 0, 7); ctx.fill(); ctx.restore(); }
   drawLegUnder();
+  drawSynUnder();
   const reap = legFx().execute;
   for (const e of G.enemies) if (vis(e.x, e.y, e.r)) { drawEnemy(e); if (reap && !e.under) drawReapMark(e); if (e.wanted) drawWantedTag(e); }
   drawPlayer();
   drawLegOver();
+  drawSynOver();
   for (const b of G.bullets) if (vis(b.x, b.y)) drawBullet(b);
   for (const b of G.ebullets) if (vis(b.x, b.y)) drawEBullet(b);
   for (const f of G.fx) if (vis(f.x, f.y, 120)) drawFx(f);
@@ -446,6 +448,7 @@ function drawBullet(b) {
   const a = Math.atan2(b.vy, b.vx);
   ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(a);
   if (b.ghost) ctx.globalAlpha = .6;
+  if (b.helix) { ctx.shadowColor = col; ctx.shadowBlur = 12; }
   switch (b.kind) {
     case 'boomer': ctx.rotate(G.time * 26); ctx.fillStyle = col; ctx.strokeStyle = '#111'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(0, 0, 6, 0, 3.6); ctx.arc(1.5, 1.5, 3.5, 3.6, 0, true); ctx.closePath(); ctx.fill(); ctx.stroke(); break;
     case 'hole': ctx.fillStyle = '#000'; ctx.strokeStyle = '#c991ff'; ctx.lineWidth = 2.5; ctx.shadowColor = '#c991ff'; ctx.shadowBlur = 14; ctx.beginPath(); ctx.arc(0, 0, 8 + Math.sin(G.time * 30), 0, 7); ctx.fill(); ctx.stroke(); break;
@@ -454,12 +457,13 @@ function drawBullet(b) {
     case 'rocket': case 'gyro': {
       const s = b.kind === 'rocket' ? 1 : .55;
       ctx.fillStyle = 'rgba(255,160,40,.8)'; ctx.beginPath(); ctx.moveTo(-8 * s, -3 * s); ctx.lineTo(-20 * s - Math.random() * 8 * s, 0); ctx.lineTo(-8 * s, 3 * s); ctx.fill();
-      ctx.fillStyle = b.kind === 'rocket' ? '#d9d6cc' : '#ffcf1a'; ctx.strokeStyle = '#111'; ctx.lineWidth = 1.5;
+      ctx.fillStyle = b.helix ? col : b.kind === 'rocket' ? '#d9d6cc' : '#ffcf1a'; ctx.strokeStyle = '#111'; ctx.lineWidth = 1.5;
       ctx.beginPath(); ctx.moveTo(10 * s, 0); ctx.lineTo(4 * s, -4 * s); ctx.lineTo(-8 * s, -4 * s); ctx.lineTo(-8 * s, 4 * s); ctx.lineTo(4 * s, 4 * s); ctx.closePath(); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#d63b2b'; fr(-8 * s, -6 * s, 4 * s, 12 * s);
       if (b.kind === 'rocket' && Math.random() < .5) addFx({ kind: 'smoke', x: b.x, y: b.y, t: 0, life: .5 });
       break;
     }
+    case 'saw': { ctx.rotate(G.time * 30); ctx.fillStyle = '#d8dde3'; ctx.strokeStyle = '#2a2f35'; ctx.lineWidth = 1.5; ctx.beginPath(); for (let i = 0; i < 16; i++) { const r = i % 2 ? 8 : 12, a = i / 16 * Math.PI * 2; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); } ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#7ef0ff'; ctx.beginPath(); ctx.arc(0, 0, 3, 0, 7); ctx.fill(); break; }
     case 'nade': ctx.fillStyle = '#4a5a3a'; ctx.strokeStyle = '#111'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(0, 0, 5, 0, 7); ctx.fill(); ctx.stroke(); break;
     case 'pellet': ctx.fillStyle = col; fr(-4, -1.5, 8, 3); break;
     case 'slug': ctx.shadowColor = col; ctx.shadowBlur = 10; ctx.fillStyle = '#fff'; fr(-26, -1.5, 30, 3); ctx.fillStyle = col; fr(-40, -1, 16, 2); break;

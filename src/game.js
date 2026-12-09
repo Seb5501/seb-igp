@@ -325,7 +325,7 @@ function killEnemy(e, o = {}) {
   if (e.dead) return;
   e.dead = true; G.kills++; G.stats.kills++;
   const b = o.b;
-  const gs = b && b.fx && b.fx.lucky ? 2 : 1;
+  const gs = (b && b.fx && b.fx.lucky ? 2 : 1) * (b && b.syn && b.syn.payday ? 1.5 : 1);
   if (!e.boss) {
     const tot = Math.max(1, Math.round(e.gold * gs * (.85 + rnd() * .3)));
     const n = Math.min(4, 1 + (tot > 10 ? 2 : tot > 5 ? 1 : 0));
@@ -342,6 +342,7 @@ function killEnemy(e, o = {}) {
     if (o.crit && b.brand === 'gravewood' && b.tier >= 3 && b.gun) b.gun.ammo = Math.min(stats(b.gun).mag, b.gun.ammo + 2);
   }
   legOnKill(e, b);
+  synOnKill(e, b, o.crit);
   if (e.wanted) wantedKilled(e);
   if (e.nest) nestDied(e);
   if (e.boss) bossDied(e);
@@ -418,6 +419,7 @@ function applyElem(e, elem, base, b, cascade = false) {
     const skip = [e];
     for (let i = 0; i < 2; i++) { const n = nearestEnemy(e.x, e.y, 170, skip); if (!n) break; skip.push(n); addFx({ kind: 'zap', x: e.x, y: e.y, x2: n.x, y2: n.y, t: 0, life: .2, col: ELEMENTS[elem].color }); applyElem(n, elem, base * .7, b, true); }
   }
+  synOnElem(e, elem, base, b);
 }
 
 function explode(x, y, R, dmg, elem, b, o = {}) {
@@ -430,6 +432,7 @@ function explode(x, y, R, dmg, elem, b, o = {}) {
     hurtEnemy(e, dmg * f, elem, { b, noChain: o.noChain });
     if (b && b.elemChance && b.elemResolved && b.elemResolved !== 'explosive' && rnd() < b.elemChance) applyElem(e, b.elemResolved, dmg * f, b);
   });
+  synOnExplode(x, y, R, dmg, b);
   for (const o of G.obstacles) if (o.breakable && !o.dead && dist2(o.x, o.y, x, y) < (R + o.r) ** 2) breakCrate(o);
   if (b && b.up && b.up.blastwerk6 && !b.bomblet && !b.clustered) { // Cluster Munitions
     b.clustered = true;
@@ -489,6 +492,7 @@ function fireGun(g, S, extraBurst = false, off = false) {
     c.vx = Math.cos(c.a) * c.spd; c.vy = Math.sin(c.a) * c.spd; c.x -= Math.cos(c.a) * 12; c.y -= Math.sin(c.a) * 12;
     G.bullets.push(c); made.push(c);
   }
+  synOnShot(g, S, made, dmg);
   legOnShot(g, S, made, dmg, elem);
   if (fx.grenadier) { g.nade = (g.nade || 0) + 1; if (g.nade >= 6) { g.nade = 0; G.bullets.push({ x: hx, y: hy, vx: Math.cos(P.aim) * 520, vy: Math.sin(P.aim) * 520, spd: 520, dmg: dmg * 3 * S.pellets, crit: 0, critDmg: 2, elem: 'explosive', elemResolved: elem, elemChance: S.elemChance, elemDmg: S.elemDmg, pierce: 0, hit: [], splash: 70, life: .9, kind: 'nade', r: 5, fx: {}, brand: g.brand, tier: 0, gun: g, homing: 0, bounce: 0 }); } }
   g.shots++;
@@ -503,6 +507,7 @@ function fireGun(g, S, extraBurst = false, off = false) {
   if (up.zavod6 && fullSpin && rnd() < 1 / 3) use = 0;
   if (fx.starving && use) use = 2;
   g.ammo = Math.max(0, g.ammo - use);
+  if (fx.cursed && !g.enemyGun) for (const p of curseOn(g, 'shot')) { curseRoll(p); touch(g); }
   if (fx.jinxed && g.ammo > 0 && rnd() < 1 / 14) { g.ammo = 0; g.burstLeft = 0; addText(P.x, P.y - 40, 'JAMMED', '#ff2e63', 1.1); AU.click(); }
 }
 
@@ -516,6 +521,7 @@ function startReload(g, S) {
     for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; G.bullets.push(mkSimpleBullet(P.x, P.y, a, 700, S.dmg * P.dmgMult * .8, 'b', g, S)); }
     addFx({ kind: 'ring', x: P.x, y: P.y, r: 10, R: 80, t: 0, life: .3, col: BRANDS.scrapjaw.col.acc });
   }
+  if (S.fx.cursed && !g.enemyGun && !G.hub) { const cp = curseOn(g, 'reload'); for (const p of cp) curseShift(g, p, true); if (cp.length) S = stats(g); } // Fickle curses reshuffle as you reload
   g.reloadT = S.reload; g.reloadMax = S.reload; g.spin = Math.max(S.up && S.up.zavod3 ? .5 : 0, g.spin * .3); g.burstLeft = 0;
   if (S.fx.rewind && g.echo && g.echo.length) { G.leg.echoes.push({ list: g.echo, i: 0, t: 0 }); g.echo = []; }
   AU.reload();
@@ -527,13 +533,14 @@ function throwGun(g, S, x = P.x, y = P.y, a = P.aim, scale = 1, depth = 0) {
   const left = Math.max(0, g.ammo);
   const tier = S.tier;
   const dmg = S.dmg * S.pellets * P.dmgMult * (1.6 + .55 * left) * (tier >= 1 ? 1.5 : 1) * scale;
-  G.bullets.push({ x, y, vx: Math.cos(a) * 560, vy: Math.sin(a) * 560, spd: 560, dmg, crit: 0, critDmg: 2, elem: S.elem === 'prism' ? 'fire' : (S.elem || null), elemResolved: S.elem === 'prism' ? 'fire' : S.elem, elemChance: Math.min(1, S.elemChance * 2), elemDmg: S.elemDmg, pierce: 0, hit: [], splash: 70 * Math.sqrt(scale) + left * 1.5, life: .75, kind: 'toss', r: 8, spin: 0, fx: {}, brand: g.brand, tier, gun: g, toss: g, homing: tier >= 2 ? 3 : 0, bounce: 0, family: tier >= 3 && depth === 0, scale, up: depth === 0 ? S.up : null });
+  G.bullets.push({ x, y, vx: Math.cos(a) * 560, vy: Math.sin(a) * 560, spd: 560, dmg, crit: 0, critDmg: 2, elem: S.elem === 'prism' ? 'fire' : (S.elem || null), elemResolved: S.elem === 'prism' ? 'fire' : S.elem, elemChance: Math.min(1, S.elemChance * 2), elemDmg: S.elemDmg, pierce: 0, hit: [], splash: 70 * Math.sqrt(scale) + left * 1.5, life: .75, kind: 'toss', r: 8, spin: 0, fx: {}, brand: g.brand, tier, gun: g, toss: g, homing: tier >= 2 ? 3 : 0, bounce: 0, family: tier >= 3 && depth === 0, scale, up: depth === 0 ? S.up : null, syn: depth === 0 ? S.syn : null });
 }
 
 function finishReload(g, S) {
   g.reloadT = 0;
   if (G.limitedAmmo && !G.hub && !S.fx.infinite) { const take = Math.min(S.mag - g.ammo, G.ammo[g.type]); g.ammo += take; G.ammo[g.type] -= take; }
   else g.ammo = S.mag;
+  synOnReload(g, S);
 }
 function updateGun(dt) { updateMainGun(dt); updateOffhand(dt); }
 // Akimbo Bracket: the next loadout gun fires along with the one in your hand
@@ -572,7 +579,7 @@ function updateMainGun(dt) {
     return;
   }
   if (input.keys['KeyR']) { startReload(g, S); return; }
-  let rate = S.rate * (g.rush > 0 ? 1.4 : 1);
+  let rate = S.rate * (g.rush > 0 ? 1.4 : 1) * synRate(g, S);
   if (B.spin) rate *= .5 + g.spin * (1 + (S.tier >= 2 ? .3 : 0)) * .95;
   const interval = 1 / rate;
   // Dravek burst
@@ -620,11 +627,13 @@ function updateBullets(dt) {
     }
     if (b.kind === 'toss') b.spin += dt * 18;
     if (b.orbit || b.boomer || b.frac > 0) { legBullet(b, dt); if (b.dead) continue; }
+    if (b.helix) synBullet(b, dt);
     b.x += b.vx * dt; b.y += b.vy * dt;
     if (b.life <= 0) { bulletEnd(b); continue; }
     if (b.x < 0 || b.y < 0 || b.x > WORLD || b.y > WORLD) { b.dead = true; continue; }
-    for (const o of G.obstacles) if (!o.dead && dist2(b.x, b.y, o.x, o.y) < o.r * o.r) { if (o.breakable) breakCrate(o); bulletEnd(b); break; }
-    if (!b.dead && G.walls.length && hitWall(b.x, b.y)) bulletEnd(b);
+    if (b.phase === 'phase' && !b.phased && ((G.walls.length && hitWall(b.x, b.y)) || G.obstacles.some(o => !o.dead && dist2(b.x, b.y, o.x, o.y) < o.r * o.r))) { b.phased = true; synN('phase'); }
+    if (!b.phase) for (const o of G.obstacles) if (!o.dead && dist2(b.x, b.y, o.x, o.y) < o.r * o.r) { if (o.breakable) breakCrate(o); if (!synBounceObs(b, o)) bulletEnd(b); break; }
+    if (!b.dead && G.walls.length && !b.phase && hitWall(b.x, b.y) && !synBounceWall(b, dt)) bulletEnd(b);
     if (G.hub && !b.dead && (b.x < HUB.x0 || b.x > HUB.x1 || b.y < HUB.y0 || b.y > HUB.y1)) bulletEnd(b);
     if (b.dead || b.fuse) continue; // fused bombs only go off when their timer runs out
     near(b.x, b.y, b.r + 40, e => {
@@ -638,6 +647,7 @@ function updateBullets(dt) {
 }
 function bulletEnd(b) {
   if (b.dead) return; b.dead = true;
+  synOnEnd(b);
   if (b.kind === 'hole') { legVortex(b); return; }
   if (b.splash > 0 && (b.kind === 'rocket' || b.kind === 'gyro' || b.kind === 'nade' || b.kind === 'toss')) {
     explode(b.x, b.y, b.splash, b.dmg * (b.kind === 'gyro' ? .6 : 1), b.kind === 'toss' ? (b.elemResolved || 'explosive') : 'explosive', b);
@@ -656,6 +666,7 @@ function bulletHit(b, e) {
   if (crit && up.pistol6) b.bounce = Math.max(b.bounce, 1); // Trick Shot
   const elem = b.elemResolved;
   hurtEnemy(e, dmg, elem, { crit, b });
+  synOnHit(b, e, crit, dmg);
   if (crit) AU.crit();
   else AU.hit();
   e.kx += b.vx / (b.spd || 1) * (b.kind === 'slug' ? 140 : 40) / (e.boss ? 8 : 1);
@@ -1041,7 +1052,7 @@ function updatePlayer(dt) {
     P.x += P.vx * dt; P.y += P.vy * dt;
     if ((input.keys.Space || input.keys.ShiftLeft) && P.dashCd <= 0) {
       if (ml) { P.dx = mx; P.dy = my; } else { P.dx = Math.cos(P.aim); P.dy = Math.sin(P.aim); }
-      P.dashT = .16; P.dashCd = 1; P.dashHit = []; AU.dash(); legOnDash(g, S);
+      P.dashT = .16; P.dashCd = 1; P.dashHit = []; AU.dash(); legOnDash(g, S); synOnDash(g, S);
     }
   }
   if (P.moving) P.step += dt * 10;
@@ -1180,6 +1191,7 @@ function update(dt) {
   updateEnemies(dt * G.slow);
   updateEBullets(dt * G.slow);
   legUpdate(dt);
+  synUpdate(dt);
   spawnTick(dt);
   updateWanted();
   updateHazards(dt * G.slow);

@@ -122,7 +122,7 @@ async def main():
         # ---- cursed parts
         r = await ev("""() => { const I = IGP, G = I.G; let n = 0, c = 0, l = 0; for (let i = 0; i < 4000; i++) { const p = I.makePart({ rarity: 4 }); if (p.cursed) c++; else if (p.leg) l++; } return { c, l }; }""")
         check('top rolls split ~50/50 between cursed and legendary', 1500 < r['c'] < 2500 and 1500 < r['l'] < 2500, r)
-        r = await ev("""() => { const I = IGP, G = I.G, g = G.loadout[0]; G.gold = 800; const p = I.makePart({ rarity: 5, slot: 'grip' }); G.bin.push(p);
+        r = await ev("""() => { const I = IGP, G = I.G, g = G.loadout[0]; G.gold = 800; const p = I.makePart({ rarity: 5, slot: 'grip', shift: 'time' }); G.bin.push(p);
           I.enterPortal(); I.UI.openStation('chop'); I.UI.bench.sel = g; I.UI.planPart(p, 'part:' + p.id); const sub = I.UI.bench.pending && I.UI.bench.pending.sub; I.UI.confirmPending();
           const on = g.parts[p.slot] === p; const m0 = JSON.stringify(p.mods);
           const other = I.makePart({ slot: p.slot, rarity: 2 }); G.bin.push(other); const can = I.canInstall(g, other);

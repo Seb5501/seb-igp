@@ -17,13 +17,22 @@ const CURSE_STATS = {
   dmg: [-.45, 1.3], rate: [-.5, 1.1], mag: [-.55, 1.3], reload: [-.6, .7], spread: [-.6, 1.6],
   crit: [-.08, .25], critDmg: [-.6, 1.5], speed: [-.4, .9], move: [-.15, .2], elem: [-.3, .8],
 };
+// when the numbers reshuffle: on a timer, every reload, or with every single shot
+const CURSE_SHIFTS = {
+  time:   { name: 'Restless', txt: 'every few seconds' },
+  reload: { name: 'Fickle',   txt: 'every time you reload' },
+  shot:   { name: 'Frenzied', txt: 'with every shot' },
+};
+const CURSE_SHIFT_IDS = Object.keys(CURSE_SHIFTS);
 const CURSE_NOUN = { barrel: 'Barrel', mag: 'Magazine', grip: 'Grip', sight: 'Sight', stock: 'Stock', accessory: 'Rig', element: 'Chip' };
 
 function makeCursed(p, o = {}) {
   p.rarity = 5; p.cursed = true; p.uni = true; p.type = null;
   p.curse = o.curse || pick(CURSE_IDS);
   if (p.slot === 'element') p.elem = pick(ELEM_IDS);
-  const keys = Object.keys(CURSE_STATS).filter(k => !(k === 'elem' && p.slot !== 'element' && rnd() < .5));
+  p.shift = o.shift || pick(CURSE_SHIFT_IDS);
+  // a part that reshuffles every shot leaves the magazine and reload alone (they'd change mid-magazine)
+  const keys = Object.keys(CURSE_STATS).filter(k => !(k === 'elem' && p.slot !== 'element' && rnd() < .5) && !(p.shift === 'shot' && (k === 'mag' || k === 'reload')));
   p.cstats = [];
   while (p.cstats.length < 3 + (rnd() < .5 ? 1 : 0)) { const k = pick(keys); if (!p.cstats.includes(k)) p.cstats.push(k); }
   p.name = CURSES[p.curse].adj + ' ' + CURSE_NOUN[p.slot];
@@ -42,6 +51,15 @@ function curseRoll(p) {
     p.mods[k] = Math.round(v * 100) / 100;
   });
 }
+// reshuffle one cursed part's numbers (and give back rounds that no longer fit)
+function curseShift(g, p, loud) {
+  const am = g.ammo; curseRoll(p); touch(g);
+  const m = stats(g).mag;
+  if (G.limitedAmmo && am != null && am > m) { G.ammo[g.type] = Math.min(G.ammoMax[g.type], G.ammo[g.type] + am - m); g.ammo = m; } // spare rounds go back to the reserve
+  else if (am != null && am > m) g.ammo = m;
+  if (loud && g === curGun() && !G.hub) { addText(P.x, P.y - 44, 'CURSE SHIFTS', '#ff2e63', .9); UI.dirty = true; }
+}
+function curseOn(g, mode) { const out = []; for (const s of SLOTS) { const p = g.parts[s]; if (p && p.cursed && (p.shift || 'time') === mode) out.push(p); } return out; }
 function curseRangeText(p) {
   return p.cstats.map(k => { const [lo, hi] = CURSE_STATS[k]; return STAT_LABEL[k] + ' ' + (lo < 0 ? '−' : '+') + Math.round(Math.abs(lo) * 100) + '% to +' + Math.round(hi * 100) + '%'; }).join(' · ');
 }
@@ -52,13 +70,11 @@ function curseUpdate(dt) {
     if (!g) continue;
     for (const s of SLOTS) {
       const p = g.parts[s]; if (!p || !p.cursed) continue;
+      if ((p.shift || 'time') !== 'time') continue;
       p.shiftT -= dt;
       if (p.shiftT > 0) continue;
       p.shiftT = 4 + rnd() * 5;
-      const am = g.ammo; curseRoll(p); touch(g);
-      const m = stats(g).mag;
-      if (G.limitedAmmo && am != null && am > m) { G.ammo[g.type] = Math.min(G.ammoMax[g.type], G.ammo[g.type] + am - m); g.ammo = m; } // spare rounds go back to the reserve
-      if (g === curGun() && !G.hub) { addText(P.x, P.y - 44, 'CURSE SHIFTS', '#ff2e63', .9); UI.dirty = true; }
+      curseShift(g, p, true);
     }
   }
   // Possessed: if you leave it alone, it finds something to shoot

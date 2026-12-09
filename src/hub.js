@@ -301,8 +301,9 @@ function drawUpcycler(c, x, y, s, t) {
 // it takes its slot / type / brand after one of the four, picked at random
 function upcycleRarity(items) { const avg = items.reduce((t, it) => t + itemRarity(it), 0) / items.length; return Math.min(4, Math.floor(avg + 1e-9) + 1); }
 function upcycleOk(it) { return itemRarity(it) <= 3; }
-function upcycleMake(items) {
-  const r = upcycleRarity(items), tpl = pick(items);
+const UPCYCLE_JACKPOT = .1; // 1 in 10: the result jumps one rarity further
+function upcycleMake(items, bonus = 0) {
+  const r = Math.min(4, upcycleRarity(items) + bonus), tpl = pick(items);
   if (tpl.kind === 'part') return makePart({ rarity: r, slot: tpl.slot, brand: tpl.brand, type: tpl.type || undefined, noCursed: true });
   let g = null;
   for (let k = 0; k < 40; k++) { g = makeGun({ level: itemLevel(), rarity: r, brand: tpl.brand, type: tpl.type, noCursed: true }); if (gunRarity(g) === r) break; }

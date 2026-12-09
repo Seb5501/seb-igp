@@ -49,6 +49,7 @@ const AU = {
   dash() { if (!this.ok('dash', .1)) return; this.nz(.15, 700, .8, .07, 'highpass'); },
   fit() { if (!this.ok('fit', .1)) return; this.nz(.05, 1400, 4, .15); [784, 988, 1318].forEach((f, i) => this.tone(f, .14, .06, 'triangle', 1.02, .04 + i * .055)); this.tone(1568, .3, .035, 'sine', 1, .2); },
   setBonus() { if (!this.ok('setb', .3)) return; [523, 659, 784, 1046, 1318].forEach((f, i) => this.tone(f, .18, .07, 'square', 1, .1 + i * .07)); this.tone(1046, .6, .05, 'triangle', 1.01, .45); this.nz(.4, 4000, .6, .06, 'highpass', .45); },
+  synergy() { if (!this.ok('syn', .4)) return; [659, 880, 1175, 1568].forEach((f, i) => this.tone(f, .22, .06, 'triangle', 1.01, i * .06)); [1318, 1760].forEach((f, i) => this.tone(f, .5, .035, 'sine', 1, .26 + i * .08)); this.nz(.2, 3000, 6, .05, 'highpass'); },
   lvl() { if (!this.ok('lvl', .3)) return; [523, 659, 784, 1046].forEach((f, i) => this.tone(f, .15, .06, 'square', 1, i * .07)); },
   boss() { if (!this.ok('boss', 1)) return; this.tone(60, 1.2, .3, 'sawtooth', .8); this.tone(90, 1.2, .2, 'sawtooth', .7, .1); },
   portal() { if (!this.ok('portal', .5)) return; this.tone(200, .8, .12, 'sine', 4); this.tone(300, .8, .08, 'triangle', 3, .1); },

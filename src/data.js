@@ -27,7 +27,7 @@ const LOOT_POOLS = {
 const SLOTS = ['barrel', 'mag', 'grip', 'sight', 'stock', 'accessory', 'element'];
 const SLOT_NAMES = { barrel: 'Barrel', mag: 'Magazine', grip: 'Grip', sight: 'Sight', stock: 'Stock', accessory: 'Accessory', element: 'Element Chip' };
 const SLOT_WEIGHTS = { barrel: 17, mag: 16, grip: 16, sight: 14, stock: 12, accessory: 14, element: 11 };
-const FIT = 1.5; // matched-brand part multiplier ("Factory Fit")
+const FIT = 1.4; // matched-brand part multiplier ("Factory Fit"; 1.5 until v15, trimmed so synergies can compete)
 
 // Base stats for each weapon type (level 1, no parts)
 const TYPES = {
@@ -91,7 +91,7 @@ const BRANDS = {
       sight:  ['Exec Scope',     { crit: .06, critDmg: .25 }],
       stock:  ['Skeleton Stock', { spread: -.1, move: .08 }],
     },
-    tiers: [['Synergy', 'Accuracy converges 2x faster'], ['Leverage', '+25% crit chance at full accuracy'], ['Hostile Takeover', 'At full accuracy, shots ricochet to another enemy']],
+    tiers: [['Calibrated', 'Accuracy converges 2x faster'], ['Leverage', '+25% crit chance at full accuracy'], ['Hostile Takeover', 'At full accuracy, shots ricochet to another enemy']],
   },
   gravewood: {
     name: 'Gravewood & Sons', motto: 'More gun than you deserve.',

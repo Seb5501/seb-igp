@@ -1,10 +1,16 @@
-# Illegal Gun Parts — Prototype design reference (v14)
+# Illegal Gun Parts — Prototype design reference (v15)
 
 Playable prototype: https://claude.ai/artifact/1egW7J9PwjcB6MADBJkBPg (single HTML file, keyboard + mouse).
 
 Hosted: https://seb-igp.vercel.app, deployed automatically by Vercel from the `main` branch of GitHub repo `Seb5501/seb-igp` (game in `index.html`, source in `src/`, build with `python3 build.py`). Naming convention for Seb's projects: `seb-<project>`.
 
 ## Changelog
+- **v15 (playtest notes, 9 Dec 2026)**:
+  - **Synergies** (24): a gun plus two specific parts from other brands make something new. Discovered by bolting the last piece (both slots flash cyan, chime, toast), kept between runs in the **synergy book** (localStorage), with a clue for every one not found yet. See Synergies.
+  - **Factory fit trimmed**: matching parts ×1.4 (was ×1.5), so synergies can compete. Helix's 2-part bonus renamed Calibrated (it was called "Synergy").
+  - **Cursed parts come in three kinds**: Restless (reshuffle every 4–9 s, as before), Fickle (reshuffle as you reload), Frenzied (reshuffle with every shot; never rolls magazine or reload). The card names the kind.
+  - **Upcycler jackpot**: 1 in 10 runs jump one rarity further than promised (gold flash, fanfare, "JACKPOT!"). The preview says "small chance of <next rarity>".
+  - Combat sims check that each synergy's effect actually fires (test/v15.py).
 - **v14 (playtest notes, 9 Dec 2026)**:
   - **The Upcycler** (new Hideout machine; v14.1 moved it to the middle of the right side): feed it 4 loose parts or 4 spare guns (stash or lockup), get 1 back, free. See The Hideout.
   - **Parts bin**: "On other guns" is its own list (always shown) instead of a filter button. Order: factory fit · other brands · on other guns · doesn't fit.
@@ -225,6 +231,7 @@ Between stages the portal leads to a walkable hideout instead of a menu. Time an
   - **Doc Stitches' Clinic** (red and white; dark-humor back-alley medic): bandage, armor plate, heart container (one per visit).
   - **Madame Violet's Parlor** (purple tent; mystic gem tuner): spend gems on brand and gun-type upgrades, and **buy gems for gold** (v9): 55g × coeff^1.25, ×1.35 for each gem bought in the same visit.
 - **The Upcycler (v14)** (machine on the right side, halfway down, mint; moved there from beside Madame Violet in v14.1): a Parts / Guns toggle, 4 input slots, a result slot and an "Upcycle" button; the right side lists what it accepts (loose parts from the bin and lockup; spare guns from the stash and lockup, never your loadout; no legendary or cursed items), lowest rarity first, with Auto-fill and Clear.
+  - **Jackpot (v15)**: 1 in 10 runs go one rarity further (legendary at most), with a gold flash and "JACKPOT!"; the preview mentions the small chance.
   - Result rarity = floor(average rarity of the four) + 1, legendary at most (4 commons → uncommon, 2 epic + 2 common → rare, 4 epics → legendary, never cursed). The result slot previews it as "? <Rarity> part/gun" once 4 are in.
   - The result takes its slot, brand and (barrel/accessory) gun type, or for guns its brand and type, after one of the four, picked at random. Guns come out at the current item level and are rerolled until their parts show the promised rarity.
   - Free. The four are destroyed (a gun's parts go with it). Parts land in the bin (lockup if full), guns in the stash (lockup if full). One click, no confirm: filling the slots is the deliberate step.
@@ -233,6 +240,43 @@ Between stages the portal leads to a walkable hideout instead of a menu. Time an
 - **Rest corner:** couch, fire barrel, string lights. Decoration only.
 - **The van** (Wheels): press E twice to leave for the next stage.
 - Shopkeepers say a random line in a speech bubble when you walk close. The line changes after each visit to their store.
+
+## Synergies (v15)
+- **What**: a gun (any gun, a gun type, a brand, or a brand + type) plus two specific parts (brand + slot). The two parts are from brands other than the gun's, so a synergy competes with factory fit instead of stacking on it. Several can be active on one gun. Enemy guns never get them.
+- **Found** the moment you own a gun that completes one (checked whenever the inventory renders and twice a second in play): both slots flash, a chime plays, a cyan toast names it, and it's written into the book. Saved in localStorage key `igp.synergies.v1`, so it survives runs and reloads.
+- **Look**: synergy parts get a shimmering cyan border and a link icon on their slot (instead of the gold factory-fit frame); the factory-fit panel lists the gun's synergies; gun cards show "Synergy: <name>" (or "???" if you haven't found it); the HUD gun line adds the name. Loose parts (and Nico's stock) that would complete a synergy you already know get the cyan border and "Completes <name>".
+- **The book**: a button top left of the inventory ("Synergy book n/24"). Found entries show the recipe and effect (and which of your guns has it); the rest show "???" and a clue that names one part and hints at the other with a brand nickname: junk = Scrapjaw, military = Dravek, precision = Helix, undertaker's = Gravewood, charged = Aetherion, throwers = Toss-Co, LOUD = BLASTWERK, spinning factory = Zavod.
+- **The 24** (gun · parts · effect):
+
+  | Synergy | Gun | Parts | Effect |
+  |---|---|---|---|
+  | Double Helix | BLASTWERK pistol | Aetherion mag + Helix barrel | Each shot becomes 2 strands (65% dmg each) weaving a helix; each strand carries a random element into its explosion |
+  | Splinter Rounds | Scrapjaw SMG | Dravek barrel + Zavod mag | First hit splits the bullet into 2 shards (45%) |
+  | Static Crit | Dravek | Helix sight + Zavod grip | Crits arc to 2 nearby enemies (40%, shock) |
+  | Echo Chamber | Zavod | Aetherion grip + Dravek mag | Every 3rd shot repeats 0.15 s later (70%) |
+  | Recycler | Scrapjaw | Toss-Co stock + Aetherion mag | Kills put a round back in the magazine |
+  | Opening Statement | Gravewood | Dravek sight + Scrapjaw mag | First shot after a reload: ×3, pierce +3 |
+  | Return to Sender | Toss-Co | Zavod sight + Gravewood grip | Thrown guns fly back toward you and blow up again (60%) |
+  | Combustion | Aetherion | BLASTWERK sight + Toss-Co grip | Every 3rd element effect you land blows that enemy up (R 100, 2× base) |
+  | Laser Focus | Helix | Zavod mag + Gravewood sight | At full accuracy: +50% speed, +25% dmg, pierce +3 |
+  | Minefield | shotgun | BLASTWERK stock + Toss-Co mag | Every 4th shot leaves a mine where it lands (R 95, 1.5× shot) |
+  | Hound Rounds | SMG | Toss-Co sight + Dravek grip | Bullets home in |
+  | Dash Fan | pistol | Toss-Co grip + Helix mag | Dashing fires a ring of 10 bullets (80%) |
+  | Phase Rounds | sniper | Helix mag + Aetherion stock | Shots pass through walls and crates |
+  | Final Word | AR | Zavod stock + BLASTWERK mag | Last round of the magazine: ×4 and explodes (R 110) |
+  | Choke Point | shotgun | Helix grip + Dravek stock | While focusing, pellets fly in a tight line, pierce +1 |
+  | Thunder Clap | launcher | Dravek mag + Zavod element chip | Explosions arc to up to 4 enemies (50%, shock) |
+  | Wildfire | any | Aetherion chip + Scrapjaw grip | Kills leave a fire patch for 3 s |
+  | Shatterpoint | any | Aetherion sight + Gravewood stock | Crit kills burst into 6 cryo shards (40%) |
+  | Bank Shot | any | Helix stock + Scrapjaw sight | Bullets bounce off walls and crates up to 2 times |
+  | Kickback | any | Gravewood mag + BLASTWERK grip | Finishing a reload: shockwave R 150 (2.5× shot) that shoves enemies |
+  | Payday | any | Scrapjaw stock + Gravewood sight | Kills drop 50% more gold |
+  | Sawblade | any | Toss-Co chip + BLASTWERK mag | Every 6th shot launches a sawblade (1.6×, cuts through everything, bounces twice) |
+  | Overclock | any | Zavod sight + Toss-Co mag | Kills within 2.5 s of each other: +6% fire rate each, up to +30% |
+  | Grave Orbit | any | Helix chip + Scrapjaw stock | Kills summon a blade that circles you for 6 s (max 4, 80% dmg per touch) |
+
+- **Balance**: each is worth roughly the 4-part factory-fit tier; the DPS estimate includes a per-synergy factor (×1.0 to ×1.3).
+- **Code**: `src/synergy.js` (recipes, detection, effects, book save, drawing); hooks in fireGun, bulletHit, bulletEnd, updateBullets, killEnemy, applyElem, explode, finishReload, dash and the update/render loops.
 
 ## Gems and upgrades (v7, focus tax removed in v8)
 - **Gem sources:**
@@ -362,6 +406,7 @@ Removed in v6 (they overlapped with brands or plain stats): Twin Fang, Railspike
 ## Cursed parts (v9)
 - Rarity 6, color #ff2e63, as rare as legendary (see drop rates). Fit any gun.
 - Name = curse adjective + slot noun (Possessed Grip, Starving Magazine…). The gun takes the adjective as its prefix unless it has a legendary.
+- **Three kinds (v15)**: Restless (reshuffles every 4–9 s), Fickle (reshuffles as a reload starts, so the refill uses the new magazine), Frenzied (reshuffles after every shot; never rolls magazine size or reload speed). Random on creation; the card names it.
 - **Erratic stats**: 3–4 stats, each swinging inside a wide range (e.g. damage −45% to +130%, fire rate −50% to +110%, spread −60% to +160%); at least one good and one bad. They reshuffle every 4–9 s ("CURSE SHIFTS"). If the magazine shrinks, the spare rounds go back to the reserve.
 - **One curse effect**:
   - Feral: each shot deals 0.1× to 2.4× damage.
@@ -374,7 +419,7 @@ Removed in v6 (they overlapped with brands or plain stats): Twin Fang, Railspike
 
 ## Gun anatomy and brands
 - The body sets brand, type and gimmick; 7 slots; the accessory sets the prefix.
-- Factory fit ×1.5, with 2/4/all set bonuses. 8 brands.
+- Factory fit ×1.4 (×1.5 until v15), with 2/4/all set bonuses. 8 brands.
 - Brands only make parts they can use: element chips never come from Blastwerk or Gravewood & Sons (they refuse chips), and barrels and accessories only come from brands that make that weapon type.
 
 ## Open questions / next steps
@@ -383,5 +428,5 @@ Removed in v6 (they overlapped with brands or plain stats): Twin Fang, Railspike
 - Blanks or an active ability as a Hearts-mode panic button?
 - Stage variety, shields/grenade mods, meta-progression.
 - Endless-mode scaling past stage 6 is untested beyond a few stages.
-- **Mixed builds (Seb, 9 Dec 2026, not started)**: full factory-fit bonuses are strong enough that mixing brands never feels worth trying. Options floated: (a) a "mixed" set bonus for 3+ / 5+ different brands on one gun; (b) every part carries a small trait of its brand whatever the body, so mixing stacks different traits; (c) named two-brand combos (2+ parts of each) that you discover by experimenting. Possibly trim the all-6 factory-fit tier alongside.
+- **Mixed builds (Seb, 9 Dec 2026; done in v15 as Synergies)**: full factory-fit bonuses are strong enough that mixing brands never feels worth trying. Options floated: (a) a "mixed" set bonus for 3+ / 5+ different brands on one gun; (b) every part carries a small trait of its brand whatever the body, so mixing stacks different traits; (c) named two-brand combos (2+ parts of each) that you discover by experimenting. Possibly trim the all-6 factory-fit tier alongside.
   - **Seb picked (c), as discoverable synergies with a book** (9 Dec 2026): dozens of specific recipes, e.g. a BLASTWERK pistol + Aetherion magazine + Helix barrel = a helix-DNA pattern of elemental explosives. The parts in an active synergy get a light-blue border instead of the gold factory-fit one. Open: how many recipes to start with, whether discoveries carry over between runs, and whether undiscovered entries give hints.

@@ -752,3 +752,35 @@ kbd { font: 600 11px "Chakra Petch", sans-serif; border: 1px solid #ffffff55; bo
 .upc-go.btn.gold { background: #123a31; border-color: var(--sc); color: #bff5e6; }
 .upc-go.btn.gold:not([disabled]):hover { background: #1a5245; }
 .ammo-place > .ammo-list { max-width: 1080px; }
+/* v15: synergies (cyan, shimmering) and the synergy book */
+:root { --syn: #5fe3ff; }
+.synico { width: 1em; height: 1em; vertical-align: -.14em; flex: none; }
+.ps.synpart { border-color: var(--syn) !important; box-shadow: 0 0 0 1px #5fe3ff66, 0 0 16px #5fe3ff40; position: relative; overflow: hidden; }
+.ps.synpart::after, .bpart.syncomp::after, .offer.syncomp::after { content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+  background: linear-gradient(110deg, transparent 35%, #5fe3ff22 45%, #ffffff30 50%, #5fe3ff22 55%, transparent 65%); background-size: 260% 100%; animation: synSheen 2.6s linear infinite; }
+@keyframes synSheen { from { background-position: 130% 0; } to { background-position: -130% 0; } }
+.ps .synl { color: var(--syn); margin-left: 6px; font-style: normal; filter: drop-shadow(0 0 4px #5fe3ff); }
+.ps.synflash { animation: synFlash 1.1s ease-out 2; }
+@keyframes synFlash { 0% { box-shadow: 0 0 0 3px #fff, 0 0 40px #5fe3ff; } 100% { box-shadow: 0 0 0 1px #5fe3ff66, 0 0 16px #5fe3ff40; } }
+.bpart.syncomp, .offer.syncomp { border-color: var(--syn) !important; box-shadow: 0 0 12px #5fe3ff40; position: relative; }
+.syntag { color: var(--syn); font-size: 11.5px; font-weight: 700; display: flex; align-items: center; gap: 4px; margin-top: 2px; }
+.c-syn { color: var(--syn); font-weight: 700; font-size: 12.5px; display: flex; align-items: center; gap: 5px; margin-top: 4px; }
+.synrow { display: flex; gap: 8px; align-items: flex-start; color: var(--syn); border-top: 1px solid #1d4a55; margin-top: 6px; padding-top: 6px; font-size: 12.5px; }
+.synrow .synico { margin-top: 2px; } .synrow b { color: var(--syn); cursor: help; } .synrow span { display: block; color: #bfe9f2; font-size: 11.5px; }
+.toast.syn { border-left-color: var(--syn); box-shadow: 0 0 22px #5fe3ff40; } .toast.syn .tn { color: #e6fbff; }
+.bookbtn { order: -1; margin-right: 12px; color: var(--syn); border-color: #1d5a66; background: #0c1b20; display: inline-flex; align-items: center; gap: 6px; }
+.bookbtn.on, .bookbtn:hover { background: #10323b; border-color: var(--syn); }
+.placebody.book-place { display: flex; flex-direction: column; gap: 12px; min-height: 0; overflow: hidden; background: radial-gradient(ellipse at 50% 0%, #0d3440 0%, transparent 65%), #15181dee; }
+.book-place > * { max-width: 1500px; width: 100%; margin: 0 auto; }
+.book-head { display: flex; align-items: center; gap: 12px; } .book-head h3 { margin: 0; color: var(--syn); font-size: 22px; display: flex; align-items: center; gap: 8px; } .book-head .bk-count { color: #9fdbe8; } .book-head .spacer { flex: 1; }
+.book-grid { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; align-content: start; padding-right: 4px; }
+.bk { background: #0e161a; border: 2px solid #1f4a55; border-radius: 8px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; }
+.bk .bk-n { font-family: var(--stencil); font-size: 19px; color: var(--syn); }
+.bk .bk-r { font-size: 12px; color: #9fdbe8; font-weight: 700; }
+.bk .bk-d { font-size: 12.5px; color: #e6f6fa; }
+.bk .bk-on { font-size: 11.5px; color: var(--gold); }
+.bk.live { border-color: var(--syn); box-shadow: 0 0 14px #5fe3ff33; }
+.bk.unk { border-style: dashed; border-color: #2b3540; background: #0f1215; } .bk.unk .bk-n { color: #56606b; } .bk.unk .bk-c { font-size: 12.5px; color: #a7b0ba; font-style: italic; }
+.upc-out.q em { font-style: normal; font-size: 11.5px; font-weight: 700; opacity: .85; }
+.upc-out.jackpot { animation: upPop .6s cubic-bezier(.2, 1.6, .4, 1), upJack 1.2s ease-in-out .6s 3; }
+@keyframes upJack { 0%, 100% { box-shadow: 0 0 26px color-mix(in srgb, var(--rc) 45%, transparent); } 50% { box-shadow: 0 0 60px var(--rc), 0 0 0 4px #fff; } }
