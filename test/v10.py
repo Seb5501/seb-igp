@@ -34,7 +34,7 @@ async def main():
           return { spawned, tens, phases: phases.slice(0, 16), waves: G.pace.n }; }""")
         quiet = sum(1 for t in r['tens'] if t <= 1)
         busy = sum(1 for t in r['tens'] if t >= 6)
-        check('spawns come in waves with quiet stretches between them', r['waves'] >= 3 and quiet >= 8 and busy >= 3, r)
+        check('spawns come in waves with quiet stretches between them', r['waves'] >= 3 and quiet >= 8 and sum(1 for t in r['tens'] if t >= 3) >= 3 and max(r['tens']) >= 6, r)
         check('fewer enemies than the old steady stream (it spawned ~200 in this test)', r['spawned'] < 150, r)
 
         # ---- no free heal at the hideout

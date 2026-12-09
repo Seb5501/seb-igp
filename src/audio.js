@@ -35,6 +35,8 @@ const AU = {
     if (brand === 'aetherion') this.tone(900, .08, .04, 'sine', 1.8);
     if (brand === 'blastwerk') this.tone(300, .12, .06, 'sawtooth', .5);
   },
+  alarm() { if (!this.ok('alarm', .9)) return; this.tone(880, .22, .045, 'square', 0, 0); this.tone(620, .22, .045, 'square', 0, .3); },
+  clank() { if (!this.ok('clank', .1)) return; this.nz(.2, 500, 1, .35, 'lowpass'); this.tone(130, .22, .14, 'sawtooth', .6); },
   boom(big = 1) { if (!this.ok('boom', .05)) return; this.nz(.35 * big, 300, .7, .55 * Math.min(big, 1.5), 'lowpass'); this.tone(90, .3 * big, .25, 'sine', .35); },
   hit() { if (!this.ok('hit', .04)) return; this.nz(.04, 3000, 2, .08); },
   crit() { if (!this.ok('crit', .06)) return; this.tone(1400, .06, .06, 'square', 1.4); },

@@ -24,7 +24,7 @@ async def main():
 
         # ---- enemy cap
         r = await ev("() => { const I = IGP; return [1, 1.5, 2, 3, 4, 5, 8].map(d => I.enemyCap(d)); }")
-        check('enemy cap: 12 on fresh Easy, +8 per difficulty step, 48 at most', r == [12, 16, 20, 28, 36, 44, 48], r)
+        check('enemy cap (v18): 9 on fresh Easy, +6 per difficulty step, 40 at most', r == [9, 12, 15, 21, 27, 33, 40], r)
         r = await ev("""() => { const I = IGP, G = I.G; const run = (stage, min) => { G.stage = stage; G.runTime = min * 60; G.stageTime = 200; G.enemies = []; G.credits = 0; G.capT = 0; G.portal.state = 'closed'; G.boss = null; G.pace = { phase: 'calm', t: 0, n: 3 };
             let peak = 0; for (let i = 0; i < 60 * 90; i++) { I.spawnTick(1 / 60); const a = G.enemies.filter(e => !e.dead).length; if (a > peak) peak = a; } const d = I.diffNow(); G.enemies = []; return { peak, cap: I.enemyCap(d), d: +d.toFixed(2) }; };
           const easy = run(1, 0), hard = run(4, 18); G.stage = 1; G.runTime = 0; G.stageTime = 0; G.pace = { phase: 'clear', t: 999 }; return { easy, hard }; }""")
@@ -51,7 +51,7 @@ async def main():
         check('dropped guns and parts land on the hideout floor, and E picks them up again', r['onFloor'] and r['kind'] == 'loot' and r['back'], r)
         r = await ev("""() => { const I = IGP, G = I.G, U = I.UI, P = I.P; const g = I.makeGun({ rarity: 2 }); G.stash = [g]; U.openInv(); document.querySelector(`[data-act="dropgun"][data-id="${g.id}"]`).click(); U.closeInv();
           I.leaveHub(); const inStage = G.loot.some(L => L.item === g); G.enemies = []; G.portal.state = 'open'; I.enterPortal(); return { inStage, back: G.loot.some(L => L.item === g && !L.dead) }; }""")
-        check('what you leave on the hideout floor is still there next visit (and not in the stage)', not r['inStage'] and r['back'], r)
+        check('v18: what you leave on the hideout floor is gone once the van leaves (not in the stage, not there next visit)', not r['inStage'] and not r['back'], r)
 
         # ---- no layout jump when hovering Unbolt on a synergy part
         r = await ev("""() => { const I = IGP, G = I.G, U = I.UI, build = %s; const g = build('mines'); G.loadout[0] = g; G.cur = 0; U.openInv(); U.bench.sel = g; U.renderBench();

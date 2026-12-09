@@ -4,8 +4,9 @@ Usage: python3 test/playtest.py [runs] [seed-starter-index]"""
 import asyncio, pathlib, json, sys
 from playwright.async_api import async_playwright
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-URL = 'file://' + str(ROOT / 'dist' / 'index.html')
-OUT = ROOT / 'test' / 'shots' / 'playtest'
+import os
+URL = os.environ.get('IGP_URL') or 'file://' + str(ROOT / 'dist' / 'index.html')
+OUT = pathlib.Path(os.environ.get('IGP_OUT') or ROOT / 'test' / 'shots' / 'playtest')
 OUT.mkdir(parents=True, exist_ok=True)
 
 BOT = r"""
@@ -156,6 +157,7 @@ async def run_one(b, idx, starter, shots):
     await pg.click('#btnStart'); await pg.wait_for_timeout(150)
     await pg.click(f'#starterRow [data-i="{starter}"] .card'); await pg.wait_for_timeout(300)
     await pg.evaluate(BOT)
+    await pg.evaluate(f'() => {{ window.__maxSt = {MAXST}; }}')
     await pg.evaluate('() => { const P = IGP.P; P.maxHearts = 200; P.hearts = 200; }')
     if GOD: await pg.evaluate('() => { IGP.G.god = true; window.__god = true; }')
     shot_n = 0
@@ -164,7 +166,7 @@ async def run_one(b, idx, starter, shots):
           for (let f = 0; f < 600; f++) {
             if (G.state === 'gameover') { T.finishStage(); T.M.dead = true; return 'dead'; }
             if (G.state === 'victory' || G.won) { T.finishStage(); T.M.won = true; return 'won'; }
-            if (G.hub) { T.finishStage(); T.hub(); I.leaveHub(); if (G.stage > 6) return 'done'; if (window.__god) G.god = true; T.begin(); continue; }
+            if (G.hub) { T.finishStage(); T.hub(); I.leaveHub(); if (G.stage > window.__maxSt) return 'done'; if (window.__god) G.god = true; T.begin(); continue; }
             if (G.state !== 'play') { if (I.UI.closeStation) I.UI.closeStation(); if (I.UI.closeInv) I.UI.closeInv(); G.state = 'play'; }
             T.stage(1 / 60);
           }
@@ -178,8 +180,9 @@ async def run_one(b, idx, starter, shots):
     return M
 
 GOD = 'god' in sys.argv
+MAXST = next((int(a[7:]) for a in sys.argv if a.startswith('stages=')), 6)
 async def main():
-    runs = int(sys.argv[1]) if len(sys.argv) > 1 else 3
+    runs = int(sys.argv[1]) if len(sys.argv) > 1 and sys.argv[1].isdigit() else 3
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path='/usr/bin/google-chrome')
         allM = []

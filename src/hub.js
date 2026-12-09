@@ -147,7 +147,7 @@ function dropGems(x, y, n) {
 // ---------------- the hideout world ----------------
 function startHub() {
   G.hub = true; G.state = 'play'; G.blds = []; G.lootables = []; G.missions = []; G.fog = null;
-  G.enemies = []; G.bullets = []; G.ebullets = []; G.pickups = []; G.loot = (G.hubFloor || []).map(L => ({ ...L, t: 1, vx: 0, vy: 0, vz: 0, z: 0 })); G.hubFloor = null; G.fx = []; G.texts = []; G.boss = null; G.hazards = []; G.wanted = null; G.chests = [];
+  G.enemies = []; G.bullets = []; G.ebullets = []; G.pickups = []; G.loot = []; G.hubFloor = null; G.supplyOn = null; G.alarm = null; G.fx = []; G.texts = []; G.boss = null; G.hazards = []; G.wanted = null; G.chests = [];
   G.eHold = null; G.leaveWarn = -99;
   legReset();
   genHub();
@@ -193,14 +193,15 @@ function genHub() {
   });
 }
 function leaveHub() {
-  G.hubFloor = G.loot.filter(L => !L.dead); // things left on the hideout floor wait there
+  G.hubFloor = null; G.loot = []; // v18: whatever is left on the hideout floor is gone when the van leaves
   G.hub = false; G.walls = []; G.bounds = null; G.stations = [];
   nextStage();
 }
 function tryLeaveHub() {
   if (G.time - G.leaveWarn > 4) {
     G.leaveWarn = G.time;
-    UI.toast(`Wheels: "Ready to roll to stage ${G.stage + 1}? Press E again. Shops won't come with us."`, 'tip', 5000);
+    const left = G.loot.filter(l => !l.dead).length;
+    UI.toast(`Wheels: "Ready to roll to stage ${G.stage + 1}? Press E again."` + (left ? ` ${left} item${left > 1 ? 's' : ''} on the floor stay${left > 1 ? '' : 's'} behind for good.` : ''), left ? 'bad' : 'tip', 5000);
     return;
   }
   AU.portal(); leaveHub();

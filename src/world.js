@@ -177,6 +177,7 @@ function bldFloorSpot(b) {
     const px = b.x + WT + 60 + rnd() * (b.w - 2 * WT - 120), py = b.y + WT + 60 + rnd() * (b.h - 2 * WT - 120);
     if (b.walls.some(wl => wl.kind !== 'wall' && px > wl.x - 45 && px < wl.x + wl.w + 45 && py > wl.y - 45 && py < wl.y + wl.h + 45)) continue;
     if (G.lootables.some(l => dist2(px, py, l.x, l.y) < 70 * 70)) continue;
+    if ((G.missions || []).some(m => m.drives && m.drives.some(d => dist2(px, py, d.x, d.y) < 80 * 80))) continue;
     return { x: px, y: py };
   }
   return null;
@@ -258,10 +259,25 @@ const MISSION_INFO = {
   bounty: { name: 'Bounty beacon', col: '#ffcf3a' },
   hold:   { name: 'Uplink',        col: '#5ff2ff' },
   nest:   { name: 'Scav den',      col: '#ff7a5a' },
+  supply: { name: 'Supply drop',   col: '#e8d27a' }, // v18
+  data:   { name: 'Data drives',   col: '#7dff9a' }, // v18
+  vault:  { name: 'Vault',         col: '#c9d1dc' }, // v18
 };
+const MISSION_FOUND = {
+  bounty: () => `Found a bounty beacon. Press its button to call ${G.wanted ? G.wanted.name : 'the target'} in.`,
+  hold: () => 'Found an uplink. Stand in its ring to charge it, and hold off whatever comes.',
+  nest: () => 'Found a scav den. It keeps spitting out scavs until you wreck it.',
+  supply: () => 'Found a supply flare. Call the drop in, then keep the crate in one piece while it unlocks.',
+  data: () => `Found a data terminal. It pinged ${DATA_N} drives in the buildings around.`,
+  vault: () => 'Found a vault. Cracking it sets off the alarm.',
+};
+function missionFound(m) {
+  m.found = true; AU.loot(2);
+  UI.toast(MISSION_FOUND[m.type]() + ' Optional, with better rewards.', 'tip', 7000);
+}
 function genMissions() {
-  G.missions = [];
-  const types = ['bounty', 'hold', 'nest'].sort(() => rnd() - .5).slice(0, rnd() < .65 ? 3 : 2);
+  G.missions = []; G.supplyOn = null; G.alarm = null;
+  const types = ['bounty', 'hold', 'nest', 'supply', 'data', 'vault'].sort(() => rnd() - .5).slice(0, rnd() < .65 ? 3 : 2);
   for (const type of types) {
     let s = null;
     for (let k = 0; k < 40; k++) { const c = freeSpot(70, 800); if (!G.missions.some(m => dist2(c.x, c.y, m.x, m.y) < 1000 * 1000)) { s = c; break; } }
@@ -278,16 +294,15 @@ function genMissions() {
       e.gold = 2 * GOLD_K * diffNow() * 20;
       m.e = e;
     }
+    missionSetup(m);
   }
 }
 function missionTick(dt) {
   if (!G.missions || G.hub) return;
   for (const m of G.missions) {
     m.t += dt;
-    if (!m.found && (dist2(m.x, m.y, P.x, P.y) < 560 * 560 || onScreen(m.x, m.y, -40))) {
-      m.found = true; AU.loot(2);
-      UI.toast({ bounty: `Found a bounty beacon. Press its button to call ${G.wanted ? G.wanted.name : 'the target'} in.`, hold: 'Found an uplink. Stand in its ring to charge it, and hold off whatever comes.', nest: 'Found a scav den. It keeps spitting out scavs until you wreck it.' }[m.type] + ' Optional, with better rewards.', 'tip', 7000);
-    }
+    if (!m.found && (dist2(m.x, m.y, P.x, P.y) < 560 * 560 || onScreen(m.x, m.y, -40))) missionFound(m);
+    missionTickV18(m, dt);
     if (m.type === 'bounty' && m.state !== 'done' && G.wanted && G.wanted.done) { m.state = 'done'; }
     if (m.type === 'hold' && m.state !== 'done') holdTick(m, dt);
   }
@@ -341,7 +356,10 @@ function nestDied(e) {
   missionReward(m, e.x, e.y);
 }
 function missionReward(m, x, y) {
-  dropGems(x, y, 2);
+  dropGems(x, y, m.type === 'vault' ? 3 : 2);
+  if (m.type === 'supply') dropLoot(makeGun({ level: itemLevel(), luck: luckNow() + .1, floor: 2, pool: 'elite' }), x, y, 1.3);
+  if (m.type === 'data') dropLoot(makePart({ luck: luckNow() + .1, floor: 2, pool: 'market' }), x, y, 1.3);
+  if (m.type === 'vault') { dropLoot(makeGun({ level: itemLevel(), luck: luckNow() + .15, pool: 'black' }), x, y, 1.4); dropLoot(makePart({ luck: luckNow() + .1, floor: 2, pool: 'market' }), x, y, 1.3); }
   if (m.type === 'hold') dropLoot(makeGun({ level: itemLevel(), luck: luckNow() + .1, floor: 2, pool: 'elite' }), x, y, 1.3);
   if (m.type === 'nest') { dropLoot(makePart({ luck: luckNow() + .1, floor: 2, pool: 'market' }), x, y, 1.3); dropLoot(makeGun({ level: itemLevel(), luck: luckNow(), floor: 1, pool: 'crate' }), x, y, 1.3); }
   const tot = Math.round(60 * costScale());
@@ -365,6 +383,10 @@ function missionLines() {
     if (m.type === 'bounty') t = done ? 'Bounty collected' : m.state === 'idle' ? `Bounty beacon · press it to call ${W ? W.name : 'the target'}` : W && W.e ? `Kill ${W.name} · ${W.bounty}g bounty` : `${W ? W.name : 'Target'} is on the way`;
     if (m.type === 'hold') t = done ? 'Uplink charged' : m.state === 'idle' ? 'Uplink · stand in the ring to charge it' : `Hold the uplink · ${Math.floor(m.charge * 100)}%${m.inside ? '' : ' · get back in the ring'}`;
     if (m.type === 'nest') t = done ? 'Scav den destroyed' : `Destroy the scav den · ${Math.ceil(m.e ? m.e.hp / m.e.maxHp * 100 : 0)}% left`;
+    if (m.type === 'supply') t = done ? 'Supply drop opened' : m.state === 'lost' ? 'Supply drop lost' : m.state === 'idle' ? 'Supply drop · call it in at the flare' : m.state === 'falling' ? 'Supply drop incoming' : `Defend the supply drop · ${Math.floor(m.mt / SUPPLY_UNLOCK * 100)}% · crate ${Math.max(0, Math.round(m.hp / SUPPLY_HP * 100))}%`;
+    if (m.type === 'data') t = done ? 'Data uploaded' : m.state === 'upload' ? `Uploading · ${Math.floor(m.mt / DATA_UPLOAD * 100)}%` : `Data drives ${m.got}/${DATA_N}` + (m.got < DATA_N ? '' : ' · take them to the terminal');
+    if (m.type === 'vault') t = done ? 'Vault cracked' : m.state === 'lost' ? 'Vault locked down' : m.state === 'idle' ? 'Vault · crack it before the lockdown' : `Crack the vault · ${m.tum}/${VAULT_TUMBLERS} · ${mmss(Math.max(0, m.time))}`;
+    if (m.state === 'lost') done = true;
     return { t, done, col: I.col };
   });
 }
@@ -386,6 +408,7 @@ function drawBldFloors(vis) {
     }
   }
   for (const l of G.lootables) if (vis(l.x, l.y, 40)) drawLootable(l);
+  drawDrives(vis);
 }
 function drawBldWalls(vis) {
   for (const b of G.blds) {

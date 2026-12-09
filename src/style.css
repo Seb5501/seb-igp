@@ -115,7 +115,18 @@ h3 { font-family: var(--stencil); font-weight: 400; font-size: 19px; margin: 18p
 .hud-tc { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); text-align: center; width: min(520px, 60vw); }
 .stage-line { font-size: 15px; text-shadow: 0 2px 3px #000; } .stage-line b { font-family: var(--stencil); font-weight: 400; font-size: 18px; margin-right: 10px; } .stage-line span { color: var(--mute); font-variant-numeric: tabular-nums; }
 .diff { display: flex; align-items: center; gap: 8px; justify-content: center; font-size: 13px; font-weight: 700; text-shadow: 0 1px 2px #000; }
-.diffbar { width: 110px; height: 6px; background: #000b; border-radius: 3px; overflow: hidden; } .diffbar i { display: block; height: 100%; transform-origin: left; }
+/* v18: a scrolling difficulty strip; tiers in their colors, a notch at every enemy level, a jump when a new stage starts */
+.diffwrap { position: relative; }
+.diffstrip { position: relative; width: 220px; height: 12px; background: #000b; border: 2px solid #000; border-radius: 3px; overflow: hidden; transition: box-shadow .3s, border-color .3s; }
+.diffstrip .dsr { position: absolute; left: 0; top: 0; bottom: 0; width: 8820px; will-change: transform; }
+.diffstrip .dsr i { position: absolute; top: 0; bottom: 0; background: linear-gradient(var(--c), color-mix(in srgb, var(--c) 55%, #000)); border-left: 2px solid #000; }
+.diffstrip .dsr::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 28.2px, rgba(0,0,0,.55) 28.2px 29.7px); }
+.diffstrip .dsm { position: absolute; left: 66px; top: 0; bottom: 0; width: 3px; margin-left: -1px; background: #fff; box-shadow: 0 0 5px #fff; z-index: 1; }
+.diffstrip .dsm::before { content: ''; position: absolute; left: -66px; width: 66px; top: 0; bottom: 0; background: #0008; }
+.diffstrip.jump { border-color: #ff6a50; box-shadow: 0 0 12px #ff6a50; }
+.dsj { position: absolute; left: calc(100% + 7px); top: -3px; color: #ff7a5a; font-size: 13px; font-weight: 800; text-shadow: 0 1px 2px #000; opacity: 0; white-space: nowrap; pointer-events: none; }
+.dsj.on { animation: djump 2.6s ease-out forwards; }
+@keyframes djump { 0% { opacity: 0; transform: translateY(4px) scale(.8); } 12% { opacity: 1; transform: none; } 70% { opacity: 1; } 100% { opacity: 0; transform: translateY(-6px); } }
 .bossbox { margin-top: 8px; }
 .bflaw { font-size: 13px; font-weight: 700; color: #ffcf6a; text-shadow: 0 1px 2px #000; margin-top: 3px; } .bflaw.lost { color: #9a958a; } .bname { font-family: var(--stencil); font-size: 20px; color: #ff6a50; text-shadow: 0 2px 4px #000; }
 .bb { position: relative; height: 16px; background: #000c; border: 2px solid #000; border-radius: 3px; overflow: hidden; }

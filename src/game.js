@@ -21,7 +21,7 @@ function diffNow() { return (1 + runMin() * 0.1012) * Math.pow(1.15, G.stage - 1
 // how many enemies may be alive at once: 12 on fresh Easy, +8 per difficulty step, 48 at most.
 // While you're at the cap the director keeps (up to a limit of) its credits, and the longer it has
 // been capped the likelier its next spawn is an elite, so thinning the crowd brings tougher ones.
-function enemyCap(d = diffNow()) { return Math.round(clamp(12 + 8 * (d - 1), 12, 48)); }
+function enemyCap(d = diffNow()) { return Math.round(clamp(9 + 6 * (d - 1), 9, 40)); } // v18: 9 on fresh Easy (was 12), 40 at most (was 48)
 // enemies that count toward the cap (the boss, the scav den and range dummies don't)
 function enemiesAlive() { let n = 0; for (const e of G.enemies) if (!e.dead && !e.boss && !e.dummy && !e.nest) n++; return n; }
 // how many more may spawn right now: every spawner (director, missions, boss summons, WANTED) asks first
@@ -29,7 +29,7 @@ function capRoom() { return Math.max(0, enemyCap() - enemiesAlive()); }
 // this stage's boss: health + shield at the current level (the WANTED target is sized against it)
 function bossTotalHp() { const def = bossForStage(), lv = enemyLevelF(), hpS = Math.pow(LEVEL_GROWTH, lv - 1) * (1 + .15 * (G.stage - 1)); return (def.hp + def.shield) * hpS * 2; }
 function waveScale(d) { return clamp(.5 + .17 * (d - 1), .5, 1); }
-function wantedHpMul(d) { return clamp(.33 + .03 * (d - 1), .33, .5); } // WANTED health as a share of this stage's boss: a third early, half late (v17)
+function wantedHpMul(d) { return clamp(.4 + .02 * (d - 1), .4, .5); } // WANTED health as a share of this stage's boss (v17: a third early; v18: 40% so it stays above the tougher elites, half late)
 // enemy level = 1 + (coeff − 1) / 0.33
 function enemyLevelF() { return 1 + (diffNow() - 1) / 0.33; }
 function enemyLevel() { return Math.floor(enemyLevelF()); }
@@ -86,7 +86,7 @@ function startStage() {
   G.costMult = Math.pow(diffNow(), 1.25);
   G.feeMult = Math.pow(diffNow(), .5); // unbolting scales gentler than crates
   G.stageTime = 0; G.enemies = []; G.bullets = []; G.ebullets = []; G.pickups = []; G.loot = []; G.fx = []; G.texts = []; G.boss = null; G.credits = 1.5;
-  G.pace = { phase: 'calm', t: (G.stage === 1 ? 12 : 8) + rnd() * 6, n: 0, budget: 0, full: 0, size: 0, a: 0, a2: null };
+  G.pace = { phase: 'calm', t: (G.stage === 1 ? 16 : 12) + rnd() * 8, n: 0, budget: 0, full: 0, size: 0, a: 0, a2: null };
   P.x = WORLD / 2; P.y = WORLD / 2; P.dashT = 0; P.inv = 1; P.burn = null; P.slowT = 0; G.eHold = null;
   for (const g of G.loadout) if (g) { fixMag(g); g.reloadT = 0; g.spin = 0; g.conv = 0; g.cool = 0; g.burstLeft = 0; g.echo = []; }
   legReset();
@@ -207,6 +207,25 @@ function ammoSafety(dt) {
   G.dryT = (G.dryT || 0) + dt;
   if (G.dryT > 5) { G.dryT = 0; const t = curGun().type, a = rnd() * 6.28; G.pickups.push({ kind: 'ammo', at: t, v: Math.max(1, Math.round(stats(curGun()).mag * .6)), x: P.x + Math.cos(a) * 90, y: P.y + Math.sin(a) * 90, vx: 0, vy: 0, t: 0 }); }
 }
+// v18: when a pool runs low, kills start paying some of it back (never a refill: a drop covers part of what that kind of enemy costs you)
+const AMMO_LOW = .35;
+function ammoFrac(t) {
+  let have = G.ammo[t] || 0, cap = G.ammoMax[t] || 1;
+  for (const g of G.loadout) if (g && g.type === t) { have += g.ammo || 0; cap += stats(g).mag; }
+  return have / Math.max(1, cap);
+}
+function lowAmmoChance(f, elite) { return f >= AMMO_LOW ? 0 : Math.min(.9, (.1 + .3 * (1 - f / AMMO_LOW)) * (elite ? 2 : 1)); }
+function lowAmmoDrop(e) {
+  if (!G.limitedAmmo || G.hub || e.boss || e.dummy || e.nest) return;
+  let t = null, f = 1;
+  for (const q of ammoTypes()) { const fq = ammoFrac(q); if (fq < f) { f = fq; t = q; } }
+  const g = curGun(); if (g && ammoFrac(g.type) < AMMO_LOW) { t = g.type; f = ammoFrac(t); } // the gun in your hands first
+  if (!t || rnd() >= lowAmmoChance(f, e.elite)) return;
+  const S = stats(G.loadout.find(q => q && q.type === t) || g);
+  const rounds = (e.maxHp + (e.maxShield || 0)) / Math.max(1, S.dmg * S.pellets) * 1.5;
+  const v = Math.round(clamp(rounds * (.8 + rnd() * .4), Math.max(1, AMMO[t].drop * .25), AMMO[t].drop * 2));
+  G.pickups.push({ kind: 'ammo', at: t, v, x: e.x, y: e.y, vx: (rnd() - .5) * 140, vy: (rnd() - .5) * 140, t: 0 });
+}
 function noAmmo() { if (G.time - (G.noAmmoT || 0) > .8) { G.noAmmoT = G.time; addText(P.x, P.y - 34, 'NO AMMO', '#ff7a5a', 1.2); AU.click(); } }
 function stashUpCost() { return Math.round(90 * Math.pow(1.8, G.stashUp) * costScale()); }
 function binUpCost() { return Math.round(60 * Math.pow(1.8, G.binUp) * costScale()); }
@@ -253,17 +272,18 @@ const ARMED = {
   launcher: { range: [300, 440], cd: 3.8, tele: .6,  shots: 1, gap: 0,   spd: 190, spread: 0,   pellets: 1, rocket: true },
 };
 const GOLD_K = 1.4; // gold = 2 × coeff × monsterValue × GOLD_K
+const ENEMY_HP_K = 1.2, ENEMY_GOLD_K = 1.5; // v18: about half as many enemies, each a bit tougher and worth more
 
 function spawnEnemy(id, x, y, elite = false) {
   if (G.stats && !G.hub) G.stats.spawned = (G.stats.spawned || 0) + 1;
   const D = ENEMIES[id], d = diffNow(), lv = enemyLevelF();
   const hpS = Math.pow(LEVEL_GROWTH, lv - 1), dmS = Math.pow(1.08, lv - 1);
   const e = {
-    id, D, x, y, r: D.r * (elite ? 1.3 : 1), hp: D.hp * hpS * (elite ? 3 : 1), shield: D.shield * hpS * (elite ? 3 : 1),
+    id, D, x, y, r: D.r * (elite ? 1.3 : 1), hp: D.hp * hpS * (elite ? 3 : 1) * ENEMY_HP_K, shield: D.shield * hpS * (elite ? 3 : 1) * ENEMY_HP_K,
     speed: D.speed * (elite ? 1.05 : 1) * (.92 + rnd() * .16), dmg: D.dmg * dmS * (elite ? 1.4 : 1), hpType: D.hpType, ai: D.ai, elite,
     atkCd: .6 + rnd() * .8, shootCd: 1.2 + rnd() * 1.5, slow: 0, slowT: 0, burn: null, corr: null, slagT: 0, statusT: 0, dotT: 0, flash: 0, kx: 0, ky: 0, shT: 0,
     fuse: 0, strafe: rnd() < .5 ? 1 : -1, t: rnd() * 10, st: 'approach', stT: 0, oa: rnd() * Math.PI * 2, burst: 0, burstT: 0,
-    gold: 2 * GOLD_K * d * D.cost * (elite ? 3 : 1), lvl: Math.floor(lv),
+    gold: 2 * GOLD_K * d * D.cost * (elite ? 3 : 1) * ENEMY_GOLD_K, lvl: Math.floor(lv),
   };
   if (id === 'scav' && (G.stage > 1 || G.stageTime > 45) && rnd() < Math.min(.35, .18 + .05 * (G.stage - 1))) {
     e.gun = makeGun({ level: Math.max(1, Math.floor(lv)), pool: 'world' }); e.gun.enemyGun = true; e.ai = 'armed'; e.gold *= 1.5;
@@ -284,6 +304,7 @@ function spawnEnemy(id, x, y, elite = false) {
   return e;
 }
 
+const WAVE_K = .7; // v18: waves 30% smaller
 function spawnTick(dt) {
   if (G.hub) return;
   if (G.portal && G.portal.state === 'open') return; // once the boss is dead: no new spawns
@@ -292,21 +313,21 @@ function spawnTick(dt) {
   // The spawn director works in waves: a quiet trickle while you explore, then a wave rolls in from one
   // side (sometimes two). Once you've thinned it out there's a clear stretch before the next one builds.
   // Nothing on screen announces it.
-  const base = .34 * d * (1 + G.stageTime / 300), W = G.pace || (G.pace = { phase: 'calm', t: 10, n: 0 });
+  const base = .34 * d * (1 + G.stageTime / 300), W = G.pace || (G.pace = { phase: 'calm', t: 12 + rnd() * 8, n: 0 });
   let inWave = false;
   if (bossOn) G.credits += dt * base * .45;
   else {
     W.t -= dt;
     if (W.phase === 'calm') {
-      G.credits += dt * base * .1;
-      if (W.t <= 0) { W.phase = 'wave'; W.n++; W.full = W.budget = (7 + 1.2 * Math.min(W.n, 6)) * d * (1 + G.stageTime / 420) * waveScale(d); W.size = 0; W.a = rnd() * Math.PI * 2; W.a2 = W.n > 1 && rnd() < .3 ? W.a + Math.PI * (.6 + rnd() * .8) : null; }
+      G.credits += dt * base * .05; // a thin trickle (v18: half of v10's)
+      if (W.t <= 0) { W.phase = 'wave'; W.n++; W.full = W.budget = (7 + 1.2 * Math.min(W.n, 6)) * d * (1 + G.stageTime / 420) * waveScale(d) * WAVE_K; W.size = 0; W.a = rnd() * Math.PI * 2; W.a2 = W.n > 1 && rnd() < .3 ? W.a + Math.PI * (.6 + rnd() * .8) : null; }
     } else if (W.phase === 'wave') {
       const k = Math.min(W.budget, W.full / 6 * dt); W.budget -= k; G.credits += k; inWave = true;
       if (W.budget <= 0 && G.credits < 1) { W.phase = 'fight'; W.t = 45; G.credits = 0; }
     } else if (W.phase === 'fight') {
       let alive = 0; for (const e of G.enemies) if (e.wave === W.n) alive++;
-      if (alive <= Math.max(1, Math.round(W.size * .15)) || W.t <= 0) { W.phase = 'clear'; W.t = 18 + rnd() * 10; }
-    } else if (W.phase === 'clear' && W.t <= 0) { W.phase = 'calm'; W.t = 16 + rnd() * 10; }
+      if (alive <= Math.max(1, Math.round(W.size * .15)) || W.t <= 0) { W.phase = 'clear'; W.t = 28 + rnd() * 10; }
+    } else if (W.phase === 'clear' && W.t <= 0) { W.phase = 'calm'; W.t = 24 + rnd() * 10; }
   }
   let alive = enemiesAlive();
   const cap = enemyCap(d), capped = alive >= cap;
@@ -348,6 +369,7 @@ function killEnemy(e, o = {}) {
     const lootCh = e.elite ? (b && b.fx && b.fx.lucky ? 1 : .3) : .015;
     if (rnd() < lootCh) dropLoot(randomLoot({ gunChance: e.elite ? .6 : .5, pool: e.elite ? 'elite' : 'world' }), e.x, e.y);
     if (e.elite && !e.wanted && rnd() < .25) dropGems(e.x, e.y, 1);
+    lowAmmoDrop(e);
   }
   if (e.id === 'boomer' && e.primed && !e.blown) boomerBlast(e);
   addFx({ kind: 'burst', x: e.x, y: e.y, t: 0, life: .35, col: e.D ? e.D.col : '#fff', n: e.elite ? 14 : 7, r: e.r });
@@ -718,8 +740,8 @@ function updateEnemies(dt) {
     if (e.dummy) continue;
     if (e.nest) { nestUpdate(e, dt); continue; }
     if (e.boss) { updateBoss(e, dt); continue; }
-    const dec = G.leg.decoys.length ? legDecoyFor(e) : null;
-    if (dec) { // Smoke & Mirrors: this enemy goes after the decoy instead of you
+    const dec = G.leg.decoys.length ? legDecoyFor(e) : G.supplyOn ? supplyTargetFor(e) : null;
+    if (dec) { // Smoke & Mirrors decoy or a supply crate (v18): this enemy goes after it instead of you
       const px = P.x, py = P.y, pvx = P.vx, pvy = P.vy;
       P.x = dec.x; P.y = dec.y; P.vx = 0; P.vy = 0; G.decoyTarget = dec;
       stepEnemy(e, dt);
@@ -728,11 +750,28 @@ function updateEnemies(dt) {
   }
   G.enemies = G.enemies.filter(e => !e.dead);
 }
+// v18: between waves, stragglers far off-screen stop hunting you and mill about where they are,
+// until you come close, hit them or the next wave rolls in. That makes the quiet stretches actually quiet.
+function loseInterest(e, d, dt) {
+  const W = G.pace, quiet = W && (W.phase === 'clear' || W.phase === 'calm') && !(G.boss && !G.boss.dead);
+  if (!quiet || e.rush || e.mission || e.wanted || G.decoyTarget) { e.idle = false; return false; }
+  if (e.idle) { if (d < 700 || e.flash > 0) e.idle = false; }
+  else if (d > 1100 && !onScreen(e.x, e.y, 60)) { e.idle = true; e.hx = e.x; e.hy = e.y; e.wT = 0; }
+  if (!e.idle) return false;
+  e.wT -= dt;
+  if (e.wT <= 0) { e.wT = 1.5 + rnd() * 2.5; const a = rnd() * Math.PI * 2; e.wx = clamp(e.hx + Math.cos(a) * 150, 40, WORLD - 40); e.wy = clamp(e.hy + Math.sin(a) * 150, 40, WORLD - 40); }
+  const wx = e.wx - e.x, wy = e.wy - e.y, wl = Math.hypot(wx, wy) || 1, sp = wl > 10 ? e.speed * .3 : 0;
+  e.x += (wx / wl * sp + e.kx) * dt; e.y += (wy / wl * sp + e.ky) * dt;
+  e.kx *= Math.pow(.02, dt); e.ky *= Math.pow(.02, dt);
+  pushOut(e);
+  return true;
+}
 function stepEnemy(e, dt) {
   if (e.wanted && wantedRoam(e, dt)) return;
   {
     const sp = e.speed * (e.slowT > 0 ? 1 - e.slow : 1);
     const dx = P.x - e.x, dy = P.y - e.y, d = Math.hypot(dx, dy) || 1;
+    if (loseInterest(e, d, dt)) return;
     // line of sight, and a way around walls (through doors, around corners)
     e.navT = (e.navT || 0) - dt;
     if (e.navT <= 0) { e.navT = .2 + rnd() * .12; e.wp = G.blds.length ? navTarget(e, P.x, P.y) : null; e.los = !e.wp && losClear(e.x, e.y, P.x, P.y); }
@@ -908,7 +947,7 @@ function updateEBullets(dt) {
     if (b.bomb) { b.t = (b.t || 0) + dt; const k = Math.min(1, b.t / b.fly); b.x = lerp(b.sx, b.tx, k); b.y = lerp(b.sy, b.ty, k); if (k >= 1) { b.life = 0; } }
     else { b.x += b.vx * dt; b.y += b.vy * dt; }
     if (b.life <= 0) { if (b.pool) G.hazards.push({ x: b.x, y: b.y, r: b.blast, t: 0, life: 5 }); else if (b.blast) enemyBlast(b); b.dead = true; continue; }
-    if (!b.bomb) for (const o of G.obstacles) if (!o.dead && dist2(b.x, b.y, o.x, o.y) < o.r * o.r) { if (o.breakable) breakCrate(o); if (b.blast) enemyBlast(b); b.dead = true; break; }
+    if (!b.bomb) for (const o of G.obstacles) if (!o.dead && dist2(b.x, b.y, o.x, o.y) < o.r * o.r) { if (o.breakable) breakCrate(o); if (o.kind === 'supply') supplyHit(o.m, b.heavy ? 2 : 1); if (b.blast) enemyBlast(b); b.dead = true; break; }
     if (!b.bomb && !b.dead && G.walls.length && hitWall(b.x, b.y)) { if (b.blast) enemyBlast(b); b.dead = true; }
     if (b.dead) continue;
     if (!b.bomb && dist2(b.x, b.y, P.x, P.y) < (b.r + P.r - 3) ** 2) {
@@ -921,6 +960,7 @@ function updateEBullets(dt) {
 function enemyBlast(b) {
   addFx({ kind: 'boom', x: b.x, y: b.y, R: b.blast, t: 0, life: .35, col: '#ff6a2b' }); AU.boom(.8);
   if (dist2(b.x, b.y, P.x, P.y) < (b.blast + P.r) ** 2) hurtPlayer(b.dmg, null, true);
+  const sm = G.supplyOn; if (sm && dist2(b.x, b.y, sm.x, sm.y) < (b.blast + SUPPLY_R) ** 2) supplyHit(sm, 2);
 }
 
 // ---------------- boss ----------------
@@ -1017,7 +1057,7 @@ function bossDied(e) {
 
 // ---------------- player ----------------
 function hurtPlayer(dmg, aff, heavy) {
-  if (G.decoyTarget) { G.decoyTarget.t = Math.min(G.decoyTarget.life, G.decoyTarget.t + .4); return; }
+  if (G.decoyTarget) { if (G.decoyTarget.supply) supplyHit(G.decoyTarget.supply, heavy || aff === 'blazing' ? 2 : 1); else G.decoyTarget.t = Math.min(G.decoyTarget.life, G.decoyTarget.t + .4); return; }
   if (P.dashT > 0 || P.inv > 0 || G.god || G.state !== 'play') return;
   if (G.hearts) {
     // a hit costs half a heart (heavy hits a full heart), then long i-frames
@@ -1110,7 +1150,12 @@ function findInteract() {
   if (G.hub) { for (const L of G.loot) if (!L.dead && L.t > .35) consider(dist2(L.x, L.y, P.x, P.y) * .6, 58, { kind: 'loot', L }); for (const s of G.stations) consider(dist2(s.x, s.y, P.x, P.y), s.r, { kind: 'station', s }); return best; }
   for (const L of G.loot) if (!L.dead && L.t > .35) consider(dist2(L.x, L.y, P.x, P.y), 58, { kind: 'loot', L });
   for (const l of G.lootables) if (!l.open && dist2(l.x, l.y, P.x, P.y) < 60 * 60 && !wallBetween(P.x, P.y, l.x, l.y)) consider(dist2(l.x, l.y, P.x, P.y), 60, { kind: 'lootable', l });
-  for (const m of G.missions) if (m.type === 'bounty' && m.state === 'idle') consider(dist2(m.x, m.y, P.x, P.y), 85, { kind: 'beacon', m });
+  for (const m of G.missions) {
+    if (m.type === 'bounty' && m.state === 'idle') consider(dist2(m.x, m.y, P.x, P.y), 85, { kind: 'beacon', m });
+    if (m.type === 'supply' && m.state === 'idle') consider(dist2(m.x, m.y, P.x, P.y), 80, { kind: 'flare', m });
+    if (m.type === 'data' && m.state === 'idle') consider(dist2(m.x, m.y, P.x, P.y), 80, { kind: 'terminal', m });
+    if (m.type === 'vault' && (m.state === 'idle' || m.state === 'crack')) consider(dist2(m.x, m.y, P.x, P.y) * .5, 120, { kind: 'vault', m });
+  }
   for (const ch of G.chests) {
     if (ch.open) continue;
     if (ch.kind === 'fence') { for (const o of ch.offers) if (!o.gone) consider(dist2(o.x, o.y, P.x, P.y), 70, { kind: 'offer', ch, o }); continue; }
@@ -1126,6 +1171,9 @@ function interactDown() {
   if (it.kind === 'station') { if (it.s.kind === 'exit') tryLeaveHub(); else UI.openStation(it.s.kind); return; }
   if (it.kind === 'lootable') { openLootable(it.l); return; }
   if (it.kind === 'beacon') { pressBeacon(it.m); return; }
+  if (it.kind === 'flare') { callSupply(it.m); return; }
+  if (it.kind === 'terminal') { pressTerminal(it.m); return; }
+  if (it.kind === 'vault') { vaultPress(it.m); return; }
   if (it.kind === 'chest') openChest(it.ch);
   else if (it.kind === 'offer') buyOffer(it.ch, it.o);
   else if (it.kind === 'portal') {

@@ -29,7 +29,7 @@
   </div>
   <div class="hud-tc">
     <div class="stage-line"><b id="stageTxt"></b><span id="timerTxt"></span></div>
-    <div class="diff"><span id="diffTxt"></span><div class="diffbar"><i id="diffBar"></i></div></div>
+    <div class="diff"><span id="diffTxt"></span><div class="diffwrap"><div class="diffstrip" id="diffStrip"><div class="dsr" id="diffRail"></div><b class="dsm"></b></div><span class="dsj" id="diffJump"></span></div></div>
     <div class="wanted" id="wantedTxt"></div>
     <div class="bossbox hidden" id="bossBox"><div class="bname" id="bossName"></div><div class="bb"><i class="bh" id="bossHp"></i><i class="bs" id="bossSh"></i></div><div class="bflaw" id="bossFlaw"></div></div>
   </div>
@@ -104,6 +104,9 @@
         <p>Each stage hides 2 or 3 of these. They only show up on your screen once you find them, and they pay out gems, gold and better guns.</p>
         <ul>
           <li><b class="g">Bounty beacon</b>: press the button on the antenna to call a named <b>WANTED</b> elite. Kill it for the bounty.</li>
+          <li><b style="color:#e8d27a">Supply drop</b>: call it in at the red flare, then keep enemies off the crate until it unlocks. Full of ammo.</li>
+          <li><b style="color:#7dff9a">Data drives</b>: four drives sit in buildings across the map. Find the terminal and they show on your minimap. Bring all four back to it.</li>
+          <li><b style="color:#c9d1dc">Vault</b>: crack three tumblers before the lockdown. Stop the dial in the green; the alarm brings company.</li>
           <li><b style="color:#5ff2ff">Uplink</b>: stand in the ring to charge it to 100% while waves come at you. Leave the ring and it slowly drains.</li>
           <li><b style="color:#ff7a5a">Scav den</b>: a shack that keeps spitting out scavs. It's armored (yellow bar), so corrosive wrecks it.</li>
         </ul>
@@ -167,6 +170,7 @@
         <button class="btn sm" data-dev="gems">+10 gems</button>
         <button class="btn sm" data-dev="god">Toggle god mode</button>
         <button class="btn sm" data-dev="wanted">Spawn the WANTED target</button>
+        <button class="btn sm" data-dev="missions">Add the 3 new missions here</button>
         <button class="btn sm" data-dev="stage">Skip to next stage</button>
       </div>
     </details>

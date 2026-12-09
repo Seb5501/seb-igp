@@ -36,12 +36,12 @@ async def main():
         # ---- 5/6. difficulty: smaller waves and a softer WANTED early on
         r = await ev("""() => { const I = IGP; return { e1: I.waveScale(1), e2: I.waveScale(2), m: I.waveScale(3), vh: I.waveScale(4), late: I.waveScale(8), w1: I.wantedHpMul(1), w2: I.wantedHpMul(2), w4: I.wantedHpMul(4), w9: I.wantedHpMul(9) }; }""")
         check('waves scale from half size on Easy to full size by Very Hard', abs(r['e1'] - .5) < 1e-9 and r['e1'] < r['e2'] < r['m'] < r['vh'] and r['vh'] >= .99 and r['late'] == 1, r)
-        check('WANTED health grows with difficulty (v17: a share of the stage boss, a third early to half late)', abs(r['w1'] - .33) < 1e-9 and r['w2'] < r['w4'] < r['w9'] and r['w9'] <= .5, r)
+        check('WANTED health grows with difficulty (a share of the stage boss: 40% early, half late)', abs(r['w1'] - .4) < 1e-9 and r['w2'] < r['w4'] < r['w9'] and r['w9'] <= .5, r)
         r = await ev("""() => { const I = IGP, G = I.G; const run = (stage, min) => { G.stage = stage; G.runTime = min * 60; G.stageTime = 0; G.enemies = []; G.credits = 0; G.portal.state = 'closed'; G.boss = null; G.pace = { phase: 'calm', t: 0, n: 0 }; I.spawnTick(.016); return { full: G.pace.full, d: I.diffNow() }; };
           const a = run(1, 0), c = run(6, 20); G.stage = 1; G.runTime = 0; G.pace = { phase: 'clear', t: 999 }; G.enemies = []; return { easy: a, late: c, ratioEasy: a.full / ((7 + 1.2) * a.d), ratioLate: c.full / ((7 + 1.2) * c.d) }; }""")
-        check('the first Easy wave has half the budget; a late wave keeps the full budget', abs(r['ratioEasy'] - .5) < .02 and abs(r['ratioLate'] - 1) < .02, r)
+        check('the first Easy wave has half the budget of a late one (v18: both 30% smaller)', abs(r['ratioEasy'] - .35) < .02 and abs(r['ratioLate'] - .7) < .02, r)
         r = await ev("""() => { const I = IGP, G = I.G, P = I.P; const spawn = (stage, min) => { G.stage = stage; G.runTime = min * 60; G.stageTime = 10; G.hub = false; G.enemies = [];
-            G.wanted = { name: 'Test', kind: 'bruiser', spawnT: 0, e: null, done: false, called: true, bounty: 10 }; I.updateWanted(); const e = G.wanted.e; const ref = I.spawnEnemy('bruiser', P.x + 900, P.y, true); return e.maxHp / ref.maxHp; };
+            G.wanted = { name: 'Test', kind: 'bruiser', spawnT: 0, e: null, done: false, called: true, bounty: 10 }; I.updateWanted(); const e = G.wanted.e; const ref = I.spawnEnemy('bruiser', P.x + 900, P.y, true); return (e.maxHp + e.maxShield) / ref.maxHp; };
           const easy = spawn(1, 0), hard = spawn(6, 25); G.enemies = []; G.wanted = null; G.stage = 1; G.runTime = 0; return { easy, hard }; }""")
         check('WANTED target: still tougher than an elite of its kind on Easy, and much tougher late', r['easy'] >= .95 and r['hard'] > 3, r)
 
