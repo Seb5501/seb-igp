@@ -176,9 +176,9 @@ function genHub() {
   G.walls.push({ kind: 'lockup', x: 1560, y: 1578, w: 80, h: 46 });
   G.stations.push({ kind: 'lockup', x: 1600, y: 1600, r: 85 });
   G.walls.push({ kind: 'couch', x: 1830, y: 1640, w: 150, h: 48 });
-  // the Upcycler: by the junk pile on the right
-  G.walls.push({ kind: 'upcycler', x: 2123, y: 1370, w: 146, h: 96 });
-  G.stations.push({ kind: 'upcycle', x: 2196, y: 1522, r: 85 });
+  // the Upcycler: right side, halfway down (away from Madame Violet's tent)
+  G.walls.push({ kind: 'upcycler', x: 2200, y: 1640, w: 146, h: 96 });
+  G.stations.push({ kind: 'upcycle', x: 2273, y: 1792, r: 85 });
   G.walls.push({ kind: 'van', x: 2130, y: 2010, w: 250, h: 116 });
   G.stations.push({ kind: 'exit', x: 2080, y: 2068, r: 95 });
   G.obstacles.push({ x: 2040, y: 1700, r: 18, kind: 'barrel', rot: 0, seed: .3, fire: true });
@@ -469,7 +469,7 @@ function drawHubOver() {
     const q = G.quips[s.kind];
     if (s.b) bubble(s.x, s.b.kind === 'fparts' || s.b.kind === 'fguns' ? s.b.y - 130 : s.b.y + s.b.h - 150, q, STORES[s.kind].col);
     else if (s.kind === 'exit') bubble(2255, 2000, q, STORES.exit.col);
-    else if (s.kind === 'upcycle') bubble(s.x, 1326, q, STORES.upcycle.col);
+    else if (s.kind === 'upcycle') bubble(s.x, 1596, q, STORES.upcycle.col);
   }
 }
 function drawDummy(e) {

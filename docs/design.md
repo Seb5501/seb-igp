@@ -6,7 +6,7 @@ Hosted: https://seb-igp.vercel.app, deployed automatically by Vercel from the `m
 
 ## Changelog
 - **v14 (playtest notes, 9 Dec 2026)**:
-  - **The Upcycler** (new Hideout machine, by the junk pile right of the lockup): feed it 4 loose parts or 4 spare guns (stash or lockup), get 1 back, free. See The Hideout.
+  - **The Upcycler** (new Hideout machine; v14.1 moved it to the middle of the right side): feed it 4 loose parts or 4 spare guns (stash or lockup), get 1 back, free. See The Hideout.
   - **Parts bin**: "On other guns" is its own list (always shown) instead of a filter button. Order: factory fit · other brands · on other guns · doesn't fit.
   - **Cleaner buttons**: Swap, Move, Unbolt, Sell and Strip all no longer show gold; the amount appears in the confirm (and on hover).
   - **Scrap is now Sell** everywhere.
@@ -224,7 +224,7 @@ Between stages the portal leads to a walkable hideout instead of a menu. Time an
   - **Boomtown Ammo** (yellow; Big Bertha, loud ammo dealer): ammo refills and capacity upgrades.
   - **Doc Stitches' Clinic** (red and white; dark-humor back-alley medic): bandage, armor plate, heart container (one per visit).
   - **Madame Violet's Parlor** (purple tent; mystic gem tuner): spend gems on brand and gun-type upgrades, and **buy gems for gold** (v9): 55g × coeff^1.25, ×1.35 for each gem bought in the same visit.
-- **The Upcycler (v14)** (machine right of the lockup, mint): a Parts / Guns toggle, 4 input slots, a result slot and an "Upcycle" button; the right side lists what it accepts (loose parts from the bin and lockup; spare guns from the stash and lockup, never your loadout; no legendary or cursed items), lowest rarity first, with Auto-fill and Clear.
+- **The Upcycler (v14)** (machine on the right side, halfway down, mint; moved there from beside Madame Violet in v14.1): a Parts / Guns toggle, 4 input slots, a result slot and an "Upcycle" button; the right side lists what it accepts (loose parts from the bin and lockup; spare guns from the stash and lockup, never your loadout; no legendary or cursed items), lowest rarity first, with Auto-fill and Clear.
   - Result rarity = floor(average rarity of the four) + 1, legendary at most (4 commons → uncommon, 2 epic + 2 common → rare, 4 epics → legendary, never cursed). The result slot previews it as "? <Rarity> part/gun" once 4 are in.
   - The result takes its slot, brand and (barrel/accessory) gun type, or for guns its brand and type, after one of the four, picked at random. Guns come out at the current item level and are rerolled until their parts show the promised rarity.
   - Free. The four are destroyed (a gun's parts go with it). Parts land in the bin (lockup if full), guns in the stash (lockup if full). One click, no confirm: filling the slots is the deliberate step.
