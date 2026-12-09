@@ -880,7 +880,7 @@ kbd { font: 600 11px "Chakra Petch", sans-serif; border: 1px solid #ffffff55; bo
         <ol>
           <li>Enemies come to you. Every kill drops <b class="g">gold</b>, and the longer you take, the harder it gets. Gold is spent at the Hideout.</li>
           <li><b>Explore.</b> The map is big and the minimap only shows where you've been. Each stage has at most <b>2 gun crates</b>, and they're free (one usually waits inside a building). Press <b>E</b> to open, <b>E</b> again to take, or hold <b>E</b> on a gun to equip it on the spot. Most parts come from stripping guns you find.</li>
-          <li>Walk into <b>buildings</b>: lockers and boxes inside hold a little gold, ammo or health, and now and then a gem or a part. Out in the open, shoot or dash into the odd <b>supply crate</b> for ammo or health.</li>
+          <li>Walk into <b>buildings</b>: lockers and boxes inside hold a little gold, ammo or health, and now and then a gem or a part. They lean toward what you're short of. Out in the open, shoot or dash into the odd <b>supply crate</b> for ammo or health.</li>
           <li>Find the <b class="p">portal</b> (nothing points to it; once you've seen it, it stays on your minimap) and press <b>E</b> to summon the boss.</li>
           <li>Kill the boss and the portal opens. <b>No new enemies spawn after that</b>, so loot up and step through to <b>the Hideout</b>.</li>
         </ol>
@@ -1884,8 +1884,13 @@ SCRATCH.width = 480; SCRATCH.height = 280;
 function cropFit(drawFn, W, H, pad = 4, maxScale = 99) {
   const s = SCRATCH, c = s.getContext('2d', { willReadFrequently: true });
   c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, s.width, s.height);
+  // every picture starts from a clean canvas: a glow (shadow), alpha or filter left over from the
+  // previous drawing (a cursed part's pink, say) used to leak into the next gun and get cached with it
+  c.save();
+  c.shadowBlur = 0; c.shadowColor = 'rgba(0,0,0,0)'; c.shadowOffsetX = c.shadowOffsetY = 0; c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.filter = 'none'; c.setLineDash([]);
   const sc = 3.5; c.translate(200, s.height / 2); c.scale(sc, sc); c.lineWidth = 1.6 / sc * 1.4; c.lineJoin = 'round';
   drawFn(c);
+  c.restore();
   c.setTransform(1, 0, 0, 1, 0, 0);
   const d = c.getImageData(0, 0, s.width, s.height).data;
   let x0 = s.width, y0 = s.height, x1 = 0, y1 = 0;
@@ -2006,8 +2011,14 @@ function diffNow() { return (1 + runMin() * 0.1012) * Math.pow(1.15, G.stage - 1
 // While you're at the cap the director keeps (up to a limit of) its credits, and the longer it has
 // been capped the likelier its next spawn is an elite, so thinning the crowd brings tougher ones.
 function enemyCap(d = diffNow()) { return Math.round(clamp(12 + 8 * (d - 1), 12, 48)); }
+// enemies that count toward the cap (the boss, the scav den and range dummies don't)
+function enemiesAlive() { let n = 0; for (const e of G.enemies) if (!e.dead && !e.boss && !e.dummy && !e.nest) n++; return n; }
+// how many more may spawn right now: every spawner (director, missions, boss summons, WANTED) asks first
+function capRoom() { return Math.max(0, enemyCap() - enemiesAlive()); }
+// this stage's boss: health + shield at the current level (the WANTED target is sized against it)
+function bossTotalHp() { const def = bossForStage(), lv = enemyLevelF(), hpS = Math.pow(LEVEL_GROWTH, lv - 1) * (1 + .15 * (G.stage - 1)); return (def.hp + def.shield) * hpS * 2; }
 function waveScale(d) { return clamp(.5 + .17 * (d - 1), .5, 1); }
-function wantedHpMul(d) { return clamp(1.6 + .8 * (d - 1), 1.6, 4); }
+function wantedHpMul(d) { return clamp(.33 + .03 * (d - 1), .33, .5); } // WANTED health as a share of this stage's boss: a third early, half late (v17)
 // enemy level = 1 + (coeff − 1) / 0.33
 function enemyLevelF() { return 1 + (diffNow() - 1) / 0.33; }
 function enemyLevel() { return Math.floor(enemyLevelF()); }
@@ -2233,6 +2244,7 @@ const ARMED = {
 const GOLD_K = 1.4; // gold = 2 × coeff × monsterValue × GOLD_K
 
 function spawnEnemy(id, x, y, elite = false) {
+  if (G.stats && !G.hub) G.stats.spawned = (G.stats.spawned || 0) + 1;
   const D = ENEMIES[id], d = diffNow(), lv = enemyLevelF();
   const hpS = Math.pow(LEVEL_GROWTH, lv - 1), dmS = Math.pow(1.08, lv - 1);
   const e = {
@@ -2285,7 +2297,7 @@ function spawnTick(dt) {
       if (alive <= Math.max(1, Math.round(W.size * .15)) || W.t <= 0) { W.phase = 'clear'; W.t = 18 + rnd() * 10; }
     } else if (W.phase === 'clear' && W.t <= 0) { W.phase = 'calm'; W.t = 16 + rnd() * 10; }
   }
-  let alive = 0; for (const e of G.enemies) if (!e.dead && !e.boss && !e.dummy && !e.nest) alive++;
+  let alive = enemiesAlive();
   const cap = enemyCap(d), capped = alive >= cap;
   G.capT = capped ? (G.capT || 0) + dt : Math.max(0, (G.capT || 0) - dt * 2);
   G.credits = Math.min(G.credits, 10 + 6 * d);
@@ -2296,7 +2308,7 @@ function spawnTick(dt) {
     const id = pool[windex(pool.map(k => ENEMIES[k].w))];
     const eliteCh = Math.min(.25, .03 + runMin() * .01 + (G.stage - 1) * .03) + Math.min(.2, (G.capT || 0) * .02);
     const elite = rnd() < eliteCh;
-    const pack = id === 'rat' ? ri(2, 4) : (id === 'scav' && rnd() < .25) ? ri(2, 3) : 1;
+    const pack = Math.min(cap - alive, id === 'rat' ? ri(2, 4) : (id === 'scav' && rnd() < .25) ? ri(2, 3) : 1); // a pack never spills over the cap
     const cost = ENEMIES[id].cost * (elite ? 3 : 1) * pack;
     if (G.credits < cost) break;
     G.credits -= cost;
@@ -2940,7 +2952,7 @@ function updateBoss(e, dt) {
       if (e.mt > 1.1) { e.mode = 'idle'; e.atkT = 1.5; }
       break;
     case 'summon':
-      if (e.n === 0) { for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; spawnEnemy(i % 2 ? 'scav' : 'rat', e.x + Math.cos(a) * 70, e.y + Math.sin(a) * 70); } e.n = 1; addFx({ kind: 'ring', x: e.x, y: e.y, r: 20, R: 120, t: 0, life: .4, col: def.col }); }
+      if (e.n === 0) { const room = Math.min(6, capRoom()); for (let i = 0; i < room; i++) { const a = i / 6 * Math.PI * 2; spawnEnemy(i % 2 ? 'scav' : 'rat', e.x + Math.cos(a) * 70, e.y + Math.sin(a) * 70); } e.n = 1; addFx({ kind: 'ring', x: e.x, y: e.y, r: 20, R: 120, t: 0, life: .4, col: def.col }); }
       if (e.mt > .8) { e.mode = 'idle'; e.atkT = 2; }
       break;
     case 'spiral':
@@ -3892,6 +3904,7 @@ function setupWanted() {
 }
 function updateWanted() {
   const W = G.wanted; if (!W || W.done || W.e || !W.called || G.stageTime < W.spawnT || G.hub) return;
+  if (capRoom() <= 0) return; // full house: the target waits until there's room
   let s = null;
   for (let i = 0; i < 40; i++) {
     const a = rnd() * Math.PI * 2, R = 620 + rnd() * 260, x = clamp(P.x + Math.cos(a) * R, 60, WORLD - 60), y = clamp(P.y + Math.sin(a) * R, 60, WORLD - 60);
@@ -3899,7 +3912,8 @@ function updateWanted() {
   }
   if (!s) s = freeSpot(30, 0);
   const e = spawnEnemy(W.kind, s.x, s.y, true);
-  const hm = wantedHpMul(diffNow()); e.wanted = W.name; e.r *= 1.3; e.hp *= hm; e.shield *= hm * .75; e.maxHp = e.hp; e.maxShield = e.shield;
+  const tot = bossTotalHp() * wantedHpMul(diffNow()), sh = e.shield > 0 ? .35 : 0; // a fixed share of this stage's boss, whatever kind it is
+  e.wanted = W.name; e.r *= 1.3; e.hp = tot * (1 - sh); e.shield = tot * sh; e.maxHp = e.hp; e.maxShield = e.shield;
   e.speed *= 1.08; e.dmg *= 1.15; e.gold *= 5; e.wx = e.x; e.wy = e.y; e.aggro = true;
   if (W.kind === 'scav') armScav(e, pick(['shotgun', 'smg', 'ar', 'sniper']));
   W.e = e;
@@ -3971,7 +3985,7 @@ function bossPhase(e) {
     if (want > e.phase) {
       e.phase = want;
       if (want === 1) { e.maxShield = e.maxHp * .22; e.shield = e.maxShield; e.D = { ...e.D, attacks: ['spiral', 'rockets', 'charge', 'goons'] }; UI.banner('THE KINGPIN', 'Bodyguard shield up. Shock it off.', true); }
-      if (want === 2) { e.D = { ...e.D, attacks: ['goldrush', 'blink', 'goldrush', 'gunbombs', 'ring'] }; UI.banner('THE KINGPIN', 'Gold rush. Everything he owns, all at once.', true); for (let i = 0; i < 2; i++) spawnEnemy(pick(['bruiser', 'gunner']), e.x + (i ? 90 : -90), e.y, true); }
+      if (want === 2) { e.D = { ...e.D, attacks: ['goldrush', 'blink', 'goldrush', 'gunbombs', 'ring'] }; UI.banner('THE KINGPIN', 'Gold rush. Everything he owns, all at once.', true); for (let i = 0, n = Math.min(2, capRoom()); i < n; i++) spawnEnemy(pick(['bruiser', 'gunner']), e.x + (i ? 90 : -90), e.y, true); }
       e.mode = 'idle'; e.atkT = 1.2; e.tele = 0; e.alpha = 1;
     }
   }
@@ -4039,7 +4053,7 @@ function bossAttack(e, dt, dx, dy, d) {
       if (e.mt > 1.4) { e.mode = 'idle'; e.atkT = 1.3; }
       return true;
     case 'pack':
-      if (e.n === 0) { for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; spawnEnemy(i % 4 === 3 ? 'boomer' : 'rat', e.x + Math.cos(a) * 80, e.y + Math.sin(a) * 80); } e.n = 1; addFx({ kind: 'ring', x: e.x, y: e.y, r: 20, R: 140, t: 0, life: .4, col: def.col }); AU.boss(); }
+      if (e.n === 0) { const room = Math.min(8, capRoom()); for (let i = 0; i < room; i++) { const a = i / 8 * Math.PI * 2; spawnEnemy(i % 4 === 3 ? 'boomer' : 'rat', e.x + Math.cos(a) * 80, e.y + Math.sin(a) * 80); } e.n = 1; addFx({ kind: 'ring', x: e.x, y: e.y, r: 20, R: 140, t: 0, life: .4, col: def.col }); AU.boss(); }
       if (e.mt > .5 && e.n < 3) { // two pounces
         const t0 = .5 + (e.n - 1) * .8;
         if (e.mt < t0 + .4) { e.cda = Math.atan2(dy, dx); e.tele = 1; }
@@ -4051,7 +4065,7 @@ function bossAttack(e, dt, dx, dy, d) {
       return true;
     case 'goons':
       if (e.n === 0) {
-        for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2 + .4, g = spawnEnemy('scav', e.x + Math.cos(a) * 110, e.y + Math.sin(a) * 110, i === 0); if (!g.gun) armScav(g, pick(['pistol', 'smg', 'shotgun', 'ar'])); }
+        for (let i = 0, n = Math.min(4, capRoom()); i < n; i++) { const a = i / 4 * Math.PI * 2 + .4, g = spawnEnemy('scav', e.x + Math.cos(a) * 110, e.y + Math.sin(a) * 110, i === 0); if (!g.gun) armScav(g, pick(['pistol', 'smg', 'shotgun', 'ar'])); }
         e.n = 1; addFx({ kind: 'ring', x: e.x, y: e.y, r: 30, R: 150, t: 0, life: .45, col: '#ffcf3a' }); AU.boss();
       }
       if (e.mt > .8) { e.mode = 'idle'; e.atkT = 1.6; }
@@ -4339,19 +4353,33 @@ function openLootable(l) {
   smallLoot(l.x, l.y, l.kind === 'locker');
   G.stats.lockers = (G.stats.lockers || 0) + 1;
 }
-// a small, random handout: mostly gold, some ammo or health, rarely a gem or a part
+// what you're short of: 0 = full, 1 = empty (health, and the emptiest ammo type you carry)
+function needs() {
+  const hp = G.hearts ? 1 - P.hearts / P.maxHearts : 1 - P.hp / P.maxHp;
+  let ammo = 0, worst = null;
+  if (G.limitedAmmo) for (const t of ammoTypes()) { const n = 1 - G.ammo[t] / Math.max(1, G.ammoMax[t]); if (worst == null || n > ammo) { ammo = n; worst = t; } }
+  return { hp: clamp(hp, 0, 1), ammo: clamp(ammo, 0, 1), ammoType: worst, full: 1 - Math.max(clamp(hp, 0, 1), clamp(ammo, 0, 1)) };
+}
+// a small handout that leans toward what you need: health when you're hurt, ammo when you're low,
+// gold and gems when you're doing fine. Priorities, not rules: anything can still come out.
 function smallLoot(x, y, locker) {
-  const r = rnd(), cs = costScale();
-  if (r < (locker ? .06 : .04)) { dropGems(x, y, 1); return; }
-  if (locker && r < .14) { dropLoot(makePart({ luck: luckNow(), pool: 'crate' }), x, y, .6); return; }
-  if (r < .38) {
-    const types = ammoTypes(); if (types.length) {
-      const t = pick(types), g = G.loadout.find(q => q && q.type === t), m = g ? stats(g).mag : 10;
-      G.pickups.push({ kind: 'ammo', at: t, v: Math.max(1, Math.round(m * (.35 + rnd() * .35))), x, y, vx: (rnd() - .5) * 120, vy: (rnd() - .5) * 120, t: 0 });
-      return;
-    }
+  const N = needs(), cs = costScale(), types = ammoTypes();
+  const w = {
+    gem: (locker ? .06 : .04) * (.5 + 1.5 * N.full),
+    part: locker ? .08 * (.6 + .8 * N.full) : 0,
+    ammo: types.length ? .24 * (.3 + 3 * N.ammo) : 0,
+    heal: .12 * (.15 + 4 * N.hp),
+    gold: .5 * (.6 + .8 * N.full),
+  };
+  const keys = Object.keys(w), k = keys[windex(keys.map(q => w[q]))];
+  if (k === 'gem') { dropGems(x, y, 1); return; }
+  if (k === 'part') { dropLoot(makePart({ luck: luckNow(), pool: 'crate' }), x, y, .6); return; }
+  if (k === 'ammo') {
+    const t = N.ammoType && rnd() < .75 ? N.ammoType : pick(types), g = G.loadout.find(q => q && q.type === t), m = g ? stats(g).mag : 10;
+    G.pickups.push({ kind: 'ammo', at: t, v: Math.max(1, Math.round(m * (.35 + rnd() * .35))), x, y, vx: (rnd() - .5) * 120, vy: (rnd() - .5) * 120, t: 0 });
+    return;
   }
-  if (r < .5) { G.pickups.push({ kind: 'heal', v: 12, x, y, vx: (rnd() - .5) * 120, vy: (rnd() - .5) * 120, t: 0 }); return; }
+  if (k === 'heal') { G.pickups.push({ kind: 'heal', v: 12, x, y, vx: (rnd() - .5) * 120, vy: (rnd() - .5) * 120, t: 0 }); return; }
   const tot = Math.max(3, Math.round((6 + rnd() * 10) * cs * (locker ? 1.4 : 1))), n = 3;
   for (let i = 0; i < n; i++) G.pickups.push({ kind: 'gold', v: Math.max(1, Math.round(tot / n)), x, y, vx: (rnd() - .5) * 160, vy: (rnd() - .5) * 160, t: 0 });
 }
@@ -4445,7 +4473,7 @@ function holdTick(m, dt) {
     m.waveT = 5.5 + rnd() * 2;
     const pool = ['scav', 'scav', 'rat', 'gunner', ...(G.stage > 1 || G.stageTime > 50 ? ['bruiser', 'boomer'] : [])];
     const n = 2 + Math.min(3, Math.floor(G.stage / 2)) + (rnd() < .4 ? 1 : 0);
-    for (let i = 0; i < n && G.enemies.length < 70; i++) {
+    for (let i = 0; i < n && capRoom() > 0; i++) {
       const a = rnd() * Math.PI * 2, R = 650 + rnd() * 150;
       const x = clamp(m.x + Math.cos(a) * R, 40, WORLD - 40), y = clamp(m.y + Math.sin(a) * R, 40, WORLD - 40);
       if (hitWall(x, y) || bldAt(x, y)) continue;
@@ -4462,7 +4490,7 @@ function nestUpdate(e, dt) {
   e.spawnT -= dt;
   if (e.spawnT > 0) return;
   e.spawnT = 4 + rnd() * 1.5;
-  const n = rnd() < .4 ? 2 : 1;
+  const n = Math.min(rnd() < .4 ? 2 : 1, capRoom()); if (n <= 0) return;
   e.spawned = (e.spawned || 0) + n;
   for (let i = 0; i < n; i++) {
     const id = rnd() < .2 && G.stageTime > 25 ? 'gunner' : rnd() < .3 ? 'rat' : 'scav';
@@ -6963,7 +6991,7 @@ function boot() {
   UI.showTitle();
   requestAnimationFrame(loop);
   // handle for testing / tinkering from the console
-  window.IGP = { G, get P() { return P; }, UI, AU, enemyCap, findInteract, collectLoot, updatePickups, CURSE_SHIFTS, curseShift, synBounceWall, SYN, SYN_BY, synergiesOn, synFound, synScan, synSave, synWouldComplete, synSlots, synRate, FIT, curseRoll, makeCursed, curseUpdate, upPerk, upcycleRarity, upcycleMake, upcycleOk, scrapValue, waveScale, wantedHpMul, spawnTick, UP_MAX, UP_COST, rankDiamonds, TYPES, fireGun, bulletHit, explode, startReload, itemCard, gunRarity, WORLD, CURSES, gunName, missionLines, navTarget, losClear, genMissions, startHub, leaveHub, genGemOffers, buyUpgrade, upCost, trackRank, STORES, HUB, LEGENDARIES, offhandGun, legFx, bossForStage, updateWanted, BOSSES, isFinalStage, LEGENDARIES, offhandGun, legFx, makeGun, makePart, stats, computeStats, input, update, draw, newRun, startStage, enterPortal, summonBoss, killEnemy, spawnEnemy, slotAllowed, touch, LEG, BRANDS, SLOTS, ZOOM: () => ZOOM, diffNow, itemLevel, canInstall, previewInstall, doInteract, interactDown, interactUp, nextStage, gunRarity, dropLoot, findInteract, unboltFee, enemyLevel, costScale, hurtPlayer, stats };
+  window.IGP = { G, get P() { return P; }, UI, AU, switchGun, equipLoot, openLootable, openChest, pressBeacon, ammoTypes, gunImage, partImage, updateBoss, nestUpdate, holdTick, smallLoot, needs, capRoom, enemiesAlive, bossTotalHp, wantedHpMul, enemyCap, findInteract, collectLoot, updatePickups, CURSE_SHIFTS, curseShift, synBounceWall, SYN, SYN_BY, synergiesOn, synFound, synScan, synSave, synWouldComplete, synSlots, synRate, FIT, curseRoll, makeCursed, curseUpdate, upPerk, upcycleRarity, upcycleMake, upcycleOk, scrapValue, waveScale, wantedHpMul, spawnTick, UP_MAX, UP_COST, rankDiamonds, TYPES, fireGun, bulletHit, explode, startReload, itemCard, gunRarity, WORLD, CURSES, gunName, missionLines, navTarget, losClear, genMissions, startHub, leaveHub, genGemOffers, buyUpgrade, upCost, trackRank, STORES, HUB, LEGENDARIES, offhandGun, legFx, bossForStage, updateWanted, BOSSES, isFinalStage, LEGENDARIES, offhandGun, legFx, makeGun, makePart, stats, computeStats, input, update, draw, newRun, startStage, enterPortal, summonBoss, killEnemy, spawnEnemy, slotAllowed, touch, LEG, BRANDS, SLOTS, ZOOM: () => ZOOM, diffNow, itemLevel, canInstall, previewInstall, doInteract, interactDown, interactUp, nextStage, gunRarity, dropLoot, findInteract, unboltFee, enemyLevel, costScale, hurtPlayer, stats };
 }
 boot();
 

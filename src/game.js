@@ -22,8 +22,14 @@ function diffNow() { return (1 + runMin() * 0.1012) * Math.pow(1.15, G.stage - 1
 // While you're at the cap the director keeps (up to a limit of) its credits, and the longer it has
 // been capped the likelier its next spawn is an elite, so thinning the crowd brings tougher ones.
 function enemyCap(d = diffNow()) { return Math.round(clamp(12 + 8 * (d - 1), 12, 48)); }
+// enemies that count toward the cap (the boss, the scav den and range dummies don't)
+function enemiesAlive() { let n = 0; for (const e of G.enemies) if (!e.dead && !e.boss && !e.dummy && !e.nest) n++; return n; }
+// how many more may spawn right now: every spawner (director, missions, boss summons, WANTED) asks first
+function capRoom() { return Math.max(0, enemyCap() - enemiesAlive()); }
+// this stage's boss: health + shield at the current level (the WANTED target is sized against it)
+function bossTotalHp() { const def = bossForStage(), lv = enemyLevelF(), hpS = Math.pow(LEVEL_GROWTH, lv - 1) * (1 + .15 * (G.stage - 1)); return (def.hp + def.shield) * hpS * 2; }
 function waveScale(d) { return clamp(.5 + .17 * (d - 1), .5, 1); }
-function wantedHpMul(d) { return clamp(1.6 + .8 * (d - 1), 1.6, 4); }
+function wantedHpMul(d) { return clamp(.33 + .03 * (d - 1), .33, .5); } // WANTED health as a share of this stage's boss: a third early, half late (v17)
 // enemy level = 1 + (coeff − 1) / 0.33
 function enemyLevelF() { return 1 + (diffNow() - 1) / 0.33; }
 function enemyLevel() { return Math.floor(enemyLevelF()); }
@@ -249,6 +255,7 @@ const ARMED = {
 const GOLD_K = 1.4; // gold = 2 × coeff × monsterValue × GOLD_K
 
 function spawnEnemy(id, x, y, elite = false) {
+  if (G.stats && !G.hub) G.stats.spawned = (G.stats.spawned || 0) + 1;
   const D = ENEMIES[id], d = diffNow(), lv = enemyLevelF();
   const hpS = Math.pow(LEVEL_GROWTH, lv - 1), dmS = Math.pow(1.08, lv - 1);
   const e = {
@@ -301,7 +308,7 @@ function spawnTick(dt) {
       if (alive <= Math.max(1, Math.round(W.size * .15)) || W.t <= 0) { W.phase = 'clear'; W.t = 18 + rnd() * 10; }
     } else if (W.phase === 'clear' && W.t <= 0) { W.phase = 'calm'; W.t = 16 + rnd() * 10; }
   }
-  let alive = 0; for (const e of G.enemies) if (!e.dead && !e.boss && !e.dummy && !e.nest) alive++;
+  let alive = enemiesAlive();
   const cap = enemyCap(d), capped = alive >= cap;
   G.capT = capped ? (G.capT || 0) + dt : Math.max(0, (G.capT || 0) - dt * 2);
   G.credits = Math.min(G.credits, 10 + 6 * d);
@@ -312,7 +319,7 @@ function spawnTick(dt) {
     const id = pool[windex(pool.map(k => ENEMIES[k].w))];
     const eliteCh = Math.min(.25, .03 + runMin() * .01 + (G.stage - 1) * .03) + Math.min(.2, (G.capT || 0) * .02);
     const elite = rnd() < eliteCh;
-    const pack = id === 'rat' ? ri(2, 4) : (id === 'scav' && rnd() < .25) ? ri(2, 3) : 1;
+    const pack = Math.min(cap - alive, id === 'rat' ? ri(2, 4) : (id === 'scav' && rnd() < .25) ? ri(2, 3) : 1); // a pack never spills over the cap
     const cost = ENEMIES[id].cost * (elite ? 3 : 1) * pack;
     if (G.credits < cost) break;
     G.credits -= cost;
@@ -956,7 +963,7 @@ function updateBoss(e, dt) {
       if (e.mt > 1.1) { e.mode = 'idle'; e.atkT = 1.5; }
       break;
     case 'summon':
-      if (e.n === 0) { for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; spawnEnemy(i % 2 ? 'scav' : 'rat', e.x + Math.cos(a) * 70, e.y + Math.sin(a) * 70); } e.n = 1; addFx({ kind: 'ring', x: e.x, y: e.y, r: 20, R: 120, t: 0, life: .4, col: def.col }); }
+      if (e.n === 0) { const room = Math.min(6, capRoom()); for (let i = 0; i < room; i++) { const a = i / 6 * Math.PI * 2; spawnEnemy(i % 2 ? 'scav' : 'rat', e.x + Math.cos(a) * 70, e.y + Math.sin(a) * 70); } e.n = 1; addFx({ kind: 'ring', x: e.x, y: e.y, r: 20, R: 120, t: 0, life: .4, col: def.col }); }
       if (e.mt > .8) { e.mode = 'idle'; e.atkT = 2; }
       break;
     case 'spiral':

@@ -24,6 +24,7 @@ function setupWanted() {
 }
 function updateWanted() {
   const W = G.wanted; if (!W || W.done || W.e || !W.called || G.stageTime < W.spawnT || G.hub) return;
+  if (capRoom() <= 0) return; // full house: the target waits until there's room
   let s = null;
   for (let i = 0; i < 40; i++) {
     const a = rnd() * Math.PI * 2, R = 620 + rnd() * 260, x = clamp(P.x + Math.cos(a) * R, 60, WORLD - 60), y = clamp(P.y + Math.sin(a) * R, 60, WORLD - 60);
@@ -31,7 +32,8 @@ function updateWanted() {
   }
   if (!s) s = freeSpot(30, 0);
   const e = spawnEnemy(W.kind, s.x, s.y, true);
-  const hm = wantedHpMul(diffNow()); e.wanted = W.name; e.r *= 1.3; e.hp *= hm; e.shield *= hm * .75; e.maxHp = e.hp; e.maxShield = e.shield;
+  const tot = bossTotalHp() * wantedHpMul(diffNow()), sh = e.shield > 0 ? .35 : 0; // a fixed share of this stage's boss, whatever kind it is
+  e.wanted = W.name; e.r *= 1.3; e.hp = tot * (1 - sh); e.shield = tot * sh; e.maxHp = e.hp; e.maxShield = e.shield;
   e.speed *= 1.08; e.dmg *= 1.15; e.gold *= 5; e.wx = e.x; e.wy = e.y; e.aggro = true;
   if (W.kind === 'scav') armScav(e, pick(['shotgun', 'smg', 'ar', 'sniper']));
   W.e = e;
@@ -103,7 +105,7 @@ function bossPhase(e) {
     if (want > e.phase) {
       e.phase = want;
       if (want === 1) { e.maxShield = e.maxHp * .22; e.shield = e.maxShield; e.D = { ...e.D, attacks: ['spiral', 'rockets', 'charge', 'goons'] }; UI.banner('THE KINGPIN', 'Bodyguard shield up. Shock it off.', true); }
-      if (want === 2) { e.D = { ...e.D, attacks: ['goldrush', 'blink', 'goldrush', 'gunbombs', 'ring'] }; UI.banner('THE KINGPIN', 'Gold rush. Everything he owns, all at once.', true); for (let i = 0; i < 2; i++) spawnEnemy(pick(['bruiser', 'gunner']), e.x + (i ? 90 : -90), e.y, true); }
+      if (want === 2) { e.D = { ...e.D, attacks: ['goldrush', 'blink', 'goldrush', 'gunbombs', 'ring'] }; UI.banner('THE KINGPIN', 'Gold rush. Everything he owns, all at once.', true); for (let i = 0, n = Math.min(2, capRoom()); i < n; i++) spawnEnemy(pick(['bruiser', 'gunner']), e.x + (i ? 90 : -90), e.y, true); }
       e.mode = 'idle'; e.atkT = 1.2; e.tele = 0; e.alpha = 1;
     }
   }
@@ -171,7 +173,7 @@ function bossAttack(e, dt, dx, dy, d) {
       if (e.mt > 1.4) { e.mode = 'idle'; e.atkT = 1.3; }
       return true;
     case 'pack':
-      if (e.n === 0) { for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; spawnEnemy(i % 4 === 3 ? 'boomer' : 'rat', e.x + Math.cos(a) * 80, e.y + Math.sin(a) * 80); } e.n = 1; addFx({ kind: 'ring', x: e.x, y: e.y, r: 20, R: 140, t: 0, life: .4, col: def.col }); AU.boss(); }
+      if (e.n === 0) { const room = Math.min(8, capRoom()); for (let i = 0; i < room; i++) { const a = i / 8 * Math.PI * 2; spawnEnemy(i % 4 === 3 ? 'boomer' : 'rat', e.x + Math.cos(a) * 80, e.y + Math.sin(a) * 80); } e.n = 1; addFx({ kind: 'ring', x: e.x, y: e.y, r: 20, R: 140, t: 0, life: .4, col: def.col }); AU.boss(); }
       if (e.mt > .5 && e.n < 3) { // two pounces
         const t0 = .5 + (e.n - 1) * .8;
         if (e.mt < t0 + .4) { e.cda = Math.atan2(dy, dx); e.tele = 1; }
@@ -183,7 +185,7 @@ function bossAttack(e, dt, dx, dy, d) {
       return true;
     case 'goons':
       if (e.n === 0) {
-        for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2 + .4, g = spawnEnemy('scav', e.x + Math.cos(a) * 110, e.y + Math.sin(a) * 110, i === 0); if (!g.gun) armScav(g, pick(['pistol', 'smg', 'shotgun', 'ar'])); }
+        for (let i = 0, n = Math.min(4, capRoom()); i < n; i++) { const a = i / 4 * Math.PI * 2 + .4, g = spawnEnemy('scav', e.x + Math.cos(a) * 110, e.y + Math.sin(a) * 110, i === 0); if (!g.gun) armScav(g, pick(['pistol', 'smg', 'shotgun', 'ar'])); }
         e.n = 1; addFx({ kind: 'ring', x: e.x, y: e.y, r: 30, R: 150, t: 0, life: .45, col: '#ffcf3a' }); AU.boss();
       }
       if (e.mt > .8) { e.mode = 'idle'; e.atkT = 1.6; }

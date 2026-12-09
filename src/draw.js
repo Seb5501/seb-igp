@@ -290,8 +290,13 @@ SCRATCH.width = 480; SCRATCH.height = 280;
 function cropFit(drawFn, W, H, pad = 4, maxScale = 99) {
   const s = SCRATCH, c = s.getContext('2d', { willReadFrequently: true });
   c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, s.width, s.height);
+  // every picture starts from a clean canvas: a glow (shadow), alpha or filter left over from the
+  // previous drawing (a cursed part's pink, say) used to leak into the next gun and get cached with it
+  c.save();
+  c.shadowBlur = 0; c.shadowColor = 'rgba(0,0,0,0)'; c.shadowOffsetX = c.shadowOffsetY = 0; c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.filter = 'none'; c.setLineDash([]);
   const sc = 3.5; c.translate(200, s.height / 2); c.scale(sc, sc); c.lineWidth = 1.6 / sc * 1.4; c.lineJoin = 'round';
   drawFn(c);
+  c.restore();
   c.setTransform(1, 0, 0, 1, 0, 0);
   const d = c.getImageData(0, 0, s.width, s.height).data;
   let x0 = s.width, y0 = s.height, x1 = 0, y1 = 0;

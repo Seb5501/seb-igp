@@ -189,19 +189,33 @@ function openLootable(l) {
   smallLoot(l.x, l.y, l.kind === 'locker');
   G.stats.lockers = (G.stats.lockers || 0) + 1;
 }
-// a small, random handout: mostly gold, some ammo or health, rarely a gem or a part
+// what you're short of: 0 = full, 1 = empty (health, and the emptiest ammo type you carry)
+function needs() {
+  const hp = G.hearts ? 1 - P.hearts / P.maxHearts : 1 - P.hp / P.maxHp;
+  let ammo = 0, worst = null;
+  if (G.limitedAmmo) for (const t of ammoTypes()) { const n = 1 - G.ammo[t] / Math.max(1, G.ammoMax[t]); if (worst == null || n > ammo) { ammo = n; worst = t; } }
+  return { hp: clamp(hp, 0, 1), ammo: clamp(ammo, 0, 1), ammoType: worst, full: 1 - Math.max(clamp(hp, 0, 1), clamp(ammo, 0, 1)) };
+}
+// a small handout that leans toward what you need: health when you're hurt, ammo when you're low,
+// gold and gems when you're doing fine. Priorities, not rules: anything can still come out.
 function smallLoot(x, y, locker) {
-  const r = rnd(), cs = costScale();
-  if (r < (locker ? .06 : .04)) { dropGems(x, y, 1); return; }
-  if (locker && r < .14) { dropLoot(makePart({ luck: luckNow(), pool: 'crate' }), x, y, .6); return; }
-  if (r < .38) {
-    const types = ammoTypes(); if (types.length) {
-      const t = pick(types), g = G.loadout.find(q => q && q.type === t), m = g ? stats(g).mag : 10;
-      G.pickups.push({ kind: 'ammo', at: t, v: Math.max(1, Math.round(m * (.35 + rnd() * .35))), x, y, vx: (rnd() - .5) * 120, vy: (rnd() - .5) * 120, t: 0 });
-      return;
-    }
+  const N = needs(), cs = costScale(), types = ammoTypes();
+  const w = {
+    gem: (locker ? .06 : .04) * (.5 + 1.5 * N.full),
+    part: locker ? .08 * (.6 + .8 * N.full) : 0,
+    ammo: types.length ? .24 * (.3 + 3 * N.ammo) : 0,
+    heal: .12 * (.15 + 4 * N.hp),
+    gold: .5 * (.6 + .8 * N.full),
+  };
+  const keys = Object.keys(w), k = keys[windex(keys.map(q => w[q]))];
+  if (k === 'gem') { dropGems(x, y, 1); return; }
+  if (k === 'part') { dropLoot(makePart({ luck: luckNow(), pool: 'crate' }), x, y, .6); return; }
+  if (k === 'ammo') {
+    const t = N.ammoType && rnd() < .75 ? N.ammoType : pick(types), g = G.loadout.find(q => q && q.type === t), m = g ? stats(g).mag : 10;
+    G.pickups.push({ kind: 'ammo', at: t, v: Math.max(1, Math.round(m * (.35 + rnd() * .35))), x, y, vx: (rnd() - .5) * 120, vy: (rnd() - .5) * 120, t: 0 });
+    return;
   }
-  if (r < .5) { G.pickups.push({ kind: 'heal', v: 12, x, y, vx: (rnd() - .5) * 120, vy: (rnd() - .5) * 120, t: 0 }); return; }
+  if (k === 'heal') { G.pickups.push({ kind: 'heal', v: 12, x, y, vx: (rnd() - .5) * 120, vy: (rnd() - .5) * 120, t: 0 }); return; }
   const tot = Math.max(3, Math.round((6 + rnd() * 10) * cs * (locker ? 1.4 : 1))), n = 3;
   for (let i = 0; i < n; i++) G.pickups.push({ kind: 'gold', v: Math.max(1, Math.round(tot / n)), x, y, vx: (rnd() - .5) * 160, vy: (rnd() - .5) * 160, t: 0 });
 }
@@ -295,7 +309,7 @@ function holdTick(m, dt) {
     m.waveT = 5.5 + rnd() * 2;
     const pool = ['scav', 'scav', 'rat', 'gunner', ...(G.stage > 1 || G.stageTime > 50 ? ['bruiser', 'boomer'] : [])];
     const n = 2 + Math.min(3, Math.floor(G.stage / 2)) + (rnd() < .4 ? 1 : 0);
-    for (let i = 0; i < n && G.enemies.length < 70; i++) {
+    for (let i = 0; i < n && capRoom() > 0; i++) {
       const a = rnd() * Math.PI * 2, R = 650 + rnd() * 150;
       const x = clamp(m.x + Math.cos(a) * R, 40, WORLD - 40), y = clamp(m.y + Math.sin(a) * R, 40, WORLD - 40);
       if (hitWall(x, y) || bldAt(x, y)) continue;
@@ -312,7 +326,7 @@ function nestUpdate(e, dt) {
   e.spawnT -= dt;
   if (e.spawnT > 0) return;
   e.spawnT = 4 + rnd() * 1.5;
-  const n = rnd() < .4 ? 2 : 1;
+  const n = Math.min(rnd() < .4 ? 2 : 1, capRoom()); if (n <= 0) return;
   e.spawned = (e.spawned || 0) + n;
   for (let i = 0; i < n; i++) {
     const id = rnd() < .2 && G.stageTime > 25 ? 'gunner' : rnd() < .3 ? 'rat' : 'scav';

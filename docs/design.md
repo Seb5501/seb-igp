@@ -1,10 +1,16 @@
-# Illegal Gun Parts — Prototype design reference (v16)
+# Illegal Gun Parts — Prototype design reference (v17)
 
 Playable prototype: https://claude.ai/artifact/1egW7J9PwjcB6MADBJkBPg (single HTML file, keyboard + mouse).
 
 Hosted: https://seb-igp.vercel.app, deployed automatically by Vercel from the `main` branch of GitHub repo `Seb5501/seb-igp` (game in `index.html`, source in `src/`, build with `python3 build.py`). Naming convention for Seb's projects: `seb-<project>`.
 
 ## Changelog
+- **v17 (playtest notes, 9 Dec 2026)**:
+  - **Fix: stuck glow on gun pictures**: a cursed or legendary picture could leave its glow switched on in the shared drawing canvas, so the next gun drawn (e.g. the 3 starters) showed a cursed red light. Every picture now starts from a clean canvas state.
+  - **Everything respects the enemy cap**: boss summons (Scrap King adds, Hound Mother's rat pack, Kingpin goons and bodyguards), uplink waves and the scav den only spawn into free room under the cap; the WANTED target waits until there's room. The director also trims a rat or scav pack so it can't spill over (the bot playtest caught 51 alive with a cap of 48).
+  - **Softer WANTED**: its health is now a share of this stage's boss, whatever kind it is: a third on Easy rising 3 points per difficulty step to half (35% of a stage-1 boss, 41% on stage 3, 50% from stage 6). Before, elite health × 1.6–4 put it at or above the stage boss early on. Shielded kinds keep 35% of it as shield.
+  - **Lockers and boxes lean toward what you need** (soft weights, not rules): health is weighted by how hurt you are, ammo by how empty your emptiest pool is (75% of ammo drops are that type), and gold, gems and parts by how full both are. Measured over 1,500 lockers: at 1 heart, 42% health; nearly dry, 62% ammo; full on both, 68% gold, 11% gems, 2% health, 7% ammo.
+  - **Bot playtest** (test/playtest.py): a bot plays whole runs (explores, fights, opens everything, shops, installs parts, upcycles, ranks up) and logs per-stage numbers. Findings are in Playtest notes.
 - **v16 (playtest notes, 9 Dec 2026)**:
   - **Enemy cap by difficulty**: at most 12 alive on fresh Easy, +8 per difficulty step (coeff), 48 at most (was a flat 60). Bosses, the scav den and range dummies don't count. While you're at the cap the director keeps its credits (up to 10 + 6 × coeff), and the longer it stays capped the likelier its next spawn is an elite (+2% per second capped, up to +20%). Inspired by Risk of Rain 2's directors, which bank credits that grow with coeff and spend them on groups of up to four, saving up for bigger spawns when cheap ones don't fit.
   - **Health on the ground waits**: heart pickups aren't pulled in or taken while you're at full health (they used to turn into a little gold).
@@ -112,7 +118,7 @@ Source: Risk of Rain 2 wiki, "Difficulty" page (riskofrain2.wiki.gg/wiki/Difficu
 - **Enemy level** = 1 + (coeff − 1) / 0.33, shown on the HUD.
 - **Stage crates are free (v9).** Gold is spent only at the Hideout (prices = base × coeff^1.25). Each stage has 2 gun boxes: a Gun Crate (70% inside a building) and a Brand Locker (85%) or Black Market Case (15%). There are no fence stalls, health vendors or parts boxes in stages.
 - **Enemy gold** = 2 × coeff × monsterValue × 1.4.
-- **Director (v10, waves)**: base = 0.34 × coeff × (1 + stageTime/300) credits/s. Alive cap = clamp(12 + 8 × (coeff − 1), 12, 48) since v16 (was 60); credits bank to 10 + 6 × coeff while capped, and elite chance rises 2%/s capped (max +20%); stops once the portal opens; during the boss it's a steady 45% of base.
+- **Director (v10, waves)**: base = 0.34 × coeff × (1 + stageTime/300) credits/s. Alive cap = clamp(12 + 8 × (coeff − 1), 12, 48) since v16 (was 60), and since v17 every spawner (boss adds, missions, WANTED, packs) stays under it; credits bank to 10 + 6 × coeff while capped, and elite chance rises 2%/s capped (max +20%); stops once the portal opens; during the boss it's a steady 45% of base.
   - **Calm** (16–26 s; the first one 8–18 s): a trickle at 10% of base.
   - **Wave**: a budget of (7 + 1.2 × min(wave #, 6)) × coeff × (1 + stageTime/420) credits × waveScale (0.5 on Easy up to 1 by Very Hard, v13), spent over ~6 s. Enemies come from one direction (±37°), and from wave 2 on, 30% of waves also come from a second side.
   - **Fight**: no spawns until 85% of that wave is dead (or 45 s pass).
@@ -380,7 +386,8 @@ Removed in v6 (they overlapped with brands or plain stats): Twin Fang, Railspike
   - He drops 2 black-market guns.
 - Boss phase changes interrupt the current attack, so damage bursts can't skip a phase.
 - **WANTED** (v9: only via the bounty beacon mission): a named elite (bruiser, gunner, armed scav or shieldbot) arrives 2.5 s after you press the beacon, 620–880 px away, and comes straight for you.
-  - It has elite health × 1.6 on Easy rising to × 4 by Very Hard (v13; always × 4 before), a gold crown and name tag, a gold off-screen arrow and a minimap marker.
+  - Health (v17) = this stage's boss health × clamp(0.33 + 0.03 × (coeff − 1), 0.33, 0.5); shielded kinds put 35% of it in shield. (v13–v16: elite health × 1.6 on Easy to × 4 by Very Hard; always × 4 before.) It has a gold crown and name tag, a gold off-screen arrow and a minimap marker.
+  - It only arrives when there's room under the enemy cap (v17).
   - Bounty: 70g × coeff^1.25, a rare-or-better gun (elite pool) and a black-market-pool part.
   - Bounties collected appear on the end screens.
 
@@ -388,7 +395,8 @@ Removed in v6 (they overlapped with brands or plain stats): Twin Fang, Railspike
 - **Size**: 4400 × 4400 (was 3200), ~74 props, 6–7 buildings.
 - **Buildings**: 380–560 × 300–430 px, 18 px walls, 1–2 doors (104 px gaps), a shelf and a table inside (cover), 2–4 lockers/boxes. Styles: warehouse, diner, garage, office.
   - Walls block players, enemies and both sides' bullets. Roofs cover the inside and fade out when you walk in; the building you're in has no roof.
-  - Lockers and boxes (press E): 4–6% gem, 8% part (lockers only), 24% ammo, 12% ½ heart, else 6–16g × coeff^1.25 (×1.4 for lockers). Can't be opened through a wall.
+  - Lockers and boxes (press E): ½ heart, ammo (35–70% of a magazine), a gem, a part (lockers only) or 6–16g × coeff^1.25 (×1.4 for lockers). Can't be opened through a wall.
+  - **Weights by need (v17)**: hp = how hurt you are (0–1), ammo = how empty your emptiest pool is, full = how close both are to full. Heal 0.12 × (0.15 + 4 × hp); ammo 0.24 × (0.3 + 3 × ammo), 75% of it for the emptiest type; gem 0.06 (lockers) or 0.04 (boxes), × (0.5 + 1.5 × full); part 0.08 × (0.6 + 0.8 × full), lockers only; gold 0.5 × (0.6 + 0.8 × full). (v9–v16: flat 4–6% gem, 8% part, 24% ammo, 12% heart.)
 - **Supply crates**: 4 ammo + 2 health per stage, out in the open. Shooting, explosions or dashing into one breaks it. They don't block line of sight.
 - **Fog of war**: 110 px cells, revealed within ~85% of half the screen diagonal (420–900 px). The minimap (180 px) shows only revealed ground, props, buildings, crates and found missions; enemies show within 900 px.
 - **Hidden portal**: 1350–2000 px from the start, no off-screen arrow. It's "found" when it's on screen or within 520 px; then it appears on the minimap (toast).
@@ -397,8 +405,18 @@ Removed in v6 (they overlapped with brands or plain stats): Twin Fang, Railspike
 - 2 (35%) or 3 (65%) per stage, one of each type at most, ≥ 800 px from the start and ≥ 1000 px apart.
 - Hidden until discovered (on screen or within 560 px). Then a toast and a line in the **Missions** panel under the hearts; a diamond marks it on the minimap.
 - **Bounty beacon**: an antenna with a blinking button. Press E to call the WANTED target (see bounties). Reward: 70g × coeff^1.25, 2 gems, rare+ elite gun, market-pool part.
-- **Uplink**: a 190 px ring around a pylon. Standing inside charges it in 38 s; outside it drains (1/90 per s). Every 5.5–7.5 s a wave of 2–5 enemies arrives from 650–800 px. Reward: rare+ elite gun, 2 gems, 60g × coeff^1.25.
-- **Scav den**: an armored shack (5× bruiser health, yellow bar) that spawns 1–2 scavs/rats/gunners every 4–5.5 s while you're within 1150 px (max 6 alive). Reward: rare+ market part, a crate gun, 2 gems, 60g × coeff^1.25.
+- **Uplink**: a 190 px ring around a pylon. Standing inside charges it in 38 s; outside it drains (1/90 per s). Every 5.5–7.5 s a wave of 2–5 enemies arrives from 650–800 px, only as many as fit under the enemy cap (v17). Reward: rare+ elite gun, 2 gems, 60g × coeff^1.25.
+- **Scav den**: an armored shack (5× bruiser health, yellow bar) that spawns 1–2 scavs/rats/gunners every 4–5.5 s while you're within 1150 px (max 6 alive, and never over the enemy cap since v17). Reward: rare+ market part, a crate gun, 2 gems, 60g × coeff^1.25.
+- **Ideas for more (v17, not built)**: supply drop to defend, fleeing courier, vault to crack, data drives, sniper nest, cursed shrine, challenge shrine, ambush room, armored convoy. See the list in Playtest notes.
+
+## Playtest notes (v17 bot)
+A bot (test/playtest.py) played full runs on random starters. It explores toward fog, fights at each gun's effective range, dashes away from threats, opens every locker and crate, goes for ammo crates when low, and heads for the portal after 200 s or when dry. In the Hideout it buys health and ammo, bolts on parts by DPS, upcycles, sells and buys ranks. It dodges far worse than a person, so hits taken are pessimistic; time, kills, ammo and gold are the useful numbers.
+- **Real 3 hearts**: died on stage 1 at ~4 min (5 hits, 75 kills, 68% explored).
+- **10 hearts** (3 runs): all died on stage 1; dry for 127–247 s of each stage; 67–190 enemies spawned in 5–8 min; fighting ~80–90% of stage time.
+- **100 hearts**: best run beat the stage 1 boss in 65 s (147 kills, 155 spawned, DPS 94 → 118) and died on stage 2 after 127 hits (peak 29 alive, 14 on average). Hideout: 7 installs, 2 ranks; 400g on healing, 262g on ammo, 41g left.
+- **Invincible run**: stage 1 in 197 s (59 kills, boss 31 s), stage 2 in 214 s (60 kills, boss 83 s); stage 3 turned into an hour-long dry fight it couldn't leave (peak 51 alive with a cap of 48, which exposed the pack overflow fixed in v17).
+- **Takeaways**: ammo is the tightest budget (the bot lived on the safety box for minutes); stages longer than ~4 minutes become nonstop fighting; most gold goes to healing and ammo, little to parts; synergies are almost never completed by chance (1 in all runs); stage 2+ bosses take 1–1.5 min at typical DPS.
+- **Mission ideas** (not built): **Supply drop** (a crate lands; defend it while it unlocks), **Courier** (a fast scav with a loot bag runs for the map edge), **Vault** (crack a safe in 3 timed steps while the alarm calls waves), **Data drives** (4 drives scattered across buildings, deliver to a terminal), **Sniper nest** (a rooftop sniper pins an area until you get inside), **Cursed shrine** (take a curse on one gun for a legendary-pool reward), **Challenge shrine** (kill 25 in 30 s), **Ambush room** (a building locks its doors and fills with enemies), **Armored convoy** (a slow armored truck crosses the map; break it before it leaves).
 
 ## Enemies
 - Surround and telegraphed lunges; rat hit-and-run; burst-firing gunners and shieldbots; armed scavs fight like their gun; elemental elites; boomer chain reactions.
