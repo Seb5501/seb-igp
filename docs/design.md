@@ -383,3 +383,4 @@ Removed in v6 (they overlapped with brands or plain stats): Twin Fang, Railspike
 - Blanks or an active ability as a Hearts-mode panic button?
 - Stage variety, shields/grenade mods, meta-progression.
 - Endless-mode scaling past stage 6 is untested beyond a few stages.
+- **Mixed builds (Seb, 9 Dec 2026, not started)**: full factory-fit bonuses are strong enough that mixing brands never feels worth trying. Options floated: (a) a "mixed" set bonus for 3+ / 5+ different brands on one gun; (b) every part carries a small trait of its brand whatever the body, so mixing stacks different traits; (c) named two-brand combos (2+ parts of each) that you discover by experimenting. Possibly trim the all-6 factory-fit tier alongside.
