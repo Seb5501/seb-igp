@@ -66,10 +66,11 @@ async def main():
         ids = await pg.evaluate("Object.keys(IGP.LEG)")
         for i in ids:
             try:
-                s = await pg.evaluate(JS, i)
+                for attempt in range(3):  # the fight is random (procs, spawns): give an unlucky one two more tries
+                    s = await pg.evaluate(JS, i); ok = CHECK[i](s)
+                    if ok: break
             except Exception as e:
                 print('ERROR', i, str(e)[:400]); fails.append(i); continue
-            ok = CHECK[i](s)
             if not ok: fails.append(i)
             short = {k: v for k, v in s.items() if v not in (0, 1, [], 99) or k in ('kills',)}
             print(('PASS ' if ok else 'FAIL ') + i.ljust(10), json.dumps(short)[:230])

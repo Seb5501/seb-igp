@@ -704,3 +704,51 @@ kbd { font: 600 11px "Chakra Petch", sans-serif; border: 1px solid #ffffff55; bo
 @media (max-height: 800px) { .rdia { height: 32px; } .grow { padding: 2px 14px; } .glist { gap: 4px; } .grow .gr-k { line-height: 1.15; } }
 @media (min-height: 880px) { .rdia { height: 44px; } }
 #hud .purse .gold { display: inline-block; }
+.bgroup.g2 { color: #8fd6ec; border-color: #23414b; }
+
+/* v14: every ammo bar is the same width, whatever the buttons say */
+.ammo-row { grid-template-columns: 170px minmax(0, 1fr) 452px; }
+.ammo-row .abtns { display: grid; grid-template-columns: 124px 124px 188px; gap: 8px; justify-content: end; align-items: center; }
+.ammo-row .abtns > * { width: 100%; white-space: nowrap; }
+.ammo-row .abtns .afull { grid-column: span 2; text-align: center; }
+.ammo-row .abtns .acap { text-align: center; }
+@media (max-width: 1000px) { .ammo-row { grid-template-columns: 130px minmax(0, 1fr) 380px; } .ammo-row .abtns { grid-template-columns: 104px 104px 156px; } }
+/* v14: the Upcycler (four in, one better out) */
+.placebody.upc-place { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 18px; align-items: stretch; min-height: 0; overflow: hidden;
+  background: radial-gradient(ellipse at 25% 0%, #12352e 0%, transparent 65%), #15181dee; }
+.upc-place > * { width: auto; max-width: none; min-height: 0; }
+.upc-machine { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; background: #0f1416; border: 2px solid #2b3d39; border-top: 6px solid var(--sc); border-radius: 10px; padding: 18px; }
+.upc-machine .gem-tabs { align-self: center; }
+.upc-rig { display: flex; align-items: center; gap: 18px; }
+.upc-ins { display: grid; grid-template-columns: repeat(2, clamp(96px, 9vw, 140px)); gap: 10px; }
+.ups-slot { aspect-ratio: 1.15; border: 2px dashed #3b4a47; border-radius: 10px; background: #0b0e10; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+.ups-slot.full { border: 2px solid var(--rc); background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--rc) 28%, transparent), #0b0e10 70%); cursor: pointer; }
+.ups-slot.full:hover { filter: brightness(1.15); }
+.ups-slot img { max-width: 82%; max-height: 58%; object-fit: contain; }
+.ups-slot span { font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.upc-arrow { font-size: 34px; color: var(--sc); animation: upArrow 1.4s ease-in-out infinite; }
+@keyframes upArrow { 0%, 100% { transform: translateX(0); opacity: .6; } 50% { transform: translateX(5px); opacity: 1; } }
+.upc-out { width: clamp(150px, 13vw, 220px); aspect-ratio: 1; border: 2px dashed #3b4a47; border-radius: 14px; background: #0b0e10; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; padding: 10px; }
+.upc-out.q, .upc-out.got { border: 3px solid var(--rc); background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--rc) 35%, transparent), #0b0e10 72%); box-shadow: 0 0 26px color-mix(in srgb, var(--rc) 45%, transparent); }
+.upc-out.q b { font-family: var(--stencil); font-size: 64px; line-height: 1; color: var(--rc); }
+.upc-out span { font-size: 14px; font-weight: 700; color: var(--rc); text-transform: capitalize; }
+.upc-out.got img { max-width: 90%; max-height: 60%; object-fit: contain; }
+.upc-out.got span { text-transform: none; font-size: 13px; }
+.upc-out.fresh { animation: upPop .6s cubic-bezier(.2, 1.6, .4, 1); }
+@keyframes upPop { 0% { transform: scale(.4) rotate(-8deg); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+.upc-go { min-width: 240px; font-size: 22px; padding: 12px 28px; }
+.upc-go[disabled] { opacity: .4; cursor: default; }
+.upc-list { display: flex; flex-direction: column; min-height: 0; background: #0f1215; border: 2px solid var(--line); border-radius: 10px; padding: 12px; }
+.upc-lh { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; } .upc-lh b { font-size: 16px; } .upc-lh > span { color: var(--mute); font-size: 13px; } .upc-lh .spacer { flex: 1; }
+.upc-grid { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; align-content: start; padding-right: 4px; }
+.upi { position: relative; display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 8px; align-items: center; background: #14181d; border: 2px solid #262b33; border-left: 4px solid var(--rc); border-radius: 6px; padding: 6px 8px; cursor: pointer; }
+.upi:hover { border-color: var(--rc); }
+.upi img { width: 64px; height: 40px; object-fit: contain; }
+.upi .upn { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.upi .ups { font-size: 11.5px; color: var(--mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.upi.in { opacity: .45; } .upi .upck { position: absolute; right: 8px; top: 6px; color: var(--sc); font-weight: 800; }
+@media (max-height: 800px) { .upc-machine { gap: 14px; padding: 12px; } .upc-ins { grid-template-columns: repeat(2, 104px); } .upc-out { width: 160px; } .upc-go { font-size: 19px; padding: 9px 22px; } }
+.upc-machine .gtab.on { background: var(--sc); border-color: var(--sc); color: #06140f; }
+.upc-go.btn.gold { background: #123a31; border-color: var(--sc); color: #bff5e6; }
+.upc-go.btn.gold:not([disabled]):hover { background: #1a5245; }
+.ammo-place > .ammo-list { max-width: 1080px; }

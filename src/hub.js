@@ -33,6 +33,8 @@ const STORES = {
     quips: ['Pre-owned. Pre-loved. Pre-fired.', 'Every one of these has a story. Most end badly.', 'Serial numbers? Never heard of them, darling.', 'Try it on the range. Then pay me.', 'I only sell to people I like. Today I like gold.', 'That one used to belong to a cop. Long story.'],
   },
   lockup: { name: 'Your Lockup', owner: null, role: 'storage', col: '#9aa3ad', tabs: [['lockup', 'Lockup']], quips: [] },
+  upcycle: { name: 'The Upcycler', owner: null, role: 'machine', sub: 'Four in, one better out. Free.', col: '#4fd6b5', tabs: [['upcycle', 'Upcycler']],
+    quips: ['FOUR IN. ONE OUT. NO REFUNDS.', '*whirr* ...HUNGRY.', 'FEED ME. JUNK PREFERRED.', '*clunk* Cycle ready.', 'Warranty void if opened.', 'Contains 0% legal parts.'] },
   exit: { name: 'The Van', owner: 'Wheels', role: 'driver', col: '#5ff2ff', tabs: [], quips: ['Engine\'s warm. Say the word.', 'Seatbelts are for people with plans.', 'Next stop: trouble.'] },
 };
 const HUB_BUILDINGS = [
@@ -174,6 +176,9 @@ function genHub() {
   G.walls.push({ kind: 'lockup', x: 1560, y: 1578, w: 80, h: 46 });
   G.stations.push({ kind: 'lockup', x: 1600, y: 1600, r: 85 });
   G.walls.push({ kind: 'couch', x: 1830, y: 1640, w: 150, h: 48 });
+  // the Upcycler: by the junk pile on the right
+  G.walls.push({ kind: 'upcycler', x: 2123, y: 1370, w: 146, h: 96 });
+  G.stations.push({ kind: 'upcycle', x: 2196, y: 1522, r: 85 });
   G.walls.push({ kind: 'van', x: 2130, y: 2010, w: 250, h: 116 });
   G.stations.push({ kind: 'exit', x: 2080, y: 2068, r: 95 });
   G.obstacles.push({ x: 2040, y: 1700, r: 18, kind: 'barrel', rot: 0, seed: .3, fire: true });
@@ -260,6 +265,7 @@ function npcPortrait(kind) {
   const col = STORES[kind].col;
   const gr = c.createRadialGradient(48, 44, 6, 48, 48, 60); gr.addColorStop(0, shade(col, -.35)); gr.addColorStop(1, '#0d0f12'); c.fillStyle = gr; c.fillRect(0, 0, 96, 96);
   if (kind === 'lockup') { drawLockupChest(c, 48, 56, 1.4, 0); }
+  else if (kind === 'upcycle') drawUpcycler(c, 48, 62, .74, .4);
   else drawNPC(c, kind, 48, 52, 1.6, 0);
   return (PORTRAITS[kind] = cv.toDataURL());
 }
@@ -271,6 +277,36 @@ function drawLockupChest(c, x, y, s, t) {
   c.fillStyle = '#ffcf3a'; c.fillRect(-6, -16, 12, 10); c.strokeRect(-6, -16, 12, 10); c.beginPath(); c.arc(0, -16, 4, Math.PI, 0); c.stroke();
   c.fillStyle = '#e8e2cf'; c.font = 'bold 7px "Chakra Petch", sans-serif'; c.textAlign = 'center'; c.fillText('PROPERTY OF YOU', 0, 9);
   c.restore();
+}
+// the Upcycler: a hopper on top, four lamps, a spinning gear and a glowing chute
+function drawUpcycler(c, x, y, s, t) {
+  c.save(); c.translate(x, y); c.scale(s, s); c.lineJoin = 'round'; c.strokeStyle = '#111';
+  c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.roundRect(-48, -28, 112, 76, 10); c.fill();
+  c.lineWidth = 3; c.fillStyle = '#6d747d'; c.beginPath(); c.moveTo(-42, -62); c.lineTo(42, -62); c.lineTo(24, -36); c.lineTo(-24, -36); c.closePath(); c.fill(); c.stroke();
+  c.fillStyle = '#2a2f35'; c.fillRect(-30, -62, 60, 6);
+  c.fillStyle = '#3c4f4a'; c.beginPath(); c.roundRect(-56, -37, 112, 74, 8); c.fill(); c.stroke();
+  c.save(); c.beginPath(); c.rect(-56, 23, 112, 12); c.clip(); c.fillStyle = '#ffcf3a'; c.fillRect(-56, 23, 112, 12); c.fillStyle = '#1b1b1b';
+  for (let i = -70; i < 70; i += 16) { c.beginPath(); c.moveTo(i, 23); c.lineTo(i + 8, 23); c.lineTo(i + 20, 35); c.lineTo(i + 12, 35); c.fill(); }
+  c.restore(); c.lineWidth = 2.5; c.strokeRect(-56, 23, 112, 12);
+  for (let i = 0; i < 4; i++) { const on = (Math.floor(t * 3) + i) % 4 !== 0; c.fillStyle = on ? '#4fd6b5' : '#1d3a33'; c.beginPath(); c.arc(-42 + i * 13, -22, 4.5, 0, 7); c.fill(); c.lineWidth = 2; c.stroke(); }
+  c.save(); c.translate(-24, 4); c.rotate(t * 1.6); c.fillStyle = '#9aa3ad'; c.lineWidth = 2;
+  for (let k = 0; k < 8; k++) { c.rotate(Math.PI / 4); c.fillRect(-3, -14, 6, 6); }
+  c.beginPath(); c.arc(0, 0, 10, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#3c4f4a'; c.beginPath(); c.arc(0, 0, 3.5, 0, 7); c.fill(); c.restore();
+  c.fillStyle = '#161b20'; c.lineWidth = 3; c.beginPath(); c.roundRect(12, -28, 36, 44, 6); c.fill(); c.stroke();
+  const gl = .5 + .5 * Math.sin(t * 3); c.fillStyle = `rgba(79,214,181,${.35 + .45 * gl})`; c.fillRect(17, -4, 26, 15);
+  c.fillStyle = '#e8e2cf'; c.font = 'bold 10px "Chakra Petch", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('UPCYCLER', 0, -48);
+  c.restore();
+}
+// the Upcycler's rules: the result is one rarity above the average of the four (legendary at most);
+// it takes its slot / type / brand after one of the four, picked at random
+function upcycleRarity(items) { const avg = items.reduce((t, it) => t + itemRarity(it), 0) / items.length; return Math.min(4, Math.floor(avg + 1e-9) + 1); }
+function upcycleOk(it) { return itemRarity(it) <= 3; }
+function upcycleMake(items) {
+  const r = upcycleRarity(items), tpl = pick(items);
+  if (tpl.kind === 'part') return makePart({ rarity: r, slot: tpl.slot, brand: tpl.brand, type: tpl.type || undefined, noCursed: true });
+  let g = null;
+  for (let k = 0; k < 40; k++) { g = makeGun({ level: itemLevel(), rarity: r, brand: tpl.brand, type: tpl.type, noCursed: true }); if (gunRarity(g) === r) break; }
+  return g;
 }
 function bubble(x, y, text, col) {
   ctx.save(); ctx.font = '600 14px "Chakra Petch", sans-serif';
@@ -399,6 +435,7 @@ function drawHubProps() {
     else if (w.kind === 'stall') drawStall(w);
     else if (w.kind === 'fence') { ctx.fillStyle = '#5c6168'; fr(w.x, w.y, w.w, w.h); ctx.strokeStyle = '#111'; ctx.lineWidth = 2; ctx.strokeRect(w.x, w.y, w.w, w.h); }
     else if (w.kind === 'lockup') drawLockupChest(ctx, w.x + w.w / 2, w.y + w.h / 2 + 4, 1.15, t);
+    else if (w.kind === 'upcycler') drawUpcycler(ctx, w.x + w.w / 2, w.y + w.h / 2, 1.3, t);
     else if (w.kind === 'couch') {
       ctx.save(); ctx.lineWidth = 3; ctx.strokeStyle = '#111'; ctx.fillStyle = '#7a3b2c'; ctx.beginPath(); ctx.roundRect(w.x, w.y, w.w, w.h, 10); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#93503d'; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.roundRect(w.x + 8 + i * 46, w.y + 14, 42, 28, 6); ctx.fill(); ctx.stroke(); }
@@ -432,6 +469,7 @@ function drawHubOver() {
     const q = G.quips[s.kind];
     if (s.b) bubble(s.x, s.b.kind === 'fparts' || s.b.kind === 'fguns' ? s.b.y - 130 : s.b.y + s.b.h - 150, q, STORES[s.kind].col);
     else if (s.kind === 'exit') bubble(2255, 2000, q, STORES.exit.col);
+    else if (s.kind === 'upcycle') bubble(s.x, 1326, q, STORES.upcycle.col);
   }
 }
 function drawDummy(e) {

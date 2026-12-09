@@ -436,10 +436,10 @@ const UI = {
     if (!store) B.tab = 'bench';
     if (B.tab === 'medic' && !G.hearts) B.tab = 'bench';
     if (B.tab === 'ammo' && !G.limitedAmmo) B.tab = 'bench';
-    const keep = {}; for (const id of ['binList', 'stashList', 'lockList', 'fenceGuns']) if ($(id)) keep[id] = $(id).scrollTop;
+    const keep = {}; for (const id of ['binList', 'stashList', 'lockList', 'fenceGuns', 'upList']) if ($(id)) keep[id] = $(id).scrollTop;
     let h = `<div class="bwrap" style="--sc:${S ? S.col : '#e2b13c'}" data-store="${store || 'inv'}"><div class="bhead">`;
     if (store) {
-      h += `<div class="storehead"><img class="sh-p" src="${npcPortrait(store)}" alt=""><div class="sh-t"><h2>${esc(S.name)}</h2><div class="sh-o">${S.owner ? esc(S.owner) + ' · ' + S.role : 'Stays at the hideout'}</div></div>${G.quips && G.quips[store] ? `<div class="sh-q">“${esc(G.quips[store])}”</div>` : ''}</div>`;
+      h += `<div class="storehead"><img class="sh-p" src="${npcPortrait(store)}" alt=""><div class="sh-t"><h2>${esc(S.name)}</h2><div class="sh-o">${S.owner ? esc(S.owner) + ' · ' + S.role : esc(S.sub || 'Stays at the hideout')}</div></div>${G.quips && G.quips[store] ? `<div class="sh-q">“${esc(G.quips[store])}”</div>` : ''}</div>`;
       if (S.tabs.length > 1) h += `<nav class="places" role="tablist">${S.tabs.map(([k, n]) => `<button role="tab" aria-selected="${B.tab === k}" class="place ${B.tab === k ? 'on' : ''}" data-act="tab" data-t="${k}">${n}</button>`).join('')}</nav>`;
     } else h += `<div class="btitle"><h2>Inventory</h2><span class="sub">${G.hub ? 'The Hideout' : 'Stage ' + G.stage + ' · paused'}</span></div>${G.hub ? '' : '<div class="lockbar">Parts are locked until the Hideout.</div>'}`;
     h += `<div class="spacer"></div><span class="goldtag" id="goldTag">${G.gold}g</span><span class="gemtag" id="gemTag">${GEM_ICON}${G.gems}</span>`;
@@ -450,6 +450,7 @@ const UI = {
     else if (B.tab === 'ammo') h += this.ammoHTML();
     else if (B.tab === 'gems') h += this.gemsHTML();
     else if (B.tab === 'lockup') h += this.lockupHTML();
+    else if (B.tab === 'upcycle') h += this.upcycleHTML();
     else h += this.workbenchHTML(shop);
     h += `</div>`;
     $('bench').innerHTML = h;
@@ -480,36 +481,36 @@ const UI = {
     const Br = BRANDS[g.brand], r = gunRarity(g);
     const binFull = !this.partRoom();
     const filled = SLOTS.filter(s => g.parts[s] && !g.parts[s].cursed), stripFee = filled.reduce((t, s) => t + unboltFee(g.parts[s]), 0);
-    const stripBtn = shop && filled.length ? `<button class="btn xs ${!this.partRoom(filled.length) ? 'warn' : ''}" data-act="strip">${!this.partRoom(filled.length) ? 'Strip all · bin too full' : 'Strip all · ' + stripFee + 'g'}</button>` : '';
+    const stripBtn = shop && filled.length ? `<button class="btn xs ${!this.partRoom(filled.length) ? 'warn' : ''}" data-act="strip">${!this.partRoom(filled.length) ? 'Strip all · bin too full' : 'Strip all'}</button>` : '';
     h += `<div class="table"><div class="mat"><canvas id="benchCv"></canvas>
       <div class="gtitle"><div class="c-name" style="color:${RAR[r].color}">${esc(gunName(g))}</div><div class="c-sub">${lvlTag(g)} · ${RAR[r].name} ${esc(Br.name)} ${esc(TYPES[g.type].name)}</div></div>
       <div class="gimmick">${esc(Br.gimmick)}</div><div class="actions">${stripBtn}</div>${this.pendHTML('strip')}</div>`;
-    h += `<div class="slotzone">${shop && binFull ? `<div class="warnbar">Parts bin full (${G.bin.length}/${G.binCap}): you can't unbolt right now. Swapping still works. Scrap a loose part, or expand the bin at Nico’s parts stall.</div>` : ''}<div class="pslots">${SLOTS.map(s => this.slotTile(g, s, shop)).join('')}</div></div>`;
+    h += `<div class="slotzone">${shop && binFull ? `<div class="warnbar">Parts bin full (${G.bin.length}/${G.binCap}): you can't unbolt right now. Swapping still works. Sell a loose part, or expand the bin at Nico’s parts stall.</div>` : ''}<div class="pslots">${SLOTS.map(s => this.slotTile(g, s, shop)).join('')}</div></div>`;
     h += `<div class="tbottom"><div class="pane"><h3>Stats</h3><div id="sheet"></div></div><div class="pane syn" id="syn"></div></div></div>`;
     const entries = this.binEntries(g);
     const counts = {}; for (const e of entries) counts[e.p.slot] = (counts[e.p.slot] || 0) + 1;
     h += `<div class="pane bin"><h3>Parts bin <small class="${G.bin.length >= G.binCap ? 'capfull' : ''}">${G.bin.length} / ${G.binCap} loose${G.hub && G.lockup ? ` · lockup ${G.lockup.parts.length}/${G.lockup.partCap}` : ''}</small></h3>`;
     h += `<div class="filters">`;
     h += [['fits', 'Fits'], ...SLOTS.map(s => [s, SLOT_NAMES[s].replace(' Chip', '').replace('Accessory', 'Acc.').replace('Magazine', 'Mag')])].map(([k, n]) => `<button class="${B.filter === k ? 'on' : ''}" data-act="filter" data-f="${k}">${esc(n)}${counts[k] ? ' ' + counts[k] : ''}</button>`).join('');
-    h += `<button class="${B.showAttached ? 'on' : ''}" data-act="attached" title="Also list parts bolted to your other guns">On other guns</button></div><div class="bin-list" id="binList">`;
+    h += `</div><div class="bin-list" id="binList">`;
     let list = entries;
     if (!B.filter) list = [];
     else if (B.filter === 'fits') list = list.filter(e => canInstall(g, e.p).ok);
     else if (B.filter !== 'all') list = list.filter(e => e.p.slot === B.filter); // 'all' has no button any more (tests use it)
-    // factory-fit parts for the selected gun come first, then other parts that fit, then the rest
-    const grp = e => !canInstall(g, e.p).ok ? 2 : e.p.brand === g.brand ? 0 : 1;
-    list.forEach(e => e.grp = grp(e));
-    list.sort((a, b) => (a.grp - b.grp) || (b.p.rarity - a.p.rarity) || (!!a.host - !!b.host) || (SLOTS.indexOf(a.p.slot) - SLOTS.indexOf(b.p.slot)));
-    const heads = [`${esc(BRANDS[g.brand].name)} parts · factory fit ×1.5`, 'Other brands', "Doesn't fit this gun"];
+    // loose factory-fit parts first, then loose parts of other brands, then parts on your other guns, then what doesn't fit
+    const grp = e => e.host ? 2 : !canInstall(g, e.p).ok ? 3 : e.p.brand === g.brand ? 0 : 1;
+    list.forEach(e => { e.grp = grp(e); e.fit = canInstall(g, e.p).ok; });
+    list.sort((a, b) => (a.grp - b.grp) || (b.fit - a.fit) || ((b.p.brand === g.brand) - (a.p.brand === g.brand)) || (b.p.rarity - a.p.rarity) || (SLOTS.indexOf(a.p.slot) - SLOTS.indexOf(b.p.slot)));
+    const heads = [`${esc(BRANDS[g.brand].name)} parts · factory fit ×1.5`, 'Other brands', 'On other guns', "Doesn't fit this gun"];
     let lastG = -1;
-    h += list.length ? list.map(e => { let hd = ''; if (e.grp !== lastG) { lastG = e.grp; hd = `<div class="bgroup g${e.grp}">${heads[e.grp]}<span>${list.filter(x => x.grp === e.grp).length}</span></div>`; } return hd + this.binPartHTML(e.p, g, shop, e.host, e.lock); }).join('') : `<div class="empty-note ${!B.filter ? 'pick' : ''}">${!B.filter ? (entries.length ? `Pick a part type.<span>${G.bin.length} loose${G.hub && G.lockup ? ' · ' + G.lockup.parts.length + ' in the lockup' : ''}${B.showAttached ? ' · ' + entries.filter(e => e.host).length + ' on your other guns' : ''}</span>` : 'No loose parts yet. Strip a spare gun, or buy from Nico’s parts stall.') : entries.length ? 'Nothing here for this filter.' : 'No loose parts yet. Strip a spare gun, or buy from Nico’s parts stall.'}</div>`;
+    h += list.length ? list.map(e => { let hd = ''; if (e.grp !== lastG) { lastG = e.grp; hd = `<div class="bgroup g${e.grp}">${heads[e.grp]}<span>${list.filter(x => x.grp === e.grp).length}</span></div>`; } return hd + this.binPartHTML(e.p, g, shop, e.host, e.lock); }).join('') : `<div class="empty-note ${!B.filter ? 'pick' : ''}">${!B.filter ? (entries.length ? `Pick a part type.<span>${G.bin.length} loose${G.hub && G.lockup ? ' · ' + G.lockup.parts.length + ' in the lockup' : ''}${entries.some(e => e.host) ? ' · ' + entries.filter(e => e.host).length + ' on your other guns' : ''}</span>` : 'No loose parts yet. Strip a spare gun, or buy from Nico’s parts stall.') : entries.length ? 'Nothing here for this filter.' : 'No loose parts yet. Strip a spare gun, or buy from Nico’s parts stall.'}</div>`;
     h += `</div></div></div>`;
     return h;
   },
   binEntries(g) {
     const out = G.bin.map(p => ({ p, host: null }));
     if (G.hub && G.lockup) for (const p of G.lockup.parts) out.push({ p, host: null, lock: true });
-    if (this.bench.showAttached) for (const h of this.ownedGuns()) { if (h === g) continue; for (const s of SLOTS) if (h.parts[s]) out.push({ p: h.parts[s], host: h }); }
+    for (const h of this.ownedGuns()) { if (h === g) continue; for (const s of SLOTS) if (h.parts[s]) out.push({ p: h.parts[s], host: h }); }
     return out;
   },
   findHost(p) { for (const h of this.ownedGuns()) if (h.parts[p.slot] === p) return h; return null; },
@@ -557,8 +558,8 @@ const UI = {
       const fillP = this.ammoPrice(t, miss), qtr = Math.min(miss, Math.ceil(max * .25)), qP = this.ammoPrice(t, qtr), capP = this.capPrice(t);
       h += `<div class="ammo-row ${used.has(t) ? 'used' : ''}"><div class="an"><b>${TYPES[t].name}</b>${used.has(t) ? '<span class="tag">in your loadout</span>' : ''}</div>
         <div class="abar"><i style="width:${(cur / max * 100).toFixed(1)}%;background:${A.col}"></i><span>${cur} / ${max}</span></div>
-        <div class="abtns">${miss > 0 ? `<button class="btn xs gold" data-act="ammo" data-t="${t}" data-n="${qtr}" ${G.gold < qP ? 'disabled' : ''}>+${qtr} · ${qP}g</button><button class="btn xs gold" data-act="ammo" data-t="${t}" data-n="${miss}" ${G.gold < fillP ? 'disabled' : ''}>Fill · ${fillP}g</button>` : '<span class="small">Full</span>'}
-        ${G.capUp[t] < 4 ? `<button class="btn xs" data-act="capUp" data-t="${t}" ${G.gold < capP ? 'disabled' : ''}>Capacity +${A.capUp} · ${capP}g</button>` : '<span class="small">Capacity maxed</span>'}</div></div>`;
+        <div class="abtns">${miss > 0 ? `<button class="btn xs gold" data-act="ammo" data-t="${t}" data-n="${qtr}" ${G.gold < qP ? 'disabled' : ''}>+${qtr} · ${qP}g</button><button class="btn xs gold" data-act="ammo" data-t="${t}" data-n="${miss}" ${G.gold < fillP ? 'disabled' : ''}>Fill · ${fillP}g</button>` : '<span class="small afull">Full</span>'}
+        ${G.capUp[t] < 4 ? `<button class="btn xs" data-act="capUp" data-t="${t}" ${G.gold < capP ? 'disabled' : ''}>Capacity +${A.capUp} · ${capP}g</button>` : '<span class="small acap">Capacity maxed</span>'}</div></div>`;
     }
     h += `</div></div>`;
     return h;
@@ -606,7 +607,10 @@ const UI = {
     else if (pd.type === 'remove') this.doRemove(pd.slot);
     else if (pd.type === 'strip') this.doStrip();
     else if (pd.type === 'scrap') { const p = this.findItem(pd.id); if (p && this.isLoose(p)) { const src = G.bin.includes(p) ? G.bin : G.lockup.parts; src.splice(src.indexOf(p), 1); G.gold += scrapValue(p); B.hover = null; AU.coin(); } }
-    else if (pd.type === 'scrapgun') { const x = this.findItem(pd.id); if (x && G.stash.includes(x)) { G.stash.splice(G.stash.indexOf(x), 1); G.gold += scrapValue(x); AU.coin(); if (B.sel === x) B.sel = null; } }
+    else if (pd.type === 'scrapgun') { const x = this.findItem(pd.id), li = G.loadout.indexOf(x);
+      if (x && (G.stash.includes(x) || (li >= 0 && G.loadout.filter(Boolean).length > 1))) {
+        if (li >= 0) { G.loadout[li] = null; if (G.cur === li) G.cur = G.loadout.findIndex(Boolean); } else G.stash.splice(G.stash.indexOf(x), 1);
+        G.gold += scrapValue(x); AU.coin(); if (B.sel === x) B.sel = null; } }
     this.renderBench();
     if (pd.slot || pd.type === 'install' || pd.type === 'move') { const s = pd.slot || (this.findItem(pd.id) || {}).slot; const t = s && document.querySelector(`.ps[data-slot="${s}"]`); if (t) t.classList.add('flash'); }
     if (G.gold !== before) this.goldFx(G.gold - before);
@@ -614,7 +618,7 @@ const UI = {
   doRemove(s) {
     const g = this.bench.sel; if (!g.parts[s] || g.parts[s].cursed) return;
     const fee = unboltFee(g.parts[s]);
-    if (!this.partRoom()) { this.toast(`Can't unbolt: your parts bin is full (${G.bin.length}/${G.binCap}). Scrap a loose part or expand the bin at Nico’s parts stall.`, 'bad', 6000); AU.click(); return; }
+    if (!this.partRoom()) { this.toast(`Can't unbolt: your parts bin is full (${G.bin.length}/${G.binCap}). Sell a loose part or expand the bin at Nico’s parts stall.`, 'bad', 6000); AU.click(); return; }
     if (G.gold < fee) { this.toast(`Unbolting costs ${fee}g`, 'bad'); AU.click(); return; }
     const toLock = G.bin.length >= G.binCap;
     G.gold -= fee; this.stowPart(g.parts[s]); g.parts[s] = null; touch(g); fixMag(g); this.bench.hoverRemove = null; AU.install();
@@ -667,6 +671,53 @@ const UI = {
       <div class="gr-n"><div class="gr-t"><b>${esc(cat === 'brand' ? BRANDS[id].name : TYPES[id].name)}.</b><span class="gr-e">+${dmg}% damage, ${esc(U.txt)} per rank</span></div><div class="gr-d">${rankDiamonds(r, just)}${used ? '<span class="gt-u" title="You own a gun this helps">in use</span>' : ''}</div></div>
       <div class="gr-b">${buy}</div></div>`;
   },
+  // ---------- the Upcycler: feed it 4 parts (or 4 guns), get 1 random one of better quality ----------
+  upPool(kind) {
+    const L = G.lockup || { parts: [], guns: [] };
+    const list = kind === 'gun' ? [...G.stash.map(it => ({ it, where: 'stash' })), ...L.guns.map(it => ({ it, where: 'lockup' }))]
+      : [...G.bin.map(it => ({ it, where: 'bin' })), ...L.parts.map(it => ({ it, where: 'lockup' }))];
+    return list.filter(e => upcycleOk(e.it)).sort((a, b) => (itemRarity(a.it) - itemRarity(b.it)) || (a.it.kind === 'part' ? SLOTS.indexOf(a.it.slot) - SLOTS.indexOf(b.it.slot) : 0));
+  },
+  upItemHTML(e, inside) {
+    const it = e.it, r = itemRarity(it), col = RAR[r].color, gun = it.kind === 'gun';
+    const sub = gun ? `${lvlTag(it)} ${esc(BRANDS[it.brand].name)} ${esc(TYPES[it.type].name)}` : `${esc(BRANDS[it.brand].name)} · ${esc(SLOT_NAMES[it.slot])}`;
+    return `<div class="upi ${inside ? 'in' : ''}" data-act="upin" data-id="${it.id}" data-tip="${it.id}" style="--rc:${col}"><img src="${gun ? gunImage(it, 120, 60) : partImage(it)}" alt="">
+      <div class="upt"><div class="upn" style="color:${col}">${esc(gun ? gunName(it) : partName(it))}</div><div class="ups">${sub} · ${e.where}</div></div>${inside ? '<span class="upck">✓</span>' : ''}</div>`;
+  },
+  upcycleHTML() {
+    const B = this.bench, kind = B.upKind || 'part', pool = this.upPool(kind);
+    B.upIn = (B.upIn || []).filter(id => pool.some(e => e.it.id === id));
+    const ins = B.upIn.map(id => pool.find(e => e.it.id === id).it), full = ins.length === 4;
+    const out = full ? upcycleRarity(ins) : null, last = B.upLast && B.upLast.kind === kind ? B.upLast : null;
+    const slot = i => { const it = ins[i]; if (!it) return `<div class="ups-slot"></div>`; const r = itemRarity(it);
+      return `<div class="ups-slot full" data-act="upout" data-id="${it.id}" data-tip="${it.id}" style="--rc:${RAR[r].color}"><img src="${it.kind === 'gun' ? gunImage(it, 120, 60) : partImage(it)}" alt=""><span style="color:${RAR[r].color}">${RAR[r].name}</span></div>`; };
+    let outH;
+    if (out != null) outH = `<div class="upc-out q" style="--rc:${RAR[out].color}"><b>?</b><span>${RAR[out].name} ${kind}</span></div>`;
+    else if (last) { const r = itemRarity(last); outH = `<div class="upc-out got ${B.upFresh ? 'fresh' : ''}" data-tip="${last.id}" style="--rc:${RAR[r].color}"><img src="${last.kind === 'gun' ? gunImage(last, 200, 100) : partImage(last, 120, 80)}" alt=""><span style="color:${RAR[r].color}">${esc(last.kind === 'gun' ? gunName(last) : partName(last))}</span></div>`; }
+    else outH = `<div class="upc-out"></div>`;
+    B.upFresh = false;
+    let h = `<div class="placebody upc-place"><div class="upc-machine"><div class="gem-tabs"><button class="gtab ${kind === 'part' ? 'on' : ''}" data-act="uptab" data-t="part">Parts</button><button class="gtab ${kind === 'gun' ? 'on' : ''}" data-act="uptab" data-t="gun">Guns</button></div>
+      <div class="upc-rig"><div class="upc-ins">${[0, 1, 2, 3].map(slot).join('')}</div><div class="upc-arrow">➜</div>${outH}</div>
+      <button class="btn gold upc-go" data-act="upgo" ${full ? '' : 'disabled'}>Upcycle</button></div>`;
+    h += `<div class="upc-list"><div class="upc-lh"><b>${kind === 'gun' ? 'Spare guns' : 'Loose parts'}</b><span>${pool.length}</span><div class="spacer"></div>${pool.length >= 4 && !full ? '<button class="btn xs" data-act="upauto">Auto-fill</button>' : ''}${ins.length ? '<button class="btn xs" data-act="upclear">Clear</button>' : ''}</div>
+      <div class="upc-grid" id="upList">${pool.length ? pool.map(e => this.upItemHTML(e, B.upIn.includes(e.it.id))).join('') : `<div class="empty-note">${kind === 'gun' ? 'No spare guns in your stash or lockup.' : 'No loose parts.'}</div>`}</div></div></div>`;
+    return h;
+  },
+  upcycleRun() {
+    const B = this.bench, kind = B.upKind || 'part', pool = this.upPool(kind);
+    const ins = (B.upIn || []).map(id => pool.find(e => e.it.id === id)).filter(Boolean).map(e => e.it);
+    if (ins.length !== 4) return;
+    const L = G.lockup || { parts: [], guns: [] };
+    for (const it of ins) for (const arr of kind === 'gun' ? [G.stash, L.guns] : [G.bin, L.parts]) { const i = arr.indexOf(it); if (i >= 0) { arr.splice(i, 1); break; } }
+    const res = upcycleMake(ins);
+    if (kind === 'gun') { if (G.stash.length < G.stashCap || !G.lockup) G.stash.push(res); else L.guns.push(res); }
+    else this.stowPart(res);
+    if (ins.includes(B.sel)) B.sel = null;
+    B.upIn = []; B.upLast = res; B.upFresh = true; B.hover = null;
+    const r = itemRarity(res);
+    if (r >= 4) AU.lvl(); else AU.install();
+    this.toast(`Upcycled: ${res.kind === 'gun' ? gunName(res) : partName(res)} (${RAR[r].name})`, r >= 3 ? 'tip' : '', 4500);
+  },
   lockupHTML() {
     const L = G.lockup;
     const gunRow = (g, act, where) => `<div class="lk-row" style="border-left-color:${RAR[gunRarity(g)].color}" data-tip="${g.id}"><img src="${gunImage(g, 120, 60)}" alt=""><div class="lk-t"><div class="rn" style="color:${RAR[gunRarity(g)].color}">${esc(gunName(g))}</div><div class="rs">${lvlTag(g)} ${esc(TYPES[g.type].name)} · ${fmtNum(stats(g).dps)} DPS${where ? ' · ' + where : ''}</div></div><button class="btn xs" data-act="${act}" data-id="${g.id}">${act === 'lockin' ? 'Store →' : '← Take'}</button></div>`;
@@ -713,12 +764,12 @@ const UI = {
     const B = this.bench, shop = B.mode === 'shop', S = stats(x), r = gunRarity(x);
     let btns = '';
     const nLoad = G.loadout.filter(Boolean).length;
-    if (slotIdx >= 0) { if (nLoad > 1) btns += `<button class="btn xs" data-act="unequip" data-id="${x.id}">To stash</button>`; if (!shop && nLoad > 1) btns += `<button class="btn xs" data-act="dropgun" data-id="${x.id}">Drop</button>`; }
+    const sell = `<button class="btn xs" data-act="scrapgun" data-id="${x.id}" title="Sell it for ${scrapValue(x)} gold">Sell</button>`;
+    if (slotIdx >= 0) { if (nLoad > 1) btns += shop ? sell : `<button class="btn xs" data-act="dropgun" data-id="${x.id}">Drop</button>`; }
     else if (slotIdx === -2) btns += `<button class="btn xs" data-act="lockout" data-id="${x.id}">Take</button>`;
     else {
       btns += G.loadout.includes(null) ? `<button class="btn xs" data-act="equip" data-id="${x.id}">Equip</button>` : '';
-      btns += shop ? `<button class="btn xs" data-act="scrapgun" data-id="${x.id}" title="Scrap it for ${scrapValue(x)} gold">Scrap +${scrapValue(x)}g</button>` : `<button class="btn xs" data-act="dropgun" data-id="${x.id}">Drop</button>`;
-      if (G.hub && G.lockup) btns += `<button class="btn xs" data-act="lockin" data-id="${x.id}">Store</button>`;
+      btns += shop ? sell : `<button class="btn xs" data-act="dropgun" data-id="${x.id}">Drop</button>`;
     }
     return `<div class="rgun ${B.sel === x ? 'sel' : ''}" draggable="true" data-act="sel" data-id="${x.id}" data-tip="${x.id}" ${slotIdx >= 0 ? `data-lslot="${slotIdx}"` : ''} style="border-left-color:${RAR[r].color}">
       <img src="${gunImage(x, 144, 72)}" alt=""><div class="rtx"><div class="rn" style="color:${RAR[r].color}">${slotIdx >= 0 ? `<span class="kslot">${slotIdx + 1}</span> ` : ''}${esc(gunName(x))}</div>
@@ -729,7 +780,7 @@ const UI = {
     const allowed = slotAllowed(g, s), p = g.parts[s], B = this.bench;
     const binFull = !this.partRoom();
     let cls = 'ps' + (p ? ' filled' : '') + (p && p.brand === g.brand ? ' fitpart' : '') + (!allowed ? ' dis' : '') + (B.filter === s ? ' filter-on' : '');
-    let inner = `<div class="pl"><span>${SLOT_NAMES[s].replace(' Chip', '')}</span>${p && p.cursed ? '<span class="stucktag">Cursed · stuck</span>' : p && shop ? `<button class="btn xs rm ${binFull ? 'warn' : ''}" data-act="remove" data-slot="${s}" title="${binFull ? 'Parts bin is full' : 'Take this part off (it goes to your bin)'}">${binFull ? 'Bin full' : 'Unbolt ' + unboltFee(p) + 'g'}</button>` : ''}</div>`;
+    let inner = `<div class="pl"><span>${SLOT_NAMES[s].replace(' Chip', '')}</span>${p && p.cursed ? '<span class="stucktag">Cursed · stuck</span>' : p && shop ? `<button class="btn xs rm ${binFull ? 'warn' : ''}" data-act="remove" data-slot="${s}" title="${binFull ? 'Parts bin is full' : 'Take this part off · ' + unboltFee(p) + 'g'}">${binFull ? 'Bin full' : 'Unbolt'}</button>` : ''}</div>`;
     if (!allowed) inner += `<div class="pm" style="color:var(--mute)">${esc(s === 'stock' ? "Pistols don't take stocks" : BRANDS[g.brand].name + ' refuses element chips')}</div>`;
     else if (p) {
       inner += `<div class="pbody"><img src="${partImage(p)}" alt=""><div><div class="pn" style="color:${RAR[p.rarity].color}">${esc(partName(p))}</div><div class="pbrand ${p.brand === g.brand ? 'fit' : ''}">${esc(BRANDS[p.brand].name)}</div></div></div>`;
@@ -745,9 +796,9 @@ const UI = {
     const old = ok.ok ? g.parts[p.slot] : null;
     let action = '', stuck = '';
     if (host && p.cursed) stuck = `<div class="stuck">Cursed · stuck on ${esc(gunName(host))}</div>`;
-    else if (host && ok.ok && shop) { const fee = unboltFee(p) + (old ? unboltFee(old) : 0); action = `<button class="btn xs gold act move" data-act="bolt" data-id="${p.id}" title="Take it off ${esc(gunName(host))} and put it on ${esc(gunName(g))}">Move · ${fee}g</button>`; }
-    else if (!host && ok.ok && shop) action = `<button class="btn xs gold act" data-act="bolt" data-id="${p.id}" title="${old ? 'Replace your ' + esc(partName(old)) : 'Bolt it onto ' + esc(gunName(g))}">${old ? 'Swap · ' + unboltFee(old) + 'g' : 'Bolt on'}</button>`;
-    const side = host ? '' : shop ? `<button class="btn xs sc" data-act="scrap" data-id="${p.id}" title="Scrap for ${v} gold">Scrap</button>` : `<button class="btn xs sc" data-act="droppart" data-id="${p.id}">Drop</button>`;
+    else if (host && ok.ok && shop) { const fee = unboltFee(p) + (old ? unboltFee(old) : 0); action = `<button class="btn xs gold act move" data-act="bolt" data-id="${p.id}" title="Take it off ${esc(gunName(host))} and put it on ${esc(gunName(g))} · ${fee}g">Move</button>`; }
+    else if (!host && ok.ok && shop) action = `<button class="btn xs gold act" data-act="bolt" data-id="${p.id}" title="${old ? 'Replace your ' + esc(partName(old)) + ' · ' + unboltFee(old) + 'g' : 'Bolt it onto ' + esc(gunName(g))}">${old ? 'Swap' : 'Bolt on'}</button>`;
+    const side = host ? '' : shop ? `<button class="btn xs sc" data-act="scrap" data-id="${p.id}" title="Sell for ${v} gold">Sell</button>` : `<button class="btn xs sc" data-act="droppart" data-id="${p.id}">Drop</button>`;
     const kind = p.slot === 'barrel' || p.slot === 'accessory' ? (p.uni ? SLOT_NAMES[p.slot] : TYPES[p.type].name + ' ' + SLOT_NAMES[p.slot].toLowerCase()) : SLOT_NAMES[p.slot];
     return `<div class="bpart ${ok.ok ? '' : 'no'} ${host ? 'attached' : ''} ${lock ? 'inlock' : ''}" data-act="part" data-id="${p.id}" ${shop && ok.ok ? 'draggable="true"' : ''} ${ok.ok ? '' : `title="${esc(ok.why)}"`} style="border-left-color:${RAR[r].color}">
       <img src="${partImage(p)}" alt=""><div class="btx"><div class="bn" style="color:${RAR[r].color}">${esc(partName(p))}</div>
@@ -913,12 +964,12 @@ const UI = {
       case 'droppart': { const p = this.findItem(id); if (!p || shop || !G.bin.includes(p)) break; G.bin.splice(G.bin.indexOf(p), 1); dropItem(p); B.hover = null; this.toast('Dropped ' + partName(p) + ' on the ground'); AU.click(); break; }
       case 'upstash': { const c = stashUpCost(); if (!shop || G.gold < c || G.stashUp >= 4) return; G.gold -= c; G.stashUp++; G.stashCap += 1; AU.install(); this.renderBench(); this.goldFx(-c); return; }
       case 'upbin': { const c = binUpCost(); if (!shop || G.gold < c || G.binUp >= 4) return; G.gold -= c; G.binUp++; G.binCap += 4; AU.install(); this.renderBench(); this.goldFx(-c); return; }
-      case 'scrapgun': { const g = this.findItem(id); if (!g || !G.stash.includes(g) || !shop) break; B.pending = { type: 'scrapgun', id, anchor: 'gun:' + id, gain: scrapValue(g), text: `Scrap ${gunName(g)}? Its parts go with it.` }; AU.click(); break; }
+      case 'scrapgun': { const g = this.findItem(id); if (!g || !shop || !(G.stash.includes(g) || G.loadout.includes(g))) break; if (G.loadout.includes(g) && G.loadout.filter(Boolean).length <= 1) { this.toast('Keep at least one gun on you.', 'bad'); AU.click(); break; } B.pending = { type: 'scrapgun', id, anchor: 'gun:' + id, gain: scrapValue(g), text: `Sell ${gunName(g)}? Its parts go with it.` }; AU.click(); break; }
       case 'slot': if (e.target.closest('button')) return; B.filter = B.filter === a.dataset.slot ? null : a.dataset.slot; break;
       case 'remove': {
         const s = a.dataset.slot, g = B.sel, p = g.parts[s]; if (!shop || !p) return;
         if (p.cursed) { this.toast(`${partName(p)} is cursed. It never comes off.`, 'bad'); AU.click(); break; }
-        if (!this.partRoom()) { this.toast(`Can't unbolt: your parts bin is full (${G.bin.length}/${G.binCap}). Scrap a loose part or expand the bin at Nico’s parts stall.`, 'bad', 6000); AU.click(); break; }
+        if (!this.partRoom()) { this.toast(`Can't unbolt: your parts bin is full (${G.bin.length}/${G.binCap}). Sell a loose part or expand the bin at Nico’s parts stall.`, 'bad', 6000); AU.click(); break; }
         const fee = unboltFee(p); if (G.gold < fee) { this.toast(`Unbolting costs ${fee}g and you have ${G.gold}g`, 'bad'); AU.click(); break; }
         B.pending = { type: 'remove', slot: s, anchor: 'slot:' + s, cost: fee, text: `Unbolt ${partName(p)}?`, sub: G.bin.length < G.binCap ? 'It goes to your parts bin.' : 'Your bin is full, so it goes to the lockup.' }; AU.click(); break;
       }
@@ -940,7 +991,7 @@ const UI = {
         else { this.toast(canInstall(B.sel, p).why, 'bad'); AU.click(); }
         break;
       }
-      case 'scrap': { const p = this.findItem(id); if (!p || !this.isLoose(p)) break; B.pending = { type: 'scrap', id, anchor: 'part:' + id, gain: scrapValue(p), text: `Scrap ${partName(p)}?` }; AU.click(); break; }
+      case 'scrap': { const p = this.findItem(id); if (!p || !this.isLoose(p)) break; B.pending = { type: 'scrap', id, anchor: 'part:' + id, gain: scrapValue(p), text: `Sell ${partName(p)}?` }; AU.click(); break; }
       case 'gembuy': {
         const cat = a.dataset.cat, tid = a.dataset.id2, c = upCost(cat, tid);
         if (c == null) break; if (G.gems < c) { this.toast(`That takes ${c} gems. Elites, missions and bosses drop them, or buy them here.`, 'bad'); AU.click(); break; }
@@ -956,6 +1007,12 @@ const UI = {
       case 'attached': B.showAttached = !B.showAttached; break;
       case 'tab': B.tab = a.dataset.t; B.hover = null; break;
       case 'gemtab': B.gemTab = a.dataset.t; break;
+      case 'uptab': if ((B.upKind || 'part') !== a.dataset.t) { B.upKind = a.dataset.t; B.upIn = []; } break;
+      case 'upin': { const x = id; B.upIn = B.upIn || []; if (B.upIn.includes(x)) B.upIn = B.upIn.filter(v => v !== x); else if (B.upIn.length < 4) B.upIn.push(x); else { AU.click(); return; } AU.click(); break; }
+      case 'upout': B.upIn = (B.upIn || []).filter(v => v !== id); AU.click(); break;
+      case 'upclear': B.upIn = []; AU.click(); break;
+      case 'upauto': { const pool = this.upPool(B.upKind || 'part'); B.upIn = B.upIn || []; for (const e of pool) { if (B.upIn.length >= 4) break; if (!B.upIn.includes(e.it.id)) B.upIn.push(e.it.id); } AU.click(); break; }
+      case 'upgo': this.upcycleRun(); break;
       case 'ammo': { const t = a.dataset.t, n = Math.min(+a.dataset.n, G.ammoMax[t] - G.ammo[t]), c = this.ammoPrice(t, n); if (n <= 0 || G.gold < c) return; G.gold -= c; G.ammo[t] += n; AU.reload(); this.renderBench(); this.goldFx(-c); return; }
       case 'capUp': { const t = a.dataset.t, c = this.capPrice(t); if (G.gold < c || G.capUp[t] >= 4) return; G.gold -= c; G.capUp[t]++; G.ammoMax[t] += AMMO[t].capUp; AU.install(); this.renderBench(); this.goldFx(-c); return; }
       case 'buy': {

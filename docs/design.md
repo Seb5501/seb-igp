@@ -1,10 +1,18 @@
-# Illegal Gun Parts — Prototype design reference (v13)
+# Illegal Gun Parts — Prototype design reference (v14)
 
 Playable prototype: https://claude.ai/artifact/1egW7J9PwjcB6MADBJkBPg (single HTML file, keyboard + mouse).
 
 Hosted: https://seb-igp.vercel.app, deployed automatically by Vercel from the `main` branch of GitHub repo `Seb5501/seb-igp` (game in `index.html`, source in `src/`, build with `python3 build.py`). Naming convention for Seb's projects: `seb-<project>`.
 
 ## Changelog
+- **v14 (playtest notes, 9 Dec 2026)**:
+  - **The Upcycler** (new Hideout machine, by the junk pile right of the lockup): feed it 4 loose parts or 4 spare guns (stash or lockup), get 1 back, free. See The Hideout.
+  - **Parts bin**: "On other guns" is its own list (always shown) instead of a filter button. Order: factory fit · other brands · on other guns · doesn't fit.
+  - **Cleaner buttons**: Swap, Move, Unbolt, Sell and Strip all no longer show gold; the amount appears in the confirm (and on hover).
+  - **Scrap is now Sell** everywhere.
+  - **Loadout**: the "To stash" and "Store" buttons are gone (drag instead). Loadout guns get a **Sell** button in the Hideout (not on your last gun).
+  - **Ammo store**: every bar is the same width whatever the buttons beside it say (fixed button columns).
+  - Test harness: the legendary combat check retries an unlucky random fight up to 3 times.
 - **v13 (playtest notes, 7 Dec 2026)**:
   - **HUD purse**: gold and gems sit together as "480g ◆7" (the menu-header format) in stages and the Hideout, replacing the two boxed counters.
   - **New stock** costs 20g × coeff^1.25 every time; it no longer goes up with each restock in a visit.
@@ -178,7 +186,7 @@ Since v9 the last column is "legendary **or cursed**": its weight was doubled an
   - Only the stash list and the parts bin scroll, inside their own panels, when they hold more than fits.
   - Windows narrower than 1100px or shorter than 600px fall back to a scrolling layout.
 - **Workbench**:
-  - Left: loadout and stash (drag to rearrange).
+  - Left: loadout and stash (drag to rearrange; since v14 dragging is the only way to move guns between loadout, stash and lockup, apart from Equip).
   - Center: the gun on the mat, slot tiles in 4 columns, stats in two compact columns (Element and Est. DPS on full-width rows), and the factory-fit tracker.
   - Right: the parts bin.
 - **Two-step actions**: Bolt on, Replace, Unbolt, Move, Strip all and Scrap all open a confirm in place.
@@ -189,14 +197,14 @@ Since v9 the last column is "legendary **or cursed**": its weight was doubled an
 - **Gold feedback**: every gold change pops "−Xg" (red) or "+Xg" (green) beside the gold counter, which bumps. This covers the shop, chests and fence stalls in the stage.
 - **Parts bin starts empty (v10)**: no "All" filter. Pick a part type (Fits, Barrel, Mag, …) or click a slot on the gun to list parts; click it again to clear. The filter buttons show counts.
 - **Factory-fit feedback (v10)**: slot tiles holding a same-brand part get a gold frame. Bolting one on: chime, gold flash, "Factory fit · ×1.5" tag on the tile; if it unlocks a set tier, a fanfare, the tier row lights up and a toast names the bonus.
-- **Parts bin order**: fits the selected gun and same brand (factory fit) → fits, other brands → doesn't fit, each with a header and count. Within a group: rarity, then loose before bolted.
+- **Parts bin order** (v14): loose factory-fit parts → loose parts of other brands → **On other guns** (always listed; parts that fit first) → doesn't fit, each with a header and count. Within a group: rarity first. Before v14, parts on other guns were mixed in behind an "On other guns" filter.
 - **Cursed parts (v9)**: slot tile shows "Cursed · stuck" instead of Unbolt; Strip all skips them; a cursed part bolted to another gun shows "stuck on X" and can't be moved; bolting one asks for confirmation with "it never comes off".
 - **Parts bin cards** (v8 clean layout, same as the lockup): image, rarity color bar on the left, name in rarity color, "Brand · part type" (brand highlighted when it matches the gun), "on <gun>" for bolted parts, and one action button. No stat lines: hovering a card previews the change in the stats sheet, with a one-line note (legendary effect, why it doesn't fit, or "green and red show what changes"). Slot tiles show image, name and brand only. Buttons:
-  - "Bolt on · free" for an empty slot.
-  - "Replace <part> · Ng" when the slot is filled.
-  - "Move from <gun> → <selected gun> · Ng" for parts on other guns.
+  - "Bolt on" for an empty slot.
+  - "Swap" when the slot is filled (no gold shown since v14).
+  - "Move" for parts on other guns (no gold shown since v14; the confirm shows the fee).
   - Parts that don't fit show why and have no button.
-  - Scrap (+Ng) sits on loose parts.
+  - Sell (was Scrap until v14) sits on loose parts.
 - **Bolted parts**:
   - Clicking the card (not the button) selects the gun it's bolted to and flashes that slot. This also works in the in-stage inventory.
   - Moving costs the part's unbolt fee plus the fee for the part it replaces.
@@ -216,6 +224,10 @@ Between stages the portal leads to a walkable hideout instead of a menu. Time an
   - **Boomtown Ammo** (yellow; Big Bertha, loud ammo dealer): ammo refills and capacity upgrades.
   - **Doc Stitches' Clinic** (red and white; dark-humor back-alley medic): bandage, armor plate, heart container (one per visit).
   - **Madame Violet's Parlor** (purple tent; mystic gem tuner): spend gems on brand and gun-type upgrades, and **buy gems for gold** (v9): 55g × coeff^1.25, ×1.35 for each gem bought in the same visit.
+- **The Upcycler (v14)** (machine right of the lockup, mint): a Parts / Guns toggle, 4 input slots, a result slot and an "Upcycle" button; the right side lists what it accepts (loose parts from the bin and lockup; spare guns from the stash and lockup, never your loadout; no legendary or cursed items), lowest rarity first, with Auto-fill and Clear.
+  - Result rarity = floor(average rarity of the four) + 1, legendary at most (4 commons → uncommon, 2 epic + 2 common → rare, 4 epics → legendary, never cursed). The result slot previews it as "? <Rarity> part/gun" once 4 are in.
+  - The result takes its slot, brand and (barrel/accessory) gun type, or for guns its brand and type, after one of the four, picked at random. Guns come out at the current item level and are rerolled until their parts show the promised rarity.
+  - Free. The four are destroyed (a gun's parts go with it). Parts land in the bin (lockup if full), guns in the stash (lockup if full). One click, no confirm: filling the slots is the deliberate step.
 - **Your lockup** (chest in the middle): stores up to 6 guns and 30 parts that stay at the hideout. Moving things in and out is free. You must keep at least one gun on you. Since v11 the inventory reaches into it directly.
 - **The range** (fenced lane on the left): three dummies (flesh, armor, shield) that never die. Each shows live DPS over the last 3 s and total damage, so you can test guns and elements. The shield dummy's shield refills after 2 s without hits. Ammo is free in the hideout (reloads don't use your pools).
 - **Rest corner:** couch, fire barrel, string lights. Decoration only.

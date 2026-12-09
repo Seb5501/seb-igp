@@ -105,7 +105,7 @@ function makeGun(o = {}) {
   }
   if (rarity === 4) {
     const s = pick(gunSlots(g));
-    g.parts[s] = makePart({ slot: s, rarity: 4, brand: pb(), type });
+    g.parts[s] = makePart({ slot: s, rarity: 4, brand: pb(), type, noCursed: o.noCursed });
   }
   resetGunState(g);
   return g;
