@@ -1,0 +1,15 @@
+// Cloudflare settings for Illegal Gun Parts (deployed by Workers Builds on every push to main).
+// The game lives at https://seb.how/igp: this route claims that path from the homepage (repo seb-how),
+// and the files sit in public/igp/ so their folders mirror the path.
+{
+  "name": "seb-igp",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS"
+  },
+  "routes": [
+    { "pattern": "seb.how/igp*", "zone_name": "seb.how" }
+  ]
+}
