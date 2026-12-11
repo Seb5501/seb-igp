@@ -12,7 +12,6 @@ html = html.replace('/*__CSS__*/', css).replace('/*__JS__*/', js)
 out = root / 'dist' / 'index.html'
 out.parent.mkdir(exist_ok=True)
 out.write_text(html)
-(root / 'index.html').write_text(html)  # served by Vercel (until the move to seb.how is done)
 pub = root / 'public' / 'igp'  # served by Cloudflare at seb.how/igp (see wrangler.jsonc)
 pub.mkdir(parents=True, exist_ok=True)
 (pub / 'index.html').write_text(html)

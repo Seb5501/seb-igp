@@ -2,7 +2,7 @@
 
 Playable prototype: https://claude.ai/artifact/1egW7J9PwjcB6MADBJkBPg (single HTML file, keyboard + mouse).
 
-Hosted: https://seb-igp.vercel.app, deployed automatically by Vercel from the `main` branch of GitHub repo `Seb5501/seb-igp` (game in `index.html`, source in `src/`, build with `python3 build.py`). Naming convention for Seb's projects: `seb-<project>`.
+Hosted: https://seb.how/igp (the game's home since 11 Dec 2026), deployed automatically by Cloudflare (Workers Builds) from the `main` branch of GitHub repo `Seb5501/seb-igp`: the built game is `public/igp/index.html`, source in `src/`, build with `python3 build.py`. The old address seb-igp.vercel.app redirects there. The site around it, seb.how, is repo `Seb5501/seb-how`; shared conventions are in its `docs/handbook.md`. Naming convention for Seb's projects: `seb-<project>`.
 
 ## Changelog
 - **v18 (playtest notes, 9 Dec 2026)**:

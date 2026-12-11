@@ -1,5 +1,5 @@
 {
   "redirects": [
-    { "source": "/", "destination": "/igp/", "permanent": false }
+    { "source": "/(.*)", "destination": "https://seb.how/igp/", "permanent": true }
   ]
 }
