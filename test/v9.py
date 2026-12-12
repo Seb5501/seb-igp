@@ -77,6 +77,7 @@ async def main():
           return { kids, hpType, state: m.state, loot: G.loot.length, dbg0, dbg: [m.e.spawnT, m.found, Math.round(Math.hypot(m.e.x - P.x, m.e.y - P.y)), G.state, G.enemies.length] }; }""")
         check('scav den spawns scavs, has yellow (armor) health, and pays out when destroyed', r.get('skip') or (r['kids'] >= 1 and r['hpType'] == 'armor' and r['state'] == 'done'), r)
         r = await ev("""() => { const I = IGP, G = I.G, P = I.P; const m = G.missions.find(q => q.type === 'bounty'); if (!m) return { skip: true };
+          G.enemies = []; G.pace = { phase: 'clear', t: 999, n: 0 }; // room under the cap: a full house makes the target wait (by design since v17)
           m.found = true; P.x = m.x + 40; P.y = m.y + 30; const it = I.findInteract(); I.doInteract();
           for (let f = 0; f < 60 * 3; f++) I.update(1/60);
           const W = G.wanted, spawned = !!W.e, d = W.e ? Math.hypot(W.e.x - P.x, W.e.y - P.y) : 0;
@@ -150,8 +151,8 @@ async def main():
         check('hideout has a parts fence and a gun fence; no Chop Shop', 'fparts' in r['st'] and 'fguns' in r['st'] and 'chop' not in r['st'] and not r['chop'], r)
         await ev("() => { IGP.G.gold = 2000; IGP.UI.openStation('fparts'); }"); await pg.wait_for_timeout(150)
         await pg.screenshot(path=str(OUT / 'v9_fparts.png'))
-        r = await ev("""() => { const I = IGP, G = I.G, B = I.UI.bench; const ids0 = B.fparts.map(m => m.it.id).join(); const g0 = G.gold, bin0 = G.bin.length;
-          document.querySelector('[data-act="buy"][data-k="fparts"]').click(); const bought = G.bin.length === bin0 + 1 && G.gold < g0;
+        r = await ev("""() => { const I = IGP, G = I.G, B = I.UI.bench; const ids0 = B.fparts.map(m => m.it.id).join(); const g0 = G.gold, bin0 = G.bin.length + G.lockup.parts.length; // a full bin sends the part to the lockup (by design)
+          document.querySelector('[data-act="buy"][data-k="fparts"]').click(); const bought = G.bin.length + G.lockup.parts.length === bin0 + 1 && G.gold < g0;
           document.querySelector('[data-act="reroll"][data-k="fparts"]').click(); const rerolled = B.fparts.map(m => m.it.id).join() !== ids0;
           const sc = document.getElementById('bench'); return { n: B.fparts.length, bought, rerolled, fits: sc.scrollHeight <= sc.clientHeight + 1, binUp: !!document.querySelector('[data-act="upbin"]') }; }""")
         check('parts fence: buy, reroll, bin expansion, fits the screen', r['n'] == 4 and r['bought'] and r['rerolled'] and r['fits'] and r['binUp'], r)

@@ -520,7 +520,7 @@ Plan, decisions and costs: the walkthrough doc (https://claude.ai/artifact/8tw8D
 - Brands only make parts they can use: element chips never come from Blastwerk or Gravewood & Sons (they refuse chips), and barrels and accessories only come from brands that make that weapon type.
 
 ## Open questions / next steps
-- Tests that sometimes fail only when several suites run at once (they pass alone): v2 hold-E, leg plague, v9 "parts fence: buy", v9 "bounty beacon" (the target sometimes doesn't spawn; failed 2 of 3 runs on v20, to fix), v12 Tossco aftershock. (v18's stragglers and supply checks were made steady in v19.1.)
+- Tests that sometimes fail only when several suites run at once (they pass alone): v2 hold-E, leg plague, v12 Tossco aftershock. (v9's "bounty beacon" and "parts fence: buy" were test setup flaws, fixed 12 Dec: a full enemy cap made the target wait, and a full bin sends a bought part to the lockup; v9 then ran clean 8 of 8 times under load.) (v18's stragglers and supply checks were made steady in v19.1.)
 - Character levels as BL2-style skill points?
 - Swap the body (keep parts, change brand)?
 - Blanks or an active ability as a Hearts-mode panic button?
