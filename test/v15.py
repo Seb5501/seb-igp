@@ -75,6 +75,8 @@ async def main():
         check('a synergy shows up in the DPS estimate; enemy guns never get one', r['with'] > r['without'] and r['enemy'] == 0, r)
 
         # ---- discovery, borders, the book, kept between runs
+        # about 1 starter gun in 13 already completes a synergy by chance (and the game rightly finds it): swap it for one that doesn't
+        await ev("() => { const I = IGP, G = I.G; let g = G.loadout[0], k = 0; while (I.synergiesOn(g).length && k++ < 50) g = I.makeGun({ level: 1, rarity: 1 }); if (g !== G.loadout[0]) { I.stats(g); g.ammo = I.stats(g).mag; G.loadout[0] = g; } I.synFound().clear(); I.synSave(); }")
         r = await ev("() => IGP.synFound().size")
         check('a fresh browser has found no synergies', r == 0, r)
         r = await ev("""() => { const I = IGP, G = I.G, U = I.UI, build = %s; G.enemies = []; G.portal.state = 'open'; I.enterPortal(); G.gold = 5000; G.binCap = 40;

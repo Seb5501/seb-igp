@@ -73,13 +73,13 @@ async def main():
         x2 = await a.evaluate("() => NT.me.x"); hx2 = await host.evaluate(f"() => NT.P.get('{aid}').x")
         check('host: moved the guest by about half a second of walking (117 px)', 95 < hx2 - hx0 < 140, {'moved': hx2 - hx0})
         check('guest and host agree on where the guest is (< 1 px)', abs(x2 - hx2) < 1, {'guest': x2, 'host': hx2})
-        await a.evaluate("() => { NT.keys.Space = true; }")
+        await a.evaluate("() => { NT.keys.KeyD = true; NT.keys.Space = true; }") # a dash goes the way you're moving (without a direction it would follow the mouse)
         await a.wait_for_timeout(120)
-        await a.evaluate("() => { NT.keys.Space = false; }")
+        await a.evaluate("() => { NT.keys.Space = false; NT.keys.KeyD = false; }")
         await a.wait_for_timeout(500)
         r = await a.evaluate(f"() => ({{ g: NT.me.x, h: null }})")
         hx3 = await host.evaluate(f"() => NT.P.get('{aid}').x")
-        check('dash: the host sees the dash too (168 px)', hx3 - hx2 > 140 and abs(r['g'] - hx3) < 1, {'dash': hx3 - hx2, 'guest': r['g'], 'host': hx3})
+        check('dash: the host sees the dash too (168 px, plus a few px of walking)', hx3 - hx2 > 140 and abs(r['g'] - hx3) < 1, {'dash': hx3 - hx2, 'guest': r['g'], 'host': hx3})
         r = await host.evaluate("() => NT.view ? true : false")
 
         # ---- more players, the cap, wrong codes

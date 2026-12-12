@@ -3,16 +3,60 @@
 // ============================================================
 const WORLD = 4400; // bigger map: more to explore
 const G = {
-  state: 'title', stage: 1, runTime: 0, stageTime: 0, gold: 0, kills: 0, level: 1, xp: 0, xpNext: 20,
-  loadout: [null, null, null, null], cur: 0, stash: [], bin: [],
+  state: 'title', stage: 1, runTime: 0, stageTime: 0, kills: 0, level: 1, xp: 0, xpNext: 20,
   enemies: [], bullets: [], ebullets: [], pickups: [], loot: [], chests: [], fx: [], texts: [], obstacles: [],
   portal: null, boss: null, credits: 0, cam: { x: WORLD / 2, y: WORLD / 2, shake: 0 }, biome: BIOMES[0],
   stats: { dmg: 0, gold: 0, kills: 0, chests: 0, bosses: 0, parts: 0, guns: 0 }, god: false, time: 0,
-  stashCap: 4, binCap: 12, stashUp: 0, binUp: 0, eHold: null, leaveWarn: -99,
+  leaveWarn: -99, players: [],
   blds: [], lootables: [], missions: [], walls: [], fog: null,
 };
-let P = null; // player
-const input = { keys: {}, mx: 0, my: 0, wx: 0, wy: 0, down: false, rdown: false, clicked: false };
+
+// ---------------- players (online co-op, step 2) ----------------
+// Each player is one object: the body (position, hearts, dash, aim...) plus everything that is theirs: guns, stash,
+// parts bin, gold, gems, ammo pools, gem upgrades, lockup, and their legendary and synergy effects (PLAYER_KEYS).
+// P is "the player in hand": code written for one player works for any of them, and asPlayer(p, fn) runs it for p.
+// Outside asPlayer, P is always ME, the player at this keyboard. The per-player fields of G (G.loadout, G.gold, ...)
+// read and write P's own, so G.gold is always the gold of the player in hand.
+let P = null;  // the player in hand (ME, except inside asPlayer)
+let ME = null; // the player at this keyboard
+let input = { keys: {}, mx: 0, my: 0, wx: 0, wy: 0, down: false, rdown: false, clicked: false }; // the hand's input
+const LOCAL_INPUT = input; // what this keyboard and mouse write to (ME.input)
+const PLAYER_KEYS = ['loadout', 'cur', 'stash', 'bin', 'gold', 'gems', 'ups', 'ammo', 'ammoMax', 'capUp', 'stashCap', 'binCap', 'stashUp', 'binUp', 'lockup', 'eHold', 'dryT', 'noAmmoT', 'bossHit', 'leg', 'syn', 'gemOffers'];
+const NOBODY = { loadout: [null, null, null, null], cur: 0, stash: [], bin: [], gold: 0, stashCap: 4, binCap: 12, stashUp: 0, binUp: 0, eHold: null }; // before the first run
+for (const k of PLAYER_KEYS) Object.defineProperty(G, k, { get() { return (P || NOBODY)[k]; }, set(v) { (P || NOBODY)[k] = v; }, enumerable: true, configurable: true });
+const PLAYER_COLS = ['#e2432a', '#3fa7ff', '#ffd23f', '#7fd69b']; // the band across each player's chest (the first is the classic look)
+let PLAYER_N = 0;
+function mkInput() { return { keys: {}, mx: 0, my: 0, wx: 0, wy: 0, down: false, rdown: false, clicked: false }; }
+function mkPlayer(o = {}) {
+  return {
+    id: o.id || 'p' + (++PLAYER_N), name: o.name || 'You', local: !!o.local, bot: !!o.bot, input: o.input || mkInput(), col: o.col || PLAYER_COLS[0], seat: o.seat || 0,
+    x: WORLD / 2, y: WORLD / 2, r: 14, hp: 100, maxHp: 100, shield: 50, maxShield: 50, hearts: 6, maxHearts: 6, armor: 0, shDelay: 0, dashCd: 0, dashT: 0, dx: 1, dy: 0, inv: 0, aim: 0, dmgMult: 1, flash: 0, moving: false, focus: false, dashHit: null, step: 0, burn: null, slowT: 0,
+    loadout: [null, null, null, null], cur: 0, stash: [], bin: [], gold: 0, gems: 0, ups: { brand: {}, type: {} }, ammo: {}, ammoMax: {}, capUp: {},
+    stashCap: 2, binCap: 12, stashUp: 0, binUp: 0, lockup: { guns: [], parts: [], gunCap: 6, partCap: 30 }, eHold: null, dryT: 0, noAmmoT: 0, bossHit: false, leg: null, syn: null, gemOffers: [],
+  };
+}
+// run fn with p as the player in hand (P, G.loadout, G.gold, input... are p's), then put the hand back
+function asPlayer(p, fn) {
+  if (!p || p === P) return fn();
+  const keepP = P, keepI = input;
+  P = p; input = p.input;
+  try { return fn(); } finally { P = keepP; input = keepI; }
+}
+// the same, and any player bullet made meanwhile belongs to p (kills, ammo and legendary effects follow the owner)
+function asOwner(p, fn) {
+  const n0 = G.bullets.length, r = asPlayer(p, fn), B = G.bullets;
+  for (let i = n0; i < B.length; i++) if (!B[i].own) B[i].own = p;
+  return r;
+}
+function playersIn() { return G.players.filter(p => !p.out); } // everyone still in this stage
+function nearestPlayer(x, y, all) {
+  const L = G.players; if (L.length === 1) return L[0];
+  let best = null, bd = Infinity;
+  for (const p of L) { if (!all && p.out) continue; const d = dist2(x, y, p.x, p.y); if (d < bd) { bd = d; best = p; } }
+  return best || L[0];
+}
+// where a player stands when a stage or the Hideout starts: the first in the middle, the others around them
+function seatOffset(i) { if (!i) return { x: 0, y: 0 }; const a = -Math.PI / 2 + (i - 1) * Math.PI * 2 / 3; return { x: Math.cos(a) * 70, y: Math.sin(a) * 70 }; }
 
 const runMin = () => G.runTime / 60;
 // difficulty coefficient: coeff = (1 + minutes × 0.1012) × 1.15^stagesCompleted
@@ -65,6 +109,9 @@ function nearestEnemy(x, y, r, skip) {
 
 // ---------------- run / stage ----------------
 function newRun(starter) {
+  PLAYER_N = 0;
+  ME = P = mkPlayer({ local: true, input: LOCAL_INPUT, name: 'You' });
+  G.players = [P];
   G.stage = 1; G.runTime = 0; G.gold = 0; G.kills = 0; G.costMult = 1;
   G.stats = { dmg: 0, gold: 0, kills: 0, chests: 0, bosses: 0, parts: 0, guns: 0, bounties: 0, gems: 0 };
   G.won = false; G.endless = false; G.victoryT = 0;
@@ -76,7 +123,6 @@ function newRun(starter) {
   resetGunState(starter);
   G.loadout = [starter, null, null, null]; G.cur = 0; G.stash = [];
   G.bin = [makePart({ rarity: 0 }), makePart({ rarity: 0 }), makePart({ rarity: 1, slot: 'grip', brand: starter.brand })];
-  P = { x: WORLD / 2, y: WORLD / 2, r: 14, hp: 100, maxHp: 100, shield: 50, maxShield: 50, hearts: 6, maxHearts: 6, armor: 0, shDelay: 0, dashCd: 0, dashT: 0, dx: 1, dy: 0, inv: 0, aim: 0, dmgMult: 1, flash: 0, moving: false, focus: false, dashHit: null, step: 0, burn: null, slowT: 0 };
   startStage();
 }
 
@@ -87,9 +133,12 @@ function startStage() {
   G.feeMult = Math.pow(diffNow(), .5); // unbolting scales gentler than crates
   G.stageTime = 0; G.enemies = []; G.bullets = []; G.ebullets = []; G.pickups = []; G.loot = []; G.fx = []; G.texts = []; G.boss = null; G.credits = 1.5;
   G.pace = { phase: 'calm', t: (G.stage === 1 ? 16 : 12) + rnd() * 8, n: 0, budget: 0, full: 0, size: 0, a: 0, a2: null };
-  P.x = WORLD / 2; P.y = WORLD / 2; P.dashT = 0; P.inv = 1; P.burn = null; P.slowT = 0; G.eHold = null;
-  for (const g of G.loadout) if (g) { fixMag(g); g.reloadT = 0; g.spin = 0; g.conv = 0; g.cool = 0; g.burstLeft = 0; g.echo = []; }
-  legReset();
+  G.players.forEach((p, i) => asPlayer(p, () => {
+    const o = seatOffset(i);
+    P.x = WORLD / 2 + o.x; P.y = WORLD / 2 + o.y; P.dashT = 0; P.inv = 1; P.burn = null; P.slowT = 0; G.eHold = null;
+    for (const g of G.loadout) if (g) { fixMag(g); g.reloadT = 0; g.spin = 0; g.conv = 0; g.cool = 0; g.burstLeft = 0; g.echo = []; }
+    legReset();
+  }));
   genWorld();
   setupWanted();
   fogInit(); fogReveal();
@@ -534,7 +583,7 @@ function fireGun(g, S, extraBurst = false, off = false) {
   g.shots++;
   g.bloom = Math.min(g.bloom + S.recoil * (extraBurst ? .5 : 1), 14);
   addFx({ kind: 'flash', x: hx, y: hy, a: P.aim, t: 0, life: .06, col: elem && ELEMENTS[elem] ? ELEMENTS[elem].color : '#ffd27a', big: g.type === 'shotgun' || g.type === 'launcher' || g.type === 'sniper' });
-  if (g.type === 'sniper' || g.type === 'launcher' || g.type === 'shotgun') G.cam.shake = Math.min(10, G.cam.shake + 2.5);
+  if ((g.type === 'sniper' || g.type === 'launcher' || g.type === 'shotgun') && P === ME) G.cam.shake = Math.min(10, G.cam.shake + 2.5);
   AU.shot(g.type, g.brand);
   // ammo
   let use = 1;
@@ -655,6 +704,13 @@ function cycleGun(d) { for (let k = 1; k <= 4; k++) { const i = (G.cur + d * k +
 function updateBullets(dt) {
   for (const b of G.bullets) {
     if (b.dead) continue;
+    if (!b.own) b.own = P;
+    if (b.own === P) stepBullet(b, dt); else asOwner(b.own, () => stepBullet(b, dt));
+  }
+  G.bullets = G.bullets.filter(b => !b.dead);
+}
+function stepBullet(b, dt) {
+  {
     b.life -= dt;
     if (b.gyro) { b.gyT += dt; const m = Math.min(1.35, .3 + b.gyT * 2.4); const s = b.spd * m; const a = Math.atan2(b.vy, b.vx); b.vx = Math.cos(a) * s; b.vy = Math.sin(a) * s; }
     if (b.homing) {
@@ -662,16 +718,16 @@ function updateBullets(dt) {
       if (t) { const a = Math.atan2(b.vy, b.vx), ta = Math.atan2(t.y - b.y, t.x - b.x); let da = ta - a; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI; const turn = (b.homing >= 2 ? 6 : 3.2) * dt; const na = a + clamp(da, -turn, turn); const s = Math.hypot(b.vx, b.vy); b.vx = Math.cos(na) * s; b.vy = Math.sin(na) * s; }
     }
     if (b.kind === 'toss') b.spin += dt * 18;
-    if (b.orbit || b.boomer || b.frac > 0) { legBullet(b, dt); if (b.dead) continue; }
+    if (b.orbit || b.boomer || b.frac > 0) { legBullet(b, dt); if (b.dead) return; }
     if (b.helix) synBullet(b, dt);
     b.x += b.vx * dt; b.y += b.vy * dt;
-    if (b.life <= 0) { bulletEnd(b); continue; }
-    if (b.x < 0 || b.y < 0 || b.x > WORLD || b.y > WORLD) { b.dead = true; continue; }
+    if (b.life <= 0) { bulletEnd(b); return; }
+    if (b.x < 0 || b.y < 0 || b.x > WORLD || b.y > WORLD) { b.dead = true; return; }
     if (b.phase === 'phase' && !b.phased && ((G.walls.length && hitWall(b.x, b.y)) || G.obstacles.some(o => !o.dead && dist2(b.x, b.y, o.x, o.y) < o.r * o.r))) { b.phased = true; synN('phase'); }
     if (!b.phase) for (const o of G.obstacles) if (!o.dead && dist2(b.x, b.y, o.x, o.y) < o.r * o.r) { if (o.breakable) breakCrate(o); if (!synBounceObs(b, o)) bulletEnd(b); break; }
     if (!b.dead && G.walls.length && !b.phase && hitWall(b.x, b.y) && !synBounceWall(b, dt)) bulletEnd(b);
     if (G.hub && !b.dead && (b.x < HUB.x0 || b.x > HUB.x1 || b.y < HUB.y0 || b.y > HUB.y1)) bulletEnd(b);
-    if (b.dead || b.fuse) continue; // fused bombs only go off when their timer runs out
+    if (b.dead || b.fuse) return; // fused bombs only go off when their timer runs out
     near(b.x, b.y, b.r + 40, e => {
       if (b.hit.includes(e) || e.under) return;
       if (dist2(b.x, b.y, e.x, e.y) > (e.r + b.r) ** 2) return;
@@ -679,7 +735,6 @@ function updateBullets(dt) {
       if (b.dead) return false;
     });
   }
-  G.bullets = G.bullets.filter(b => !b.dead);
 }
 function bulletEnd(b) {
   if (b.dead) return; b.dead = true;
@@ -738,9 +793,22 @@ function updateEnemies(dt) {
     }
     if (e.maxShield > 0 && e.shield < e.maxShield) { e.shT -= dt; if (e.shT <= 0) e.shield = Math.min(e.maxShield, e.shield + e.maxShield * .25 * dt); }
     if (e.dummy) continue;
-    if (e.nest) { nestUpdate(e, dt); continue; }
-    if (e.boss) { updateBoss(e, dt); continue; }
-    const dec = G.leg.decoys.length ? legDecoyFor(e) : G.supplyOn ? supplyTargetFor(e) : null;
+    const tgt = e.tgt = enemyTarget(e);
+    if (tgt !== P) asPlayer(tgt, () => stepEnemyAny(e, dt)); else stepEnemyAny(e, dt);
+  }
+  G.enemies = G.enemies.filter(e => !e.dead);
+}
+// the player this enemy is after: the nearest one still in the stage (with one player, always them)
+function enemyTarget(e) {
+  if (G.players.length === 1) return G.players[0];
+  return nearestPlayer(e.x, e.y);
+}
+// one step of an enemy, with P as its target
+function stepEnemyAny(e, dt) {
+  {
+    if (e.nest) { nestUpdate(e, dt); return; }
+    if (e.boss) { updateBoss(e, dt); return; }
+    const dec = anyDecoys() ? legDecoyFor(e) : G.supplyOn ? supplyTargetFor(e) : null;
     if (dec) { // Smoke & Mirrors decoy or a supply crate (v18): this enemy goes after it instead of you
       const px = P.x, py = P.y, pvx = P.vx, pvy = P.vy;
       P.x = dec.x; P.y = dec.y; P.vx = 0; P.vy = 0; G.decoyTarget = dec;
@@ -748,7 +816,6 @@ function updateEnemies(dt) {
       P.x = px; P.y = py; P.vx = pvx; P.vy = pvy; G.decoyTarget = null;
     } else stepEnemy(e, dt);
   }
-  G.enemies = G.enemies.filter(e => !e.dead);
 }
 // v18: between waves, stragglers far off-screen stop hunting you and mill about where they are,
 // until you come close, hit them or the next wave rolls in. That makes the quiet stretches actually quiet.
@@ -925,7 +992,7 @@ function boomerBlast(e) {
   if (e.blown) return; e.blown = true;
   if (!e.dead) { if (!e.primed) e.gold = Math.ceil(e.gold * .5); killEnemy(e); }
   explode(e.x, e.y, 80, e.maxHp * 2.5, 'explosive', null, { noChain: true });
-  if (dist2(e.x, e.y, P.x, P.y) < (80 + P.r) ** 2) hurtPlayer(e.dmg, null, true);
+  for (const p of G.players) if (!p.out && dist2(e.x, e.y, p.x, p.y) < (80 + p.r) ** 2) asPlayer(p, () => hurtPlayer(e.dmg, null, true));
 }
 function pushOut(e) {
   for (const o of G.obstacles) {
@@ -943,23 +1010,24 @@ function eBullet(x, y, a, spd, dmg, r, extra = {}) {
 function updateEBullets(dt) {
   for (const b of G.ebullets) {
     b.life -= dt;
-    if (b.homing) { const a = Math.atan2(b.vy, b.vx), ta = Math.atan2(P.y - b.y, P.x - b.x); let da = ta - a; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI; const na = a + clamp(da, -b.homing * dt, b.homing * dt), s = Math.hypot(b.vx, b.vy); b.vx = Math.cos(na) * s; b.vy = Math.sin(na) * s; }
+    if (b.homing) { const T = nearestPlayer(b.x, b.y), a = Math.atan2(b.vy, b.vx), ta = Math.atan2(T.y - b.y, T.x - b.x); let da = ta - a; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI; const na = a + clamp(da, -b.homing * dt, b.homing * dt), s = Math.hypot(b.vx, b.vy); b.vx = Math.cos(na) * s; b.vy = Math.sin(na) * s; }
     if (b.bomb) { b.t = (b.t || 0) + dt; const k = Math.min(1, b.t / b.fly); b.x = lerp(b.sx, b.tx, k); b.y = lerp(b.sy, b.ty, k); if (k >= 1) { b.life = 0; } }
     else { b.x += b.vx * dt; b.y += b.vy * dt; }
     if (b.life <= 0) { if (b.pool) G.hazards.push({ x: b.x, y: b.y, r: b.blast, t: 0, life: 5 }); else if (b.blast) enemyBlast(b); b.dead = true; continue; }
     if (!b.bomb) for (const o of G.obstacles) if (!o.dead && dist2(b.x, b.y, o.x, o.y) < o.r * o.r) { if (o.breakable) breakCrate(o); if (o.kind === 'supply') supplyHit(o.m, b.heavy ? 2 : 1); if (b.blast) enemyBlast(b); b.dead = true; break; }
     if (!b.bomb && !b.dead && G.walls.length && hitWall(b.x, b.y)) { if (b.blast) enemyBlast(b); b.dead = true; }
     if (b.dead) continue;
-    if (!b.bomb && dist2(b.x, b.y, P.x, P.y) < (b.r + P.r - 3) ** 2) {
-      if (b.blast) enemyBlast(b); else hurtPlayer(b.dmg, b.aff, b.heavy);
-      b.dead = true;
+    if (!b.bomb) for (const p of G.players) {
+      if (p.out || dist2(b.x, b.y, p.x, p.y) >= (b.r + p.r - 3) ** 2) continue;
+      if (b.blast) enemyBlast(b); else asPlayer(p, () => hurtPlayer(b.dmg, b.aff, b.heavy));
+      b.dead = true; break;
     }
   }
   G.ebullets = G.ebullets.filter(b => !b.dead);
 }
 function enemyBlast(b) {
   addFx({ kind: 'boom', x: b.x, y: b.y, R: b.blast, t: 0, life: .35, col: '#ff6a2b' }); AU.boom(.8);
-  if (dist2(b.x, b.y, P.x, P.y) < (b.blast + P.r) ** 2) hurtPlayer(b.dmg, null, true);
+  for (const p of G.players) if (!p.out && dist2(b.x, b.y, p.x, p.y) < (b.blast + p.r) ** 2) asPlayer(p, () => hurtPlayer(b.dmg, null, true));
   const sm = G.supplyOn; if (sm && dist2(b.x, b.y, sm.x, sm.y) < (b.blast + SUPPLY_R) ** 2) supplyHit(sm, 2);
 }
 
@@ -1061,7 +1129,7 @@ function hurtPlayer(dmg, aff, heavy) {
   if (P.dashT > 0 || P.inv > 0 || G.god || G.state !== 'play') return;
   if (G.hearts) {
     // a hit costs half a heart (heavy hits a full heart), then long i-frames
-    P.inv = 1.1; P.flash = .35; G.hitstop = .08; G.cam.shake = 12;
+    P.inv = 1.1; P.flash = .35; if (P === ME) { G.hitstop = .08; G.cam.shake = 12; }
     near(P.x, P.y, 110, o => { if (o.boss) return; const dx = o.x - P.x, dy = o.y - P.y, dl = Math.hypot(dx, dy) || 1; o.kx += dx / dl * 380; o.ky += dy / dl * 380; });
     if (aff === 'glacial') P.slowT = 1.6;
     if (G.boss && !G.boss.dead) G.bossHit = true;
@@ -1075,7 +1143,7 @@ function hurtPlayer(dmg, aff, heavy) {
   if (aff === 'glacial') P.slowT = 1.6;
   if (P.shield > 0) { const s = Math.min(P.shield, dmg); P.shield -= s; dmg -= s; if (P.shield <= 0) AU.shield(); }
   P.hp -= dmg; AU.hurt();
-  G.cam.shake = Math.min(12, G.cam.shake + 5);
+  if (P === ME) G.cam.shake = Math.min(12, G.cam.shake + 5);
   if (P.hp <= 0) { P.hp = 0; gameOver(); }
 }
 function updatePlayer(dt) {
@@ -1118,6 +1186,14 @@ function updatePlayer(dt) {
 // ---------------- pickups / loot ----------------
 function updatePickups(dt) {
   for (const p of G.pickups) {
+    const q = nearestPlayer(p.x, p.y);
+    if (q === P) pickupStep(p, dt); else asPlayer(q, () => pickupStep(p, dt));
+  }
+  G.pickups = G.pickups.filter(p => !p.dead);
+  updateLoot(dt);
+}
+function pickupStep(p, dt) {
+  {
     p.t += dt;
     const d = Math.hypot(P.x - p.x, P.y - p.y) || 1;
     const full = (p.kind === 'ammo' && G.ammo[p.at] >= G.ammoMax[p.at]) || (p.kind === 'heal' && (G.hearts ? P.hearts >= P.maxHearts : P.hp >= P.maxHp));
@@ -1133,7 +1209,8 @@ function updatePickups(dt) {
       else if (p.kind === 'heal') { if (G.hearts) { P.hearts = Math.min(P.maxHearts, P.hearts + 1); addText(P.x, P.y - 24, '+½ HEART', '#ff6a7a'); } else { P.hp = Math.min(P.maxHp, P.hp + P.maxHp * .1); addText(P.x, P.y - 24, '+HP', '#6dff8a'); } }
     }
   }
-  G.pickups = G.pickups.filter(p => !p.dead);
+}
+function updateLoot(dt) {
   for (const L of G.loot) {
     L.t += dt;
     if (L.vz || L.z > 0) { L.z += L.vz * dt; L.vz -= 900 * dt; if (L.z <= 0) { L.z = 0; L.vz = 0; } }
@@ -1241,36 +1318,39 @@ function update(dt) {
   if (G.state !== 'play') return;
   if (G.hitstop > 0) { G.hitstop -= dt; updateFx(dt * .2); return; }
   if (!G.hub) { G.runTime += dt; G.stageTime += dt; G.dt0 = dt; hints(); }
-  input.wx = G.cam.x + (input.mx - VW / 2) / ZOOM; input.wy = G.cam.y + (input.my - VH / 2) / ZOOM;
+  LOCAL_INPUT.wx = G.cam.x + (LOCAL_INPUT.mx - VW / 2) / ZOOM; LOCAL_INPUT.wy = G.cam.y + (LOCAL_INPUT.my - VH / 2) / ZOOM;
   gridBuild();
-  updatePlayer(dt);
-  updateHold(dt);
-  updateGun(dt);
-  if (G.state !== 'play') return;
-  legChrono(dt);
+  for (const p of G.players) { // each player moves and shoots with their own input, in turn
+    if (p.out) continue;
+    asOwner(p, () => { if (p.think) p.think(dt); updatePlayer(dt); updateHold(dt); updateGun(dt); });
+    if (G.state !== 'play') return;
+  }
+  let chrono = false;
+  for (const p of G.players) if (!p.out && asPlayer(p, () => legChrono(dt))) chrono = true;
+  chronoSlow(dt, chrono);
   updateBullets(dt);
   gridBuild();
   updateEnemies(dt * G.slow);
   updateEBullets(dt * G.slow);
-  legUpdate(dt);
-  synUpdate(dt);
+  for (const p of G.players) if (!p.out) asOwner(p, () => { legUpdate(dt); synUpdate(dt); });
+  legWorld(dt);
   spawnTick(dt);
   updateWanted();
   updateHazards(dt * G.slow);
   updateVictory(dt);
   if (G.hub) hubUpdate(dt);
   updatePickups(dt);
-  ammoSafety(dt);
+  for (const p of G.players) if (!p.out) asPlayer(p, () => ammoSafety(dt));
   missionTick(dt);
-  curseUpdate(dt);
+  for (const p of G.players) if (!p.out) asOwner(p, () => curseUpdate(dt));
   if (G.obsDirty) { G.obstacles = G.obstacles.filter(o => !o.dead); G.obsDirty = false; }
   G.fogT = (G.fogT || 0) - dt; if (G.fogT <= 0 && !G.hub) { G.fogT = .1; fogReveal(); }
   G.dtR = dt;
   updateFx(dt);
   G.portal.t += dt;
   for (const ch of G.chests) ch.t += dt;
-  // camera: follow with slight aim lead
-  const lx = P.x + (input.wx - P.x) * .12, ly = P.y + (input.wy - P.y) * .12;
+  // camera: follows the player at this keyboard, with slight aim lead
+  const lx = ME.x + (LOCAL_INPUT.wx - ME.x) * .12, ly = ME.y + (LOCAL_INPUT.wy - ME.y) * .12;
   G.cam.x += (lx - G.cam.x) * Math.min(1, dt * 8); G.cam.y += (ly - G.cam.y) * Math.min(1, dt * 8);
-  input.clicked = false;
+  for (const p of G.players) p.input.clicked = false;
 }

@@ -130,7 +130,8 @@ function canInstall(g, p) {
 
 function touch(g) { g.ver = (g.ver || 0) + 1; g._s = null; }
 
-function stats(g) { const v = typeof G !== 'undefined' ? G.upVer : 0; if (!g._s || g._sv !== v) { g._s = computeStats(g); g._sv = v; } return g._s; }
+// cached per gun; gem upgrades belong to a player, so the cache also remembers whose upgrades went in (P, the player in hand)
+function stats(g) { const v = typeof G !== 'undefined' ? G.upVer : 0, w = typeof P !== 'undefined' ? P : null; if (!g._s || g._sv !== v || g._sp !== w) { g._s = computeStats(g); g._sv = v; g._sp = w; } return g._s; }
 
 function computeStats(g) {
   const T = TYPES[g.type], B = BRANDS[g.brand], bm = B.body;

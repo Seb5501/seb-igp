@@ -267,7 +267,7 @@ function synUpdate(dt) {
     near(x, y, 50, e => { if (e.under || dist2(e.x, e.y, x, y) > (e.r + 12) ** 2) return; if (e._bladeT && G.time - e._bladeT < .4) return; e._bladeT = G.time; hurtEnemy(e, s.dmg, null, {}); addFx({ kind: 'spark', x, y, t: 0, life: .12, col: '#7ef0ff', a: s.a }); });
   }
   if (Y.blades.length) Y.blades = Y.blades.filter(s => s.t < s.life);
-  Y.scanT -= dt; if (Y.scanT <= 0) { Y.scanT = .5; if (G.state === 'play') synScan(); }
+  Y.scanT -= dt; if (Y.scanT <= 0) { Y.scanT = .5; if (G.state === 'play' && P === ME) synScan(); } // the book is this browser's: only the player at this keyboard discovers
 }
 function drawSynUnder() {
   const Y = G.syn; if (!Y) return;

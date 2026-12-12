@@ -7,7 +7,7 @@ function initInput() {
     if (e.target && (e.target.tagName === 'INPUT')) return;
     if (keyGuard.includes(e.code) && (G.state === 'play' || G.state === 'inv' || G.state === 'shop')) e.preventDefault();
     if (e.code === 'Tab') e.preventDefault();
-    input.keys[e.code] = true;
+    LOCAL_INPUT.keys[e.code] = true;
     if (e.repeat) return;
     if (e.code === 'Escape') {
       if (!$('how').classList.contains('hidden')) { $('how').classList.add('hidden'); return; }
@@ -28,8 +28,8 @@ function initInput() {
     if (e.code >= 'Digit1' && e.code <= 'Digit4') switchGun(+e.code.slice(5) - 1);
     if (e.code === 'KeyQ') cycleGun(1);
   });
-  window.addEventListener('keyup', e => { input.keys[e.code] = false; if (e.code === 'KeyE' || e.code === 'KeyF') interactUp(); });
-  cvs.addEventListener('mousemove', e => { input.mx = e.clientX; input.my = e.clientY; });
+  window.addEventListener('keyup', e => { LOCAL_INPUT.keys[e.code] = false; if (e.code === 'KeyE' || e.code === 'KeyF') interactUp(); });
+  cvs.addEventListener('mousemove', e => { LOCAL_INPUT.mx = e.clientX; LOCAL_INPUT.my = e.clientY; });
   cvs.setAttribute('draggable', 'false');
   cvs.addEventListener('dragstart', e => e.preventDefault());
   document.addEventListener('selectstart', e => { if (!e.target.closest || !e.target.closest('input, textarea')) e.preventDefault(); });
@@ -38,13 +38,13 @@ function initInput() {
     e.preventDefault(); // holding the trigger must never start a selection or an image drag
     const sel = window.getSelection && window.getSelection(); if (sel && sel.rangeCount) sel.removeAllRanges();
     AU.init();
-    if (e.button === 0) { input.down = true; input.clicked = true; }
-    if (e.button === 2) input.rdown = true;
+    if (e.button === 0) { LOCAL_INPUT.down = true; LOCAL_INPUT.clicked = true; }
+    if (e.button === 2) LOCAL_INPUT.rdown = true;
   });
-  window.addEventListener('mouseup', e => { if (e.button === 0) input.down = false; if (e.button === 2) input.rdown = false; });
+  window.addEventListener('mouseup', e => { if (e.button === 0) LOCAL_INPUT.down = false; if (e.button === 2) LOCAL_INPUT.rdown = false; });
   cvs.addEventListener('contextmenu', e => e.preventDefault());
   cvs.addEventListener('wheel', e => { if (G.state === 'play') { cycleGun(e.deltaY > 0 ? 1 : -1); e.preventDefault(); } }, { passive: false });
-  window.addEventListener('blur', () => { input.keys = {}; input.down = false; input.rdown = false; G.eHold = null; if (G.state === 'play') UI.pause(); });
+  window.addEventListener('blur', () => { LOCAL_INPUT.keys = {}; LOCAL_INPUT.down = false; LOCAL_INPUT.rdown = false; G.eHold = null; if (G.state === 'play') UI.pause(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden && G.state === 'play') UI.pause(); });
   window.addEventListener('resize', resize);
 }
@@ -75,6 +75,6 @@ function boot() {
   UI.showTitle();
   requestAnimationFrame(loop);
   // handle for testing / tinkering from the console
-  window.IGP = { G, get P() { return P; }, UI, AU, devMissions, missionSetup, missionTick, callSupply, supplyHit, supplyTargetFor, pressTerminal, dataLedger, vaultPress, vaultGame, vaultWire, vaultDigit, vaultOrderPress, vaultDialStop, vaultKey, vaultPanelFrame, vaultCloseUI, VAULT_GAMES, lowAmmoDrop, lowAmmoChance, ammoFrac, loseInterest, updateEnemies, updateEBullets, killEnemy, missionLines, findInteract, interactDown, MCONST: { SUPPLY_UNLOCK, SUPPLY_FALL, SUPPLY_HP, VAULT_TIME, VAULT_LOCKS, VAULT_MISS, HOLD_R, HOLD_DRAIN, DATA_N, DATA_UPLOAD, AMMO_LOW, WAVE_K, ENEMY_HP_K }, ENEMIES, diffStripVal: () => UI.dShow, switchGun, equipLoot, openLootable, openChest, pressBeacon, ammoTypes, gunImage, partImage, updateBoss, nestUpdate, holdTick, smallLoot, needs, capRoom, enemiesAlive, bossTotalHp, wantedHpMul, enemyCap, findInteract, collectLoot, updatePickups, CURSE_SHIFTS, curseShift, synBounceWall, SYN, SYN_BY, synergiesOn, synFound, synScan, synSave, synWouldComplete, synSlots, synRate, FIT, curseRoll, makeCursed, curseUpdate, upPerk, upcycleRarity, upcycleMake, upcycleOk, scrapValue, waveScale, wantedHpMul, spawnTick, UP_MAX, UP_COST, rankDiamonds, TYPES, fireGun, bulletHit, explode, startReload, itemCard, gunRarity, WORLD, CURSES, gunName, missionLines, navTarget, losClear, inBldBox, hitWall, bldAt, genMissions, startHub, leaveHub, genGemOffers, buyUpgrade, upCost, trackRank, STORES, HUB, LEGENDARIES, offhandGun, legFx, bossForStage, updateWanted, BOSSES, isFinalStage, LEGENDARIES, offhandGun, legFx, makeGun, makePart, stats, computeStats, input, update, draw, newRun, startStage, enterPortal, summonBoss, killEnemy, spawnEnemy, slotAllowed, touch, LEG, BRANDS, SLOTS, ZOOM: () => ZOOM, diffNow, itemLevel, canInstall, previewInstall, doInteract, interactDown, interactUp, nextStage, gunRarity, dropLoot, findInteract, unboltFee, enemyLevel, costScale, hurtPlayer, stats };
+  window.IGP = { G, get P() { return P; }, get ME() { return ME; }, asPlayer, asOwner, mkPlayer, legReset, nearestPlayer, enemyTarget, LOCAL_INPUT, UI, AU, devMissions, missionSetup, missionTick, callSupply, supplyHit, supplyTargetFor, pressTerminal, dataLedger, vaultPress, vaultGame, vaultWire, vaultDigit, vaultOrderPress, vaultDialStop, vaultKey, vaultPanelFrame, vaultCloseUI, VAULT_GAMES, lowAmmoDrop, lowAmmoChance, ammoFrac, loseInterest, updateEnemies, updateEBullets, killEnemy, missionLines, findInteract, interactDown, MCONST: { SUPPLY_UNLOCK, SUPPLY_FALL, SUPPLY_HP, VAULT_TIME, VAULT_LOCKS, VAULT_MISS, HOLD_R, HOLD_DRAIN, DATA_N, DATA_UPLOAD, AMMO_LOW, WAVE_K, ENEMY_HP_K }, ENEMIES, diffStripVal: () => UI.dShow, switchGun, equipLoot, openLootable, openChest, pressBeacon, ammoTypes, gunImage, partImage, updateBoss, nestUpdate, holdTick, smallLoot, needs, capRoom, enemiesAlive, bossTotalHp, wantedHpMul, enemyCap, findInteract, collectLoot, updatePickups, CURSE_SHIFTS, curseShift, synBounceWall, SYN, SYN_BY, synergiesOn, synFound, synScan, synSave, synWouldComplete, synSlots, synRate, FIT, curseRoll, makeCursed, curseUpdate, upPerk, upcycleRarity, upcycleMake, upcycleOk, scrapValue, waveScale, wantedHpMul, spawnTick, UP_MAX, UP_COST, rankDiamonds, TYPES, fireGun, bulletHit, explode, startReload, itemCard, gunRarity, WORLD, CURSES, gunName, missionLines, navTarget, losClear, inBldBox, hitWall, bldAt, genMissions, startHub, leaveHub, genGemOffers, buyUpgrade, upCost, trackRank, STORES, HUB, LEGENDARIES, offhandGun, legFx, bossForStage, updateWanted, BOSSES, isFinalStage, LEGENDARIES, offhandGun, legFx, makeGun, makePart, stats, computeStats, input, update, draw, newRun, startStage, enterPortal, summonBoss, killEnemy, spawnEnemy, slotAllowed, touch, LEG, BRANDS, SLOTS, ZOOM: () => ZOOM, diffNow, itemLevel, canInstall, previewInstall, doInteract, interactDown, interactUp, nextStage, gunRarity, dropLoot, findInteract, unboltFee, enemyLevel, costScale, hurtPlayer, stats };
 }
 boot();

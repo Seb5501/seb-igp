@@ -148,12 +148,15 @@ function dropGems(x, y, n) {
 function startHub() {
   G.hub = true; G.state = 'play'; G.blds = []; G.lootables = []; G.missions = []; G.fog = null;
   G.enemies = []; G.bullets = []; G.ebullets = []; G.pickups = []; G.loot = []; G.hubFloor = null; G.supplyOn = null; G.alarm = null; G.vaultUI = null; G.fx = []; G.texts = []; G.boss = null; G.hazards = []; G.wanted = null; G.chests = [];
-  G.eHold = null; G.leaveWarn = -99;
-  legReset();
+  G.leaveWarn = -99;
+  for (const p of G.players) asPlayer(p, () => { G.eHold = null; legReset(); });
   genHub();
-  P.x = 1600; P.y = 1960; P.dashT = 0; P.inv = 1; P.burn = null; P.slowT = 0;
-  for (const g of G.loadout) if (g) { g.reloadT = 0; g.cool = 0; g.burstLeft = 0; g.spin = 0; g.conv = 0; }
-  G.cam.x = P.x; G.cam.y = P.y - 120;
+  G.players.forEach((p, i) => asPlayer(p, () => {
+    const o = seatOffset(i);
+    P.x = 1600 + o.x; P.y = 1960 + o.y; P.dashT = 0; P.inv = 1; P.burn = null; P.slowT = 0;
+    for (const g of G.loadout) if (g) { g.reloadT = 0; g.cool = 0; g.burstLeft = 0; g.spin = 0; g.conv = 0; }
+  }));
+  G.cam.x = ME.x; G.cam.y = ME.y - 120;
   G.quips = {}; for (const k in STORES) if (STORES[k].quips.length) G.quips[k] = pick(STORES[k].quips);
   UI.hubRefresh();
   makeGroundPattern();

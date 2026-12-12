@@ -117,16 +117,22 @@ function legOnDash(g, S) {
   D.push({ x: P.x, y: P.y, t: 0, life: 3, aim: P.aim, dmg: S.dmg * S.pellets * 6 * P.dmgMult, elem: el, g });
 }
 function legDecoyBoom(d) { explode(d.x, d.y, 120, d.dmg, d.elem || 'explosive', null, { noChain: true }); }
+// enemies near any player's decoy go for it
+function anyDecoys() { for (const p of G.players) if (p.leg && p.leg.decoys.length) return true; return false; }
 function legDecoyFor(e) {
   let best = null, bd = 600 * 600;
-  for (const d of G.leg.decoys) { const dd = dist2(d.x, d.y, e.x, e.y); if (dd < bd) { bd = dd; best = d; } }
+  for (const p of G.players) if (p.leg) for (const d of p.leg.decoys) { const dd = dist2(d.x, d.y, e.x, e.y); if (dd < bd) { bd = dd; best = d; } }
   return best;
 }
 
-// Chrono Scope: focusing slows everything but you
+// Chrono Scope: focusing slows everything but you. Each player's meter drains on its own (legChrono, per player);
+// if anyone's scope is on, the world slows (chronoSlow, once a frame)
 function legChrono(dt) {
   const fx = legFx(), on = !!(fx.chrono && P.focus && P.chrono > 0);
   P.chrono = on ? Math.max(0, P.chrono - dt / 3) : Math.min(1, P.chrono + dt / 7);
+  return on;
+}
+function chronoSlow(dt, on) {
   G.slow += ((on ? .3 : 1) - G.slow) * Math.min(1, dt * 10);
   if (G.slow > .995) G.slow = 1;
 }
@@ -193,6 +199,9 @@ function legUpdate(dt) {
     }
   }
   if (L.echoes.length) L.echoes = L.echoes.filter(r => r.i < r.list.length);
+}
+// once a frame, for the whole world (not per player)
+function legWorld(dt) {
   // Plague Chip: afflicted enemies pass it on
   for (const e of G.enemies) {
     const pl = e.plague; if (!pl || e.dead || pl.n >= 2 || pl.gen >= 6) continue;

@@ -63,13 +63,11 @@ function draw() {
   // bomb telegraphs
   drawHazards();
   for (const b of G.ebullets) if (b.bomb) { ctx.save(); ctx.globalAlpha = .25 + .2 * Math.sin(G.time * 20); ctx.fillStyle = b.pool ? '#7bd32e' : '#ff3b2f'; ctx.beginPath(); ctx.arc(b.tx, b.ty, b.blast, 0, 7); ctx.fill(); ctx.restore(); }
-  drawLegUnder();
-  drawSynUnder();
+  for (const p of G.players) if (!p.out) asPlayer(p, () => { drawLegUnder(); drawSynUnder(); });
   const reap = legFx().execute;
   for (const e of G.enemies) if (vis(e.x, e.y, e.r)) { drawEnemy(e); if (reap && !e.under) drawReapMark(e); if (e.wanted) drawWantedTag(e); }
-  drawPlayer();
-  drawLegOver();
-  drawSynOver();
+  for (const p of G.players) if (!p.out) asPlayer(p, drawPlayer); // each in their own hand, so each shows their own gun
+  for (const p of G.players) if (!p.out) asPlayer(p, () => { drawLegOver(); drawSynOver(); });
   for (const b of G.bullets) if (vis(b.x, b.y)) drawBullet(b);
   for (const b of G.ebullets) if (vis(b.x, b.y)) drawEBullet(b);
   for (const f of G.fx) if (vis(f.x, f.y, 120)) drawFx(f);
@@ -309,12 +307,13 @@ function drawEnemy(e) {
     ctx.save(); ctx.translate(e.x, e.y); ctx.globalAlpha = e.alpha != null ? e.alpha : 1;
     shadow(0, e.r * .7, e.r * 1.05, e.r * .45);
     ctx.lineWidth = 2.5; ctx.strokeStyle = '#111';
-    drawBoss(e, Math.atan2(P.y - e.y, P.x - e.x));
+    const T = e.tgt || P; drawBoss(e, Math.atan2(T.y - e.y, T.x - e.x));
     ctx.restore();
     if (e.flash > 0) { ctx.save(); ctx.globalAlpha = .18; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(e.x, e.y, e.r, 0, 7); ctx.fill(); ctx.restore(); }
     return;
   }
-  const face = (e.st === 'windup' || e.st === 'lunge') && e.la != null ? e.la : e.ai === 'armed' && e.aiming ? e.lockA : Math.atan2(P.y - e.y, P.x - e.x);
+  const T = e.tgt || P; // whoever it's after
+  const face = (e.st === 'windup' || e.st === 'lunge') && e.la != null ? e.la : e.ai === 'armed' && e.aiming ? e.lockA : Math.atan2(T.y - e.y, T.x - e.x);
   // attack telegraphs
   if (e.st === 'windup') {
     const k = clamp(1 - Math.max(0, e.stT) / (e.id === 'bruiser' ? .7 : e.id === 'rat' ? .25 : .42), 0, 1);
@@ -435,7 +434,7 @@ function drawPlayer() {
   ctx.beginPath(); ctx.ellipse(-6 + fs, 9, 4, 3, 0, 0, 7); ctx.ellipse(6 - fs, 9, 4, 3, 0, 0, 7); ctx.fill();
   // body
   ctx.fillStyle = '#2f5a6b'; ctx.beginPath(); ctx.arc(0, bob, 13, 0, 7); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#e2432a'; fr(-12, bob - 2, 24, 4);
+  ctx.fillStyle = p.col || '#e2432a'; fr(-12, bob - 2, 24, 4); // each player's own colour band
   // head
   ctx.fillStyle = '#e0b38c'; ctx.beginPath(); ctx.arc(Math.cos(aim) * 2.5, bob - 9, 8, 0, 7); ctx.fill(); ctx.stroke();
   ctx.fillStyle = '#1b1b1b'; ctx.beginPath(); ctx.arc(Math.cos(aim) * 2.5, bob - 11, 8, Math.PI * 1.05, Math.PI * 1.95); ctx.fill();

@@ -148,6 +148,8 @@ function gunCard(g, o = {}) {
 function itemCard(it, o) { return it.kind === 'gun' ? gunCard(it, o) : partCard(it, o); }
 
 // ---------------- UI object ----------------
+// messages and pops are for the player at this keyboard: another player's pickups and purchases stay quiet here
+function mine() { return typeof ME === 'undefined' || !ME || P === ME; }
 const UI = {
   dirty: true, slotSig: '', txt: {}, el: {}, frame: 0, inspected: null, 
   bench: { mode: 'shop', sel: null, filter: 'all', hover: null, hoverSlot: null, market: [], confirm: null, rerolls: 0, tab: 'bench', showAttached: true, pending: null },
@@ -266,8 +268,9 @@ const UI = {
     while (box.children.length > 5) box.lastChild.remove();
     setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 400); }, dur);
   },
-  toast(msg, kind, dur) { const el = document.createElement('div'); el.className = 'toast ' + (kind || ''); el.innerHTML = `<div class="tn">${esc(msg)}</div>`; this.addToast(el, dur); },
+  toast(msg, kind, dur) { if (!mine()) return; const el = document.createElement('div'); el.className = 'toast ' + (kind || ''); el.innerHTML = `<div class="tn">${esc(msg)}</div>`; this.addToast(el, dur); },
   lootToast(it, note) {
+    if (!mine()) return;
     const r = itemRarity(it), el = document.createElement('div'); el.className = 'toast'; el.style.borderLeftColor = RAR[r].color;
     const name = it.kind === 'gun' ? gunName(it) : partName(it);
     const kind = it.kind === 'gun' ? BRANDS[it.brand].name + ' ' + TYPES[it.type].name : SLOT_NAMES[it.slot];
@@ -658,6 +661,7 @@ const UI = {
   },
   // floating "−40g" next to whichever gold counter is on screen
   goldFx(d) {
+    if (!mine()) return;
     const tgt = G.state === 'shop' || G.state === 'inv' ? $('goldTag') : document.querySelector('#hud .gold');
     if (!tgt || !d) return;
     const r = tgt.getBoundingClientRect(), el = document.createElement('div');
@@ -667,6 +671,7 @@ const UI = {
     tgt.classList.remove('bump'); void tgt.offsetWidth; tgt.classList.add('bump');
   },
   gemFx(d) {
+    if (!mine()) return;
     const tgt = G.state === 'shop' || G.state === 'inv' ? $('gemTag') : document.querySelector('#hud .gems');
     if (!tgt || !d) return;
     const r = tgt.getBoundingClientRect(), el = document.createElement('div');

@@ -2,10 +2,32 @@
 
 Branch `multiplayer` of Seb5501/seb-igp. These are the multiplayer chat's working notes; the main chat folds them into `docs/design.md` when it merges a round. Plan and decisions: the handbook ("Plans in progress") and the walkthrough doc (https://claude.ai/artifact/8tw8Do6mS1dGbrJcrqgr7Q).
 
-## Status (2026-12-12)
-- **Step 1, connection test:** live at https://seb.how/igp/nettest (commit ddfaf59 on `main`, pushed before the cross-chat rules; checked by the main chat). Waiting for Seb and a friend in another home to try it (see "Testing step 1 with a friend").
-- **On this branch, ready for review:** `wrangler.jsonc` declares the room binding for branch previews too (see "Branch previews and the rooms"), plus these notes. The game is unchanged (`public/igp/index.html` is byte-identical to `main`).
-- **Step 2:** not started. Plan below.
+## Status (2026-12-12, night; Seb asleep, main chat reviewing behind)
+- **Step 1** (connection test) is live at https://seb.how/igp/nettest. First friend test: no direct link, so the relay is next (main chat's decision); built first thing tomorrow, once Seb has made the Cloudflare TURN key.
+- **Step 2, round 1** ("the player" becomes a list): on the branch, every suite passing. Solo plays exactly as on `main` (`test/solo_same.py`).
+- **Next:** round 2 (bot teammate, targeting, teammates on the HUD, downed and revive), then rounds 3 and 4.
+
+## Decisions to confirm
+Choices made overnight where the decisions didn't say; each is the option closest to them, and easy to change.
+- **(R1) The minimap's fog is per player.** Each player uncovers their own map, as each online player's browser would. A shared map is possible later if it feels better.
+- **(R1) Hit-pause and screen shake are only for the player who is hit or fires.** A whole-game pause whenever anyone gets hit wouldn't work online (the host can't freeze for one player).
+
+## How to test (all suites)
+`sh test/suites.sh` builds and runs every suite one after another, one line each (logs in `/tmp/igp-suites/`); `SKIP_SOLO=1` skips the 8-minute solo comparison. `test/net.py` needs `npx wrangler dev --port 8787` running and is skipped otherwise.
+- **`test/solo_same.py`** proves solo is unchanged: the game at the merge-base with `main` and this branch's build play the same seeded runs (Math.random replaced by a seeded generator before the page loads; the game stepped by hand at 1/60 s with update, draw and HUD; a scripted player walks, aims, shoots, dashes, presses E and switches guns). A digest every 30 frames (positions, hearts, gold, gems, kills, enemies and their health and positions, bullets, pickups, loot, ammo, the director, missions, and the count of random numbers drawn) must match exactly. Four runs: two god-mode tours (stage 1, the three newer missions, the boss, the Hideout with two gem upgrades, stage 2) and two mortal runs. Sound is off in both: its rate limit follows the real audio clock and its noise draws random numbers, which made even two runs of the same build differ (found while building the harness; no gameplay effect).
+- Test fixes on the way (no game change): `test/v15.py` swaps the starter gun if it already completes a synergy (about 1 in 13 do, on `main` too, which made "a fresh browser has found no synergies" fail by luck); `test/net.py` holds a direction while dashing (a dash with no direction follows the mouse, which the test never placed). `test/leg.py` "plague" still fails now and then on `main` as on the branch (known, in the design doc).
+
+## Step 2, round 1: "the player" becomes a list (2026-12-12)
+Nothing visible changes in solo. Under the hood every player is now an object, so a second player (a bot in round 2, a friend online in step 3) can exist.
+- **Players** (`src/game.js`, top): `mkPlayer()` makes a player: the body (what `P` used to be) plus everything that is theirs: guns (`loadout`, `cur`), `stash`, `bin`, `gold`, `gems`, gem upgrades (`ups`), ammo pools (`ammo`, `ammoMax`, `capUp`), bin and stash sizes, `lockup`, the hold-E state, their legendary and synergy effects (`leg`, `syn`: decoys, ghost allies, trails, orbiting blades, mines...), and their own `input`. `G.players` lists them; `ME` is the player at this keyboard.
+- **How the old code keeps working:** `P` now means "the player in hand". `asPlayer(p, fn)` runs `fn` with `p` in hand and puts the hand back (even after an error). The per-player fields on `G` (`G.loadout`, `G.gold`, `G.ammo`... see `PLAYER_KEYS`) forward to `P`'s own, so the ~470 places that say "the player" or "G.gold" work for whoever is in hand without being rewritten. Outside `asPlayer`, `P` is always `ME`, so the HUD, menus and camera are untouched. (The other way, passing the player into every function, would have touched all 470 places in one night with no way to see a mistake; this way solo is provably unchanged and the multi-player paths are tested on their own.)
+- **The frame** (`update`): each player moves, holds E and shoots with their own input, in turn; enemies, enemy bullets, pickups and effects then run once for the world. Each bullet remembers who fired it (`b.own`, set by `asOwner`) and flies in its owner's hand, so kill effects, ammo give-backs and legendary/synergy effects go to the right player.
+- **The world sees every player:** an enemy goes after the nearest player (`enemyTarget`, kept on `e.tgt`; it also faces them); enemy bullets, blasts and boomers hurt whichever players they reach; a pickup flies to the nearest player; any player's decoy draws enemies; a Chrono Scope slows the world if anyone's is on (each player's meter drains on its own); the Plague Chip spreads once per frame, not once per player (`legWorld`).
+- **Kept for the player at this keyboard:** synergy discovery (the book is per browser), toasts and gold/gem pops, hit-pause and screen shake, the fog, the camera.
+- **Gun stats** are cached per gun; gem upgrades belong to a player now, so the cache also remembers whose upgrades went in.
+- **Stage start and the Hideout** place every player (the first in the middle, the others 70 px around) and reset each one's legendary and synergy state. Each player has a colour band across the chest (the first keeps the classic red).
+- **Tests:** `test/mp1.py`, 17 checks with a second player added by hand: forwarding, `asPlayer` (including after an error), bullet owners, targeting and walking toward the target, enemy bullets and blasts, pickups, per-player upgrades and cached stats, no messages for another player's loot, decoys, two players through whole frames (each moving and shooting with their own input), stage start and the Hideout with two.
+- **Still on `ME` only, handled in later rounds:** where enemies spawn, missions (discovery, the uplink ring, drives, the vault), the WANTED target, acid pools, game over.
 
 ## Step 1: what was built
 - **Room service** (`worker.js`, class `Room`): one Cloudflare Durable Object per room, at `wss://seb.how/igp/room/<CODE>`. It only does the introduction ("signaling"): passes the WebRTC offer, answer and network addresses between the host and each guest. It hibernates between messages and stores nothing, so an idle room costs nothing.
@@ -72,3 +94,4 @@ Proposed in the main chat (2026-12-12), about 3-4 rounds. Each round starts by m
 - **2026-12-12** Step 1 built and pushed to `main` (before the cross-chat rules). Branch `multiplayer` created from `main` at ddfaf59. Added the `previews` binding for Worker Previews. Tests on the branch: `test/net.py` all 35 pass; game suites v2 and v4-v19 pass, with two problems that are already on `main` (the game file is identical):
   - `test/v3.py` stops at once: it is a v3-era screenshot script that looks for an element the game no longer has (`scrollIntoView` of null). Retire it or update it.
   - `test/v18.py` "far stragglers mill about" failed 2 of 4 runs and passed 2: a check that depends on luck. Worth making steadier before step 2 changes enemy targeting, so a real break isn't hidden.
+- **2026-12-12 (night)** Main chat's overnight brief: no relay tonight (Seb makes the TURN key in the morning); do all of step 2 on this branch, pushing each round when every suite passes. Merged `main` (v19.1). Round 1 pushed: players as a list, `test/mp1.py`, `test/solo_same.py`, `test/suites.sh`.

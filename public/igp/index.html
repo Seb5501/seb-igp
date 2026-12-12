@@ -1508,7 +1508,8 @@ function canInstall(g, p) {
 
 function touch(g) { g.ver = (g.ver || 0) + 1; g._s = null; }
 
-function stats(g) { const v = typeof G !== 'undefined' ? G.upVer : 0; if (!g._s || g._sv !== v) { g._s = computeStats(g); g._sv = v; } return g._s; }
+// cached per gun; gem upgrades belong to a player, so the cache also remembers whose upgrades went in (P, the player in hand)
+function stats(g) { const v = typeof G !== 'undefined' ? G.upVer : 0, w = typeof P !== 'undefined' ? P : null; if (!g._s || g._sv !== v || g._sp !== w) { g._s = computeStats(g); g._sv = v; g._sp = w; } return g._s; }
 
 function computeStats(g) {
   const T = TYPES[g.type], B = BRANDS[g.brand], bm = B.body;
@@ -2054,16 +2055,60 @@ const AU = {
 // ============================================================
 const WORLD = 4400; // bigger map: more to explore
 const G = {
-  state: 'title', stage: 1, runTime: 0, stageTime: 0, gold: 0, kills: 0, level: 1, xp: 0, xpNext: 20,
-  loadout: [null, null, null, null], cur: 0, stash: [], bin: [],
+  state: 'title', stage: 1, runTime: 0, stageTime: 0, kills: 0, level: 1, xp: 0, xpNext: 20,
   enemies: [], bullets: [], ebullets: [], pickups: [], loot: [], chests: [], fx: [], texts: [], obstacles: [],
   portal: null, boss: null, credits: 0, cam: { x: WORLD / 2, y: WORLD / 2, shake: 0 }, biome: BIOMES[0],
   stats: { dmg: 0, gold: 0, kills: 0, chests: 0, bosses: 0, parts: 0, guns: 0 }, god: false, time: 0,
-  stashCap: 4, binCap: 12, stashUp: 0, binUp: 0, eHold: null, leaveWarn: -99,
+  leaveWarn: -99, players: [],
   blds: [], lootables: [], missions: [], walls: [], fog: null,
 };
-let P = null; // player
-const input = { keys: {}, mx: 0, my: 0, wx: 0, wy: 0, down: false, rdown: false, clicked: false };
+
+// ---------------- players (online co-op, step 2) ----------------
+// Each player is one object: the body (position, hearts, dash, aim...) plus everything that is theirs: guns, stash,
+// parts bin, gold, gems, ammo pools, gem upgrades, lockup, and their legendary and synergy effects (PLAYER_KEYS).
+// P is "the player in hand": code written for one player works for any of them, and asPlayer(p, fn) runs it for p.
+// Outside asPlayer, P is always ME, the player at this keyboard. The per-player fields of G (G.loadout, G.gold, ...)
+// read and write P's own, so G.gold is always the gold of the player in hand.
+let P = null;  // the player in hand (ME, except inside asPlayer)
+let ME = null; // the player at this keyboard
+let input = { keys: {}, mx: 0, my: 0, wx: 0, wy: 0, down: false, rdown: false, clicked: false }; // the hand's input
+const LOCAL_INPUT = input; // what this keyboard and mouse write to (ME.input)
+const PLAYER_KEYS = ['loadout', 'cur', 'stash', 'bin', 'gold', 'gems', 'ups', 'ammo', 'ammoMax', 'capUp', 'stashCap', 'binCap', 'stashUp', 'binUp', 'lockup', 'eHold', 'dryT', 'noAmmoT', 'bossHit', 'leg', 'syn', 'gemOffers'];
+const NOBODY = { loadout: [null, null, null, null], cur: 0, stash: [], bin: [], gold: 0, stashCap: 4, binCap: 12, stashUp: 0, binUp: 0, eHold: null }; // before the first run
+for (const k of PLAYER_KEYS) Object.defineProperty(G, k, { get() { return (P || NOBODY)[k]; }, set(v) { (P || NOBODY)[k] = v; }, enumerable: true, configurable: true });
+const PLAYER_COLS = ['#e2432a', '#3fa7ff', '#ffd23f', '#7fd69b']; // the band across each player's chest (the first is the classic look)
+let PLAYER_N = 0;
+function mkInput() { return { keys: {}, mx: 0, my: 0, wx: 0, wy: 0, down: false, rdown: false, clicked: false }; }
+function mkPlayer(o = {}) {
+  return {
+    id: o.id || 'p' + (++PLAYER_N), name: o.name || 'You', local: !!o.local, bot: !!o.bot, input: o.input || mkInput(), col: o.col || PLAYER_COLS[0], seat: o.seat || 0,
+    x: WORLD / 2, y: WORLD / 2, r: 14, hp: 100, maxHp: 100, shield: 50, maxShield: 50, hearts: 6, maxHearts: 6, armor: 0, shDelay: 0, dashCd: 0, dashT: 0, dx: 1, dy: 0, inv: 0, aim: 0, dmgMult: 1, flash: 0, moving: false, focus: false, dashHit: null, step: 0, burn: null, slowT: 0,
+    loadout: [null, null, null, null], cur: 0, stash: [], bin: [], gold: 0, gems: 0, ups: { brand: {}, type: {} }, ammo: {}, ammoMax: {}, capUp: {},
+    stashCap: 2, binCap: 12, stashUp: 0, binUp: 0, lockup: { guns: [], parts: [], gunCap: 6, partCap: 30 }, eHold: null, dryT: 0, noAmmoT: 0, bossHit: false, leg: null, syn: null, gemOffers: [],
+  };
+}
+// run fn with p as the player in hand (P, G.loadout, G.gold, input... are p's), then put the hand back
+function asPlayer(p, fn) {
+  if (!p || p === P) return fn();
+  const keepP = P, keepI = input;
+  P = p; input = p.input;
+  try { return fn(); } finally { P = keepP; input = keepI; }
+}
+// the same, and any player bullet made meanwhile belongs to p (kills, ammo and legendary effects follow the owner)
+function asOwner(p, fn) {
+  const n0 = G.bullets.length, r = asPlayer(p, fn), B = G.bullets;
+  for (let i = n0; i < B.length; i++) if (!B[i].own) B[i].own = p;
+  return r;
+}
+function playersIn() { return G.players.filter(p => !p.out); } // everyone still in this stage
+function nearestPlayer(x, y, all) {
+  const L = G.players; if (L.length === 1) return L[0];
+  let best = null, bd = Infinity;
+  for (const p of L) { if (!all && p.out) continue; const d = dist2(x, y, p.x, p.y); if (d < bd) { bd = d; best = p; } }
+  return best || L[0];
+}
+// where a player stands when a stage or the Hideout starts: the first in the middle, the others around them
+function seatOffset(i) { if (!i) return { x: 0, y: 0 }; const a = -Math.PI / 2 + (i - 1) * Math.PI * 2 / 3; return { x: Math.cos(a) * 70, y: Math.sin(a) * 70 }; }
 
 const runMin = () => G.runTime / 60;
 // difficulty coefficient: coeff = (1 + minutes × 0.1012) × 1.15^stagesCompleted
@@ -2116,6 +2161,9 @@ function nearestEnemy(x, y, r, skip) {
 
 // ---------------- run / stage ----------------
 function newRun(starter) {
+  PLAYER_N = 0;
+  ME = P = mkPlayer({ local: true, input: LOCAL_INPUT, name: 'You' });
+  G.players = [P];
   G.stage = 1; G.runTime = 0; G.gold = 0; G.kills = 0; G.costMult = 1;
   G.stats = { dmg: 0, gold: 0, kills: 0, chests: 0, bosses: 0, parts: 0, guns: 0, bounties: 0, gems: 0 };
   G.won = false; G.endless = false; G.victoryT = 0;
@@ -2127,7 +2175,6 @@ function newRun(starter) {
   resetGunState(starter);
   G.loadout = [starter, null, null, null]; G.cur = 0; G.stash = [];
   G.bin = [makePart({ rarity: 0 }), makePart({ rarity: 0 }), makePart({ rarity: 1, slot: 'grip', brand: starter.brand })];
-  P = { x: WORLD / 2, y: WORLD / 2, r: 14, hp: 100, maxHp: 100, shield: 50, maxShield: 50, hearts: 6, maxHearts: 6, armor: 0, shDelay: 0, dashCd: 0, dashT: 0, dx: 1, dy: 0, inv: 0, aim: 0, dmgMult: 1, flash: 0, moving: false, focus: false, dashHit: null, step: 0, burn: null, slowT: 0 };
   startStage();
 }
 
@@ -2138,9 +2185,12 @@ function startStage() {
   G.feeMult = Math.pow(diffNow(), .5); // unbolting scales gentler than crates
   G.stageTime = 0; G.enemies = []; G.bullets = []; G.ebullets = []; G.pickups = []; G.loot = []; G.fx = []; G.texts = []; G.boss = null; G.credits = 1.5;
   G.pace = { phase: 'calm', t: (G.stage === 1 ? 16 : 12) + rnd() * 8, n: 0, budget: 0, full: 0, size: 0, a: 0, a2: null };
-  P.x = WORLD / 2; P.y = WORLD / 2; P.dashT = 0; P.inv = 1; P.burn = null; P.slowT = 0; G.eHold = null;
-  for (const g of G.loadout) if (g) { fixMag(g); g.reloadT = 0; g.spin = 0; g.conv = 0; g.cool = 0; g.burstLeft = 0; g.echo = []; }
-  legReset();
+  G.players.forEach((p, i) => asPlayer(p, () => {
+    const o = seatOffset(i);
+    P.x = WORLD / 2 + o.x; P.y = WORLD / 2 + o.y; P.dashT = 0; P.inv = 1; P.burn = null; P.slowT = 0; G.eHold = null;
+    for (const g of G.loadout) if (g) { fixMag(g); g.reloadT = 0; g.spin = 0; g.conv = 0; g.cool = 0; g.burstLeft = 0; g.echo = []; }
+    legReset();
+  }));
   genWorld();
   setupWanted();
   fogInit(); fogReveal();
@@ -2585,7 +2635,7 @@ function fireGun(g, S, extraBurst = false, off = false) {
   g.shots++;
   g.bloom = Math.min(g.bloom + S.recoil * (extraBurst ? .5 : 1), 14);
   addFx({ kind: 'flash', x: hx, y: hy, a: P.aim, t: 0, life: .06, col: elem && ELEMENTS[elem] ? ELEMENTS[elem].color : '#ffd27a', big: g.type === 'shotgun' || g.type === 'launcher' || g.type === 'sniper' });
-  if (g.type === 'sniper' || g.type === 'launcher' || g.type === 'shotgun') G.cam.shake = Math.min(10, G.cam.shake + 2.5);
+  if ((g.type === 'sniper' || g.type === 'launcher' || g.type === 'shotgun') && P === ME) G.cam.shake = Math.min(10, G.cam.shake + 2.5);
   AU.shot(g.type, g.brand);
   // ammo
   let use = 1;
@@ -2706,6 +2756,13 @@ function cycleGun(d) { for (let k = 1; k <= 4; k++) { const i = (G.cur + d * k +
 function updateBullets(dt) {
   for (const b of G.bullets) {
     if (b.dead) continue;
+    if (!b.own) b.own = P;
+    if (b.own === P) stepBullet(b, dt); else asOwner(b.own, () => stepBullet(b, dt));
+  }
+  G.bullets = G.bullets.filter(b => !b.dead);
+}
+function stepBullet(b, dt) {
+  {
     b.life -= dt;
     if (b.gyro) { b.gyT += dt; const m = Math.min(1.35, .3 + b.gyT * 2.4); const s = b.spd * m; const a = Math.atan2(b.vy, b.vx); b.vx = Math.cos(a) * s; b.vy = Math.sin(a) * s; }
     if (b.homing) {
@@ -2713,16 +2770,16 @@ function updateBullets(dt) {
       if (t) { const a = Math.atan2(b.vy, b.vx), ta = Math.atan2(t.y - b.y, t.x - b.x); let da = ta - a; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI; const turn = (b.homing >= 2 ? 6 : 3.2) * dt; const na = a + clamp(da, -turn, turn); const s = Math.hypot(b.vx, b.vy); b.vx = Math.cos(na) * s; b.vy = Math.sin(na) * s; }
     }
     if (b.kind === 'toss') b.spin += dt * 18;
-    if (b.orbit || b.boomer || b.frac > 0) { legBullet(b, dt); if (b.dead) continue; }
+    if (b.orbit || b.boomer || b.frac > 0) { legBullet(b, dt); if (b.dead) return; }
     if (b.helix) synBullet(b, dt);
     b.x += b.vx * dt; b.y += b.vy * dt;
-    if (b.life <= 0) { bulletEnd(b); continue; }
-    if (b.x < 0 || b.y < 0 || b.x > WORLD || b.y > WORLD) { b.dead = true; continue; }
+    if (b.life <= 0) { bulletEnd(b); return; }
+    if (b.x < 0 || b.y < 0 || b.x > WORLD || b.y > WORLD) { b.dead = true; return; }
     if (b.phase === 'phase' && !b.phased && ((G.walls.length && hitWall(b.x, b.y)) || G.obstacles.some(o => !o.dead && dist2(b.x, b.y, o.x, o.y) < o.r * o.r))) { b.phased = true; synN('phase'); }
     if (!b.phase) for (const o of G.obstacles) if (!o.dead && dist2(b.x, b.y, o.x, o.y) < o.r * o.r) { if (o.breakable) breakCrate(o); if (!synBounceObs(b, o)) bulletEnd(b); break; }
     if (!b.dead && G.walls.length && !b.phase && hitWall(b.x, b.y) && !synBounceWall(b, dt)) bulletEnd(b);
     if (G.hub && !b.dead && (b.x < HUB.x0 || b.x > HUB.x1 || b.y < HUB.y0 || b.y > HUB.y1)) bulletEnd(b);
-    if (b.dead || b.fuse) continue; // fused bombs only go off when their timer runs out
+    if (b.dead || b.fuse) return; // fused bombs only go off when their timer runs out
     near(b.x, b.y, b.r + 40, e => {
       if (b.hit.includes(e) || e.under) return;
       if (dist2(b.x, b.y, e.x, e.y) > (e.r + b.r) ** 2) return;
@@ -2730,7 +2787,6 @@ function updateBullets(dt) {
       if (b.dead) return false;
     });
   }
-  G.bullets = G.bullets.filter(b => !b.dead);
 }
 function bulletEnd(b) {
   if (b.dead) return; b.dead = true;
@@ -2789,9 +2845,22 @@ function updateEnemies(dt) {
     }
     if (e.maxShield > 0 && e.shield < e.maxShield) { e.shT -= dt; if (e.shT <= 0) e.shield = Math.min(e.maxShield, e.shield + e.maxShield * .25 * dt); }
     if (e.dummy) continue;
-    if (e.nest) { nestUpdate(e, dt); continue; }
-    if (e.boss) { updateBoss(e, dt); continue; }
-    const dec = G.leg.decoys.length ? legDecoyFor(e) : G.supplyOn ? supplyTargetFor(e) : null;
+    const tgt = e.tgt = enemyTarget(e);
+    if (tgt !== P) asPlayer(tgt, () => stepEnemyAny(e, dt)); else stepEnemyAny(e, dt);
+  }
+  G.enemies = G.enemies.filter(e => !e.dead);
+}
+// the player this enemy is after: the nearest one still in the stage (with one player, always them)
+function enemyTarget(e) {
+  if (G.players.length === 1) return G.players[0];
+  return nearestPlayer(e.x, e.y);
+}
+// one step of an enemy, with P as its target
+function stepEnemyAny(e, dt) {
+  {
+    if (e.nest) { nestUpdate(e, dt); return; }
+    if (e.boss) { updateBoss(e, dt); return; }
+    const dec = anyDecoys() ? legDecoyFor(e) : G.supplyOn ? supplyTargetFor(e) : null;
     if (dec) { // Smoke & Mirrors decoy or a supply crate (v18): this enemy goes after it instead of you
       const px = P.x, py = P.y, pvx = P.vx, pvy = P.vy;
       P.x = dec.x; P.y = dec.y; P.vx = 0; P.vy = 0; G.decoyTarget = dec;
@@ -2799,7 +2868,6 @@ function updateEnemies(dt) {
       P.x = px; P.y = py; P.vx = pvx; P.vy = pvy; G.decoyTarget = null;
     } else stepEnemy(e, dt);
   }
-  G.enemies = G.enemies.filter(e => !e.dead);
 }
 // v18: between waves, stragglers far off-screen stop hunting you and mill about where they are,
 // until you come close, hit them or the next wave rolls in. That makes the quiet stretches actually quiet.
@@ -2976,7 +3044,7 @@ function boomerBlast(e) {
   if (e.blown) return; e.blown = true;
   if (!e.dead) { if (!e.primed) e.gold = Math.ceil(e.gold * .5); killEnemy(e); }
   explode(e.x, e.y, 80, e.maxHp * 2.5, 'explosive', null, { noChain: true });
-  if (dist2(e.x, e.y, P.x, P.y) < (80 + P.r) ** 2) hurtPlayer(e.dmg, null, true);
+  for (const p of G.players) if (!p.out && dist2(e.x, e.y, p.x, p.y) < (80 + p.r) ** 2) asPlayer(p, () => hurtPlayer(e.dmg, null, true));
 }
 function pushOut(e) {
   for (const o of G.obstacles) {
@@ -2994,23 +3062,24 @@ function eBullet(x, y, a, spd, dmg, r, extra = {}) {
 function updateEBullets(dt) {
   for (const b of G.ebullets) {
     b.life -= dt;
-    if (b.homing) { const a = Math.atan2(b.vy, b.vx), ta = Math.atan2(P.y - b.y, P.x - b.x); let da = ta - a; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI; const na = a + clamp(da, -b.homing * dt, b.homing * dt), s = Math.hypot(b.vx, b.vy); b.vx = Math.cos(na) * s; b.vy = Math.sin(na) * s; }
+    if (b.homing) { const T = nearestPlayer(b.x, b.y), a = Math.atan2(b.vy, b.vx), ta = Math.atan2(T.y - b.y, T.x - b.x); let da = ta - a; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI; const na = a + clamp(da, -b.homing * dt, b.homing * dt), s = Math.hypot(b.vx, b.vy); b.vx = Math.cos(na) * s; b.vy = Math.sin(na) * s; }
     if (b.bomb) { b.t = (b.t || 0) + dt; const k = Math.min(1, b.t / b.fly); b.x = lerp(b.sx, b.tx, k); b.y = lerp(b.sy, b.ty, k); if (k >= 1) { b.life = 0; } }
     else { b.x += b.vx * dt; b.y += b.vy * dt; }
     if (b.life <= 0) { if (b.pool) G.hazards.push({ x: b.x, y: b.y, r: b.blast, t: 0, life: 5 }); else if (b.blast) enemyBlast(b); b.dead = true; continue; }
     if (!b.bomb) for (const o of G.obstacles) if (!o.dead && dist2(b.x, b.y, o.x, o.y) < o.r * o.r) { if (o.breakable) breakCrate(o); if (o.kind === 'supply') supplyHit(o.m, b.heavy ? 2 : 1); if (b.blast) enemyBlast(b); b.dead = true; break; }
     if (!b.bomb && !b.dead && G.walls.length && hitWall(b.x, b.y)) { if (b.blast) enemyBlast(b); b.dead = true; }
     if (b.dead) continue;
-    if (!b.bomb && dist2(b.x, b.y, P.x, P.y) < (b.r + P.r - 3) ** 2) {
-      if (b.blast) enemyBlast(b); else hurtPlayer(b.dmg, b.aff, b.heavy);
-      b.dead = true;
+    if (!b.bomb) for (const p of G.players) {
+      if (p.out || dist2(b.x, b.y, p.x, p.y) >= (b.r + p.r - 3) ** 2) continue;
+      if (b.blast) enemyBlast(b); else asPlayer(p, () => hurtPlayer(b.dmg, b.aff, b.heavy));
+      b.dead = true; break;
     }
   }
   G.ebullets = G.ebullets.filter(b => !b.dead);
 }
 function enemyBlast(b) {
   addFx({ kind: 'boom', x: b.x, y: b.y, R: b.blast, t: 0, life: .35, col: '#ff6a2b' }); AU.boom(.8);
-  if (dist2(b.x, b.y, P.x, P.y) < (b.blast + P.r) ** 2) hurtPlayer(b.dmg, null, true);
+  for (const p of G.players) if (!p.out && dist2(b.x, b.y, p.x, p.y) < (b.blast + p.r) ** 2) asPlayer(p, () => hurtPlayer(b.dmg, null, true));
   const sm = G.supplyOn; if (sm && dist2(b.x, b.y, sm.x, sm.y) < (b.blast + SUPPLY_R) ** 2) supplyHit(sm, 2);
 }
 
@@ -3112,7 +3181,7 @@ function hurtPlayer(dmg, aff, heavy) {
   if (P.dashT > 0 || P.inv > 0 || G.god || G.state !== 'play') return;
   if (G.hearts) {
     // a hit costs half a heart (heavy hits a full heart), then long i-frames
-    P.inv = 1.1; P.flash = .35; G.hitstop = .08; G.cam.shake = 12;
+    P.inv = 1.1; P.flash = .35; if (P === ME) { G.hitstop = .08; G.cam.shake = 12; }
     near(P.x, P.y, 110, o => { if (o.boss) return; const dx = o.x - P.x, dy = o.y - P.y, dl = Math.hypot(dx, dy) || 1; o.kx += dx / dl * 380; o.ky += dy / dl * 380; });
     if (aff === 'glacial') P.slowT = 1.6;
     if (G.boss && !G.boss.dead) G.bossHit = true;
@@ -3126,7 +3195,7 @@ function hurtPlayer(dmg, aff, heavy) {
   if (aff === 'glacial') P.slowT = 1.6;
   if (P.shield > 0) { const s = Math.min(P.shield, dmg); P.shield -= s; dmg -= s; if (P.shield <= 0) AU.shield(); }
   P.hp -= dmg; AU.hurt();
-  G.cam.shake = Math.min(12, G.cam.shake + 5);
+  if (P === ME) G.cam.shake = Math.min(12, G.cam.shake + 5);
   if (P.hp <= 0) { P.hp = 0; gameOver(); }
 }
 function updatePlayer(dt) {
@@ -3169,6 +3238,14 @@ function updatePlayer(dt) {
 // ---------------- pickups / loot ----------------
 function updatePickups(dt) {
   for (const p of G.pickups) {
+    const q = nearestPlayer(p.x, p.y);
+    if (q === P) pickupStep(p, dt); else asPlayer(q, () => pickupStep(p, dt));
+  }
+  G.pickups = G.pickups.filter(p => !p.dead);
+  updateLoot(dt);
+}
+function pickupStep(p, dt) {
+  {
     p.t += dt;
     const d = Math.hypot(P.x - p.x, P.y - p.y) || 1;
     const full = (p.kind === 'ammo' && G.ammo[p.at] >= G.ammoMax[p.at]) || (p.kind === 'heal' && (G.hearts ? P.hearts >= P.maxHearts : P.hp >= P.maxHp));
@@ -3184,7 +3261,8 @@ function updatePickups(dt) {
       else if (p.kind === 'heal') { if (G.hearts) { P.hearts = Math.min(P.maxHearts, P.hearts + 1); addText(P.x, P.y - 24, '+½ HEART', '#ff6a7a'); } else { P.hp = Math.min(P.maxHp, P.hp + P.maxHp * .1); addText(P.x, P.y - 24, '+HP', '#6dff8a'); } }
     }
   }
-  G.pickups = G.pickups.filter(p => !p.dead);
+}
+function updateLoot(dt) {
   for (const L of G.loot) {
     L.t += dt;
     if (L.vz || L.z > 0) { L.z += L.vz * dt; L.vz -= 900 * dt; if (L.z <= 0) { L.z = 0; L.vz = 0; } }
@@ -3292,38 +3370,41 @@ function update(dt) {
   if (G.state !== 'play') return;
   if (G.hitstop > 0) { G.hitstop -= dt; updateFx(dt * .2); return; }
   if (!G.hub) { G.runTime += dt; G.stageTime += dt; G.dt0 = dt; hints(); }
-  input.wx = G.cam.x + (input.mx - VW / 2) / ZOOM; input.wy = G.cam.y + (input.my - VH / 2) / ZOOM;
+  LOCAL_INPUT.wx = G.cam.x + (LOCAL_INPUT.mx - VW / 2) / ZOOM; LOCAL_INPUT.wy = G.cam.y + (LOCAL_INPUT.my - VH / 2) / ZOOM;
   gridBuild();
-  updatePlayer(dt);
-  updateHold(dt);
-  updateGun(dt);
-  if (G.state !== 'play') return;
-  legChrono(dt);
+  for (const p of G.players) { // each player moves and shoots with their own input, in turn
+    if (p.out) continue;
+    asOwner(p, () => { if (p.think) p.think(dt); updatePlayer(dt); updateHold(dt); updateGun(dt); });
+    if (G.state !== 'play') return;
+  }
+  let chrono = false;
+  for (const p of G.players) if (!p.out && asPlayer(p, () => legChrono(dt))) chrono = true;
+  chronoSlow(dt, chrono);
   updateBullets(dt);
   gridBuild();
   updateEnemies(dt * G.slow);
   updateEBullets(dt * G.slow);
-  legUpdate(dt);
-  synUpdate(dt);
+  for (const p of G.players) if (!p.out) asOwner(p, () => { legUpdate(dt); synUpdate(dt); });
+  legWorld(dt);
   spawnTick(dt);
   updateWanted();
   updateHazards(dt * G.slow);
   updateVictory(dt);
   if (G.hub) hubUpdate(dt);
   updatePickups(dt);
-  ammoSafety(dt);
+  for (const p of G.players) if (!p.out) asPlayer(p, () => ammoSafety(dt));
   missionTick(dt);
-  curseUpdate(dt);
+  for (const p of G.players) if (!p.out) asOwner(p, () => curseUpdate(dt));
   if (G.obsDirty) { G.obstacles = G.obstacles.filter(o => !o.dead); G.obsDirty = false; }
   G.fogT = (G.fogT || 0) - dt; if (G.fogT <= 0 && !G.hub) { G.fogT = .1; fogReveal(); }
   G.dtR = dt;
   updateFx(dt);
   G.portal.t += dt;
   for (const ch of G.chests) ch.t += dt;
-  // camera: follow with slight aim lead
-  const lx = P.x + (input.wx - P.x) * .12, ly = P.y + (input.wy - P.y) * .12;
+  // camera: follows the player at this keyboard, with slight aim lead
+  const lx = ME.x + (LOCAL_INPUT.wx - ME.x) * .12, ly = ME.y + (LOCAL_INPUT.wy - ME.y) * .12;
   G.cam.x += (lx - G.cam.x) * Math.min(1, dt * 8); G.cam.y += (ly - G.cam.y) * Math.min(1, dt * 8);
-  input.clicked = false;
+  for (const p of G.players) p.input.clicked = false;
 }
 
 // ============================================================
@@ -3445,16 +3526,22 @@ function legOnDash(g, S) {
   D.push({ x: P.x, y: P.y, t: 0, life: 3, aim: P.aim, dmg: S.dmg * S.pellets * 6 * P.dmgMult, elem: el, g });
 }
 function legDecoyBoom(d) { explode(d.x, d.y, 120, d.dmg, d.elem || 'explosive', null, { noChain: true }); }
+// enemies near any player's decoy go for it
+function anyDecoys() { for (const p of G.players) if (p.leg && p.leg.decoys.length) return true; return false; }
 function legDecoyFor(e) {
   let best = null, bd = 600 * 600;
-  for (const d of G.leg.decoys) { const dd = dist2(d.x, d.y, e.x, e.y); if (dd < bd) { bd = dd; best = d; } }
+  for (const p of G.players) if (p.leg) for (const d of p.leg.decoys) { const dd = dist2(d.x, d.y, e.x, e.y); if (dd < bd) { bd = dd; best = d; } }
   return best;
 }
 
-// Chrono Scope: focusing slows everything but you
+// Chrono Scope: focusing slows everything but you. Each player's meter drains on its own (legChrono, per player);
+// if anyone's scope is on, the world slows (chronoSlow, once a frame)
 function legChrono(dt) {
   const fx = legFx(), on = !!(fx.chrono && P.focus && P.chrono > 0);
   P.chrono = on ? Math.max(0, P.chrono - dt / 3) : Math.min(1, P.chrono + dt / 7);
+  return on;
+}
+function chronoSlow(dt, on) {
   G.slow += ((on ? .3 : 1) - G.slow) * Math.min(1, dt * 10);
   if (G.slow > .995) G.slow = 1;
 }
@@ -3521,6 +3608,9 @@ function legUpdate(dt) {
     }
   }
   if (L.echoes.length) L.echoes = L.echoes.filter(r => r.i < r.list.length);
+}
+// once a frame, for the whole world (not per player)
+function legWorld(dt) {
   // Plague Chip: afflicted enemies pass it on
   for (const e of G.enemies) {
     const pl = e.plague; if (!pl || e.dead || pl.n >= 2 || pl.gen >= 6) continue;
@@ -3966,7 +4056,7 @@ function synUpdate(dt) {
     near(x, y, 50, e => { if (e.under || dist2(e.x, e.y, x, y) > (e.r + 12) ** 2) return; if (e._bladeT && G.time - e._bladeT < .4) return; e._bladeT = G.time; hurtEnemy(e, s.dmg, null, {}); addFx({ kind: 'spark', x, y, t: 0, life: .12, col: '#7ef0ff', a: s.a }); });
   }
   if (Y.blades.length) Y.blades = Y.blades.filter(s => s.t < s.life);
-  Y.scanT -= dt; if (Y.scanT <= 0) { Y.scanT = .5; if (G.state === 'play') synScan(); }
+  Y.scanT -= dt; if (Y.scanT <= 0) { Y.scanT = .5; if (G.state === 'play' && P === ME) synScan(); } // the book is this browser's: only the player at this keyboard discovers
 }
 function drawSynUnder() {
   const Y = G.syn; if (!Y) return;
@@ -5403,12 +5493,15 @@ function dropGems(x, y, n) {
 function startHub() {
   G.hub = true; G.state = 'play'; G.blds = []; G.lootables = []; G.missions = []; G.fog = null;
   G.enemies = []; G.bullets = []; G.ebullets = []; G.pickups = []; G.loot = []; G.hubFloor = null; G.supplyOn = null; G.alarm = null; G.vaultUI = null; G.fx = []; G.texts = []; G.boss = null; G.hazards = []; G.wanted = null; G.chests = [];
-  G.eHold = null; G.leaveWarn = -99;
-  legReset();
+  G.leaveWarn = -99;
+  for (const p of G.players) asPlayer(p, () => { G.eHold = null; legReset(); });
   genHub();
-  P.x = 1600; P.y = 1960; P.dashT = 0; P.inv = 1; P.burn = null; P.slowT = 0;
-  for (const g of G.loadout) if (g) { g.reloadT = 0; g.cool = 0; g.burstLeft = 0; g.spin = 0; g.conv = 0; }
-  G.cam.x = P.x; G.cam.y = P.y - 120;
+  G.players.forEach((p, i) => asPlayer(p, () => {
+    const o = seatOffset(i);
+    P.x = 1600 + o.x; P.y = 1960 + o.y; P.dashT = 0; P.inv = 1; P.burn = null; P.slowT = 0;
+    for (const g of G.loadout) if (g) { g.reloadT = 0; g.cool = 0; g.burstLeft = 0; g.spin = 0; g.conv = 0; }
+  }));
+  G.cam.x = ME.x; G.cam.y = ME.y - 120;
   G.quips = {}; for (const k in STORES) if (STORES[k].quips.length) G.quips[k] = pick(STORES[k].quips);
   UI.hubRefresh();
   makeGroundPattern();
@@ -5821,13 +5914,11 @@ function draw() {
   // bomb telegraphs
   drawHazards();
   for (const b of G.ebullets) if (b.bomb) { ctx.save(); ctx.globalAlpha = .25 + .2 * Math.sin(G.time * 20); ctx.fillStyle = b.pool ? '#7bd32e' : '#ff3b2f'; ctx.beginPath(); ctx.arc(b.tx, b.ty, b.blast, 0, 7); ctx.fill(); ctx.restore(); }
-  drawLegUnder();
-  drawSynUnder();
+  for (const p of G.players) if (!p.out) asPlayer(p, () => { drawLegUnder(); drawSynUnder(); });
   const reap = legFx().execute;
   for (const e of G.enemies) if (vis(e.x, e.y, e.r)) { drawEnemy(e); if (reap && !e.under) drawReapMark(e); if (e.wanted) drawWantedTag(e); }
-  drawPlayer();
-  drawLegOver();
-  drawSynOver();
+  for (const p of G.players) if (!p.out) asPlayer(p, drawPlayer); // each in their own hand, so each shows their own gun
+  for (const p of G.players) if (!p.out) asPlayer(p, () => { drawLegOver(); drawSynOver(); });
   for (const b of G.bullets) if (vis(b.x, b.y)) drawBullet(b);
   for (const b of G.ebullets) if (vis(b.x, b.y)) drawEBullet(b);
   for (const f of G.fx) if (vis(f.x, f.y, 120)) drawFx(f);
@@ -6067,12 +6158,13 @@ function drawEnemy(e) {
     ctx.save(); ctx.translate(e.x, e.y); ctx.globalAlpha = e.alpha != null ? e.alpha : 1;
     shadow(0, e.r * .7, e.r * 1.05, e.r * .45);
     ctx.lineWidth = 2.5; ctx.strokeStyle = '#111';
-    drawBoss(e, Math.atan2(P.y - e.y, P.x - e.x));
+    const T = e.tgt || P; drawBoss(e, Math.atan2(T.y - e.y, T.x - e.x));
     ctx.restore();
     if (e.flash > 0) { ctx.save(); ctx.globalAlpha = .18; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(e.x, e.y, e.r, 0, 7); ctx.fill(); ctx.restore(); }
     return;
   }
-  const face = (e.st === 'windup' || e.st === 'lunge') && e.la != null ? e.la : e.ai === 'armed' && e.aiming ? e.lockA : Math.atan2(P.y - e.y, P.x - e.x);
+  const T = e.tgt || P; // whoever it's after
+  const face = (e.st === 'windup' || e.st === 'lunge') && e.la != null ? e.la : e.ai === 'armed' && e.aiming ? e.lockA : Math.atan2(T.y - e.y, T.x - e.x);
   // attack telegraphs
   if (e.st === 'windup') {
     const k = clamp(1 - Math.max(0, e.stT) / (e.id === 'bruiser' ? .7 : e.id === 'rat' ? .25 : .42), 0, 1);
@@ -6193,7 +6285,7 @@ function drawPlayer() {
   ctx.beginPath(); ctx.ellipse(-6 + fs, 9, 4, 3, 0, 0, 7); ctx.ellipse(6 - fs, 9, 4, 3, 0, 0, 7); ctx.fill();
   // body
   ctx.fillStyle = '#2f5a6b'; ctx.beginPath(); ctx.arc(0, bob, 13, 0, 7); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#e2432a'; fr(-12, bob - 2, 24, 4);
+  ctx.fillStyle = p.col || '#e2432a'; fr(-12, bob - 2, 24, 4); // each player's own colour band
   // head
   ctx.fillStyle = '#e0b38c'; ctx.beginPath(); ctx.arc(Math.cos(aim) * 2.5, bob - 9, 8, 0, 7); ctx.fill(); ctx.stroke();
   ctx.fillStyle = '#1b1b1b'; ctx.beginPath(); ctx.arc(Math.cos(aim) * 2.5, bob - 11, 8, Math.PI * 1.05, Math.PI * 1.95); ctx.fill();
@@ -6505,6 +6597,8 @@ function gunCard(g, o = {}) {
 function itemCard(it, o) { return it.kind === 'gun' ? gunCard(it, o) : partCard(it, o); }
 
 // ---------------- UI object ----------------
+// messages and pops are for the player at this keyboard: another player's pickups and purchases stay quiet here
+function mine() { return typeof ME === 'undefined' || !ME || P === ME; }
 const UI = {
   dirty: true, slotSig: '', txt: {}, el: {}, frame: 0, inspected: null, 
   bench: { mode: 'shop', sel: null, filter: 'all', hover: null, hoverSlot: null, market: [], confirm: null, rerolls: 0, tab: 'bench', showAttached: true, pending: null },
@@ -6623,8 +6717,9 @@ const UI = {
     while (box.children.length > 5) box.lastChild.remove();
     setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 400); }, dur);
   },
-  toast(msg, kind, dur) { const el = document.createElement('div'); el.className = 'toast ' + (kind || ''); el.innerHTML = `<div class="tn">${esc(msg)}</div>`; this.addToast(el, dur); },
+  toast(msg, kind, dur) { if (!mine()) return; const el = document.createElement('div'); el.className = 'toast ' + (kind || ''); el.innerHTML = `<div class="tn">${esc(msg)}</div>`; this.addToast(el, dur); },
   lootToast(it, note) {
+    if (!mine()) return;
     const r = itemRarity(it), el = document.createElement('div'); el.className = 'toast'; el.style.borderLeftColor = RAR[r].color;
     const name = it.kind === 'gun' ? gunName(it) : partName(it);
     const kind = it.kind === 'gun' ? BRANDS[it.brand].name + ' ' + TYPES[it.type].name : SLOT_NAMES[it.slot];
@@ -7015,6 +7110,7 @@ const UI = {
   },
   // floating "−40g" next to whichever gold counter is on screen
   goldFx(d) {
+    if (!mine()) return;
     const tgt = G.state === 'shop' || G.state === 'inv' ? $('goldTag') : document.querySelector('#hud .gold');
     if (!tgt || !d) return;
     const r = tgt.getBoundingClientRect(), el = document.createElement('div');
@@ -7024,6 +7120,7 @@ const UI = {
     tgt.classList.remove('bump'); void tgt.offsetWidth; tgt.classList.add('bump');
   },
   gemFx(d) {
+    if (!mine()) return;
     const tgt = G.state === 'shop' || G.state === 'inv' ? $('gemTag') : document.querySelector('#hud .gems');
     if (!tgt || !d) return;
     const r = tgt.getBoundingClientRect(), el = document.createElement('div');
@@ -7550,7 +7647,7 @@ function initInput() {
     if (e.target && (e.target.tagName === 'INPUT')) return;
     if (keyGuard.includes(e.code) && (G.state === 'play' || G.state === 'inv' || G.state === 'shop')) e.preventDefault();
     if (e.code === 'Tab') e.preventDefault();
-    input.keys[e.code] = true;
+    LOCAL_INPUT.keys[e.code] = true;
     if (e.repeat) return;
     if (e.code === 'Escape') {
       if (!$('how').classList.contains('hidden')) { $('how').classList.add('hidden'); return; }
@@ -7571,8 +7668,8 @@ function initInput() {
     if (e.code >= 'Digit1' && e.code <= 'Digit4') switchGun(+e.code.slice(5) - 1);
     if (e.code === 'KeyQ') cycleGun(1);
   });
-  window.addEventListener('keyup', e => { input.keys[e.code] = false; if (e.code === 'KeyE' || e.code === 'KeyF') interactUp(); });
-  cvs.addEventListener('mousemove', e => { input.mx = e.clientX; input.my = e.clientY; });
+  window.addEventListener('keyup', e => { LOCAL_INPUT.keys[e.code] = false; if (e.code === 'KeyE' || e.code === 'KeyF') interactUp(); });
+  cvs.addEventListener('mousemove', e => { LOCAL_INPUT.mx = e.clientX; LOCAL_INPUT.my = e.clientY; });
   cvs.setAttribute('draggable', 'false');
   cvs.addEventListener('dragstart', e => e.preventDefault());
   document.addEventListener('selectstart', e => { if (!e.target.closest || !e.target.closest('input, textarea')) e.preventDefault(); });
@@ -7581,13 +7678,13 @@ function initInput() {
     e.preventDefault(); // holding the trigger must never start a selection or an image drag
     const sel = window.getSelection && window.getSelection(); if (sel && sel.rangeCount) sel.removeAllRanges();
     AU.init();
-    if (e.button === 0) { input.down = true; input.clicked = true; }
-    if (e.button === 2) input.rdown = true;
+    if (e.button === 0) { LOCAL_INPUT.down = true; LOCAL_INPUT.clicked = true; }
+    if (e.button === 2) LOCAL_INPUT.rdown = true;
   });
-  window.addEventListener('mouseup', e => { if (e.button === 0) input.down = false; if (e.button === 2) input.rdown = false; });
+  window.addEventListener('mouseup', e => { if (e.button === 0) LOCAL_INPUT.down = false; if (e.button === 2) LOCAL_INPUT.rdown = false; });
   cvs.addEventListener('contextmenu', e => e.preventDefault());
   cvs.addEventListener('wheel', e => { if (G.state === 'play') { cycleGun(e.deltaY > 0 ? 1 : -1); e.preventDefault(); } }, { passive: false });
-  window.addEventListener('blur', () => { input.keys = {}; input.down = false; input.rdown = false; G.eHold = null; if (G.state === 'play') UI.pause(); });
+  window.addEventListener('blur', () => { LOCAL_INPUT.keys = {}; LOCAL_INPUT.down = false; LOCAL_INPUT.rdown = false; G.eHold = null; if (G.state === 'play') UI.pause(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden && G.state === 'play') UI.pause(); });
   window.addEventListener('resize', resize);
 }
@@ -7618,7 +7715,7 @@ function boot() {
   UI.showTitle();
   requestAnimationFrame(loop);
   // handle for testing / tinkering from the console
-  window.IGP = { G, get P() { return P; }, UI, AU, devMissions, missionSetup, missionTick, callSupply, supplyHit, supplyTargetFor, pressTerminal, dataLedger, vaultPress, vaultGame, vaultWire, vaultDigit, vaultOrderPress, vaultDialStop, vaultKey, vaultPanelFrame, vaultCloseUI, VAULT_GAMES, lowAmmoDrop, lowAmmoChance, ammoFrac, loseInterest, updateEnemies, updateEBullets, killEnemy, missionLines, findInteract, interactDown, MCONST: { SUPPLY_UNLOCK, SUPPLY_FALL, SUPPLY_HP, VAULT_TIME, VAULT_LOCKS, VAULT_MISS, HOLD_R, HOLD_DRAIN, DATA_N, DATA_UPLOAD, AMMO_LOW, WAVE_K, ENEMY_HP_K }, ENEMIES, diffStripVal: () => UI.dShow, switchGun, equipLoot, openLootable, openChest, pressBeacon, ammoTypes, gunImage, partImage, updateBoss, nestUpdate, holdTick, smallLoot, needs, capRoom, enemiesAlive, bossTotalHp, wantedHpMul, enemyCap, findInteract, collectLoot, updatePickups, CURSE_SHIFTS, curseShift, synBounceWall, SYN, SYN_BY, synergiesOn, synFound, synScan, synSave, synWouldComplete, synSlots, synRate, FIT, curseRoll, makeCursed, curseUpdate, upPerk, upcycleRarity, upcycleMake, upcycleOk, scrapValue, waveScale, wantedHpMul, spawnTick, UP_MAX, UP_COST, rankDiamonds, TYPES, fireGun, bulletHit, explode, startReload, itemCard, gunRarity, WORLD, CURSES, gunName, missionLines, navTarget, losClear, inBldBox, hitWall, bldAt, genMissions, startHub, leaveHub, genGemOffers, buyUpgrade, upCost, trackRank, STORES, HUB, LEGENDARIES, offhandGun, legFx, bossForStage, updateWanted, BOSSES, isFinalStage, LEGENDARIES, offhandGun, legFx, makeGun, makePart, stats, computeStats, input, update, draw, newRun, startStage, enterPortal, summonBoss, killEnemy, spawnEnemy, slotAllowed, touch, LEG, BRANDS, SLOTS, ZOOM: () => ZOOM, diffNow, itemLevel, canInstall, previewInstall, doInteract, interactDown, interactUp, nextStage, gunRarity, dropLoot, findInteract, unboltFee, enemyLevel, costScale, hurtPlayer, stats };
+  window.IGP = { G, get P() { return P; }, get ME() { return ME; }, asPlayer, asOwner, mkPlayer, legReset, nearestPlayer, enemyTarget, LOCAL_INPUT, UI, AU, devMissions, missionSetup, missionTick, callSupply, supplyHit, supplyTargetFor, pressTerminal, dataLedger, vaultPress, vaultGame, vaultWire, vaultDigit, vaultOrderPress, vaultDialStop, vaultKey, vaultPanelFrame, vaultCloseUI, VAULT_GAMES, lowAmmoDrop, lowAmmoChance, ammoFrac, loseInterest, updateEnemies, updateEBullets, killEnemy, missionLines, findInteract, interactDown, MCONST: { SUPPLY_UNLOCK, SUPPLY_FALL, SUPPLY_HP, VAULT_TIME, VAULT_LOCKS, VAULT_MISS, HOLD_R, HOLD_DRAIN, DATA_N, DATA_UPLOAD, AMMO_LOW, WAVE_K, ENEMY_HP_K }, ENEMIES, diffStripVal: () => UI.dShow, switchGun, equipLoot, openLootable, openChest, pressBeacon, ammoTypes, gunImage, partImage, updateBoss, nestUpdate, holdTick, smallLoot, needs, capRoom, enemiesAlive, bossTotalHp, wantedHpMul, enemyCap, findInteract, collectLoot, updatePickups, CURSE_SHIFTS, curseShift, synBounceWall, SYN, SYN_BY, synergiesOn, synFound, synScan, synSave, synWouldComplete, synSlots, synRate, FIT, curseRoll, makeCursed, curseUpdate, upPerk, upcycleRarity, upcycleMake, upcycleOk, scrapValue, waveScale, wantedHpMul, spawnTick, UP_MAX, UP_COST, rankDiamonds, TYPES, fireGun, bulletHit, explode, startReload, itemCard, gunRarity, WORLD, CURSES, gunName, missionLines, navTarget, losClear, inBldBox, hitWall, bldAt, genMissions, startHub, leaveHub, genGemOffers, buyUpgrade, upCost, trackRank, STORES, HUB, LEGENDARIES, offhandGun, legFx, bossForStage, updateWanted, BOSSES, isFinalStage, LEGENDARIES, offhandGun, legFx, makeGun, makePart, stats, computeStats, input, update, draw, newRun, startStage, enterPortal, summonBoss, killEnemy, spawnEnemy, slotAllowed, touch, LEG, BRANDS, SLOTS, ZOOM: () => ZOOM, diffNow, itemLevel, canInstall, previewInstall, doInteract, interactDown, interactUp, nextStage, gunRarity, dropLoot, findInteract, unboltFee, enemyLevel, costScale, hurtPlayer, stats };
 }
 boot();
 
