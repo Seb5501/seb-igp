@@ -11,5 +11,15 @@
   },
   "routes": [
     { "pattern": "seb.how/igp*", "zone_name": "seb.how" }
+  ],
+  // Online play: one Durable Object per room (wss://seb.how/igp/room/<CODE>, see worker.js).
+  // The free plan allows only the SQLite kind of Durable Object; the rooms store nothing either way.
+  "durable_objects": {
+    "bindings": [
+      { "name": "ROOMS", "class_name": "Room" }
+    ]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["Room"] }
   ]
 }

@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Connection test · Illegal Gun Parts</title>
+<meta name="description" content="Online co-op test for Illegal Gun Parts: two to four browsers, one direct link.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0E0F12">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="seb.how">
+<meta property="og:title" content="Illegal Gun Parts · connection test">
+<meta property="og:description" content="Join my test game: see if our browsers connect and how it feels.">
+<meta property="og:image" content="https://seb.how/igp/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Illegal Gun Parts: a top-down fight against scavs">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+:root { --bg: #0E0F12; --ink: #EDEEF0; --muted: #A3A7B0; --line: #2A2D34; --acc: #F3C544; --ok: #7FD69B; --bad: #FF6B6B; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; overflow: hidden; }
+canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: none; touch-action: none; }
+[hidden] { display: none !important; }
+button { font: inherit; color: var(--ink); background: #1A1C22; border: 1px solid var(--line); border-radius: 6px; padding: 7px 14px; cursor: pointer; }
+button:hover { border-color: var(--muted); }
+button.main { background: var(--acc); color: #15130A; border-color: var(--acc); font-weight: 600; }
+input, select { font: inherit; color: var(--ink); background: #15171C; border: 1px solid var(--line); border-radius: 6px; padding: 7px 10px; }
+select { padding: 3px 6px; }
+.mono, #panel, #code, #inviteLink { font-family: ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace; }
+.card { background: #121419; border: 1px solid var(--line); border-radius: 10px; padding: 22px 24px; width: min(420px, calc(100vw - 32px)); }
+#lobby, #msg { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(14, 15, 18, .72); z-index: 5; }
+#lobby h1 { margin: 0; font-size: 13px; letter-spacing: .14em; color: var(--muted); font-weight: 600; }
+#lobby h2 { margin: 2px 0 18px; font-size: 24px; }
+#lobby .row { display: flex; gap: 8px; margin-top: 10px; }
+#lobby .row input { flex: 1; min-width: 0; }
+#lobby label { display: block; color: var(--muted); font-size: 12px; margin: 0 0 4px; }
+#lobby .or { color: var(--muted); font-size: 12px; text-align: center; margin: 14px 0 4px; }
+#joinCode { text-transform: uppercase; letter-spacing: .2em; font-family: ui-monospace, Menlo, Consolas, monospace; }
+body.invited #hostRow { order: 3; }
+body.invited .or { order: 2; }
+body.invited #btnJoin { background: var(--acc); color: #15130A; border-color: var(--acc); font-weight: 600; }
+body.invited #btnHost { background: #1A1C22; color: var(--ink); border-color: var(--line); font-weight: 400; }
+#lobby .stack { display: flex; flex-direction: column; }
+#msg .card p { margin: 0 0 10px; }
+#msg textarea { width: 100%; font: 12px ui-monospace, Menlo, monospace; background: #0B0C0F; color: var(--ink); border: 1px solid var(--line); border-radius: 6px; }
+.btns { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+#top { position: fixed; top: 0; left: 0; right: 0; height: 44px; display: flex; align-items: center; gap: 18px; padding: 0 16px; border-bottom: 1px solid var(--line); background: rgba(14, 15, 18, .9); z-index: 2; white-space: nowrap; }
+#top .brand { font-size: 12px; letter-spacing: .14em; color: var(--muted); font-weight: 600; }
+#top .room { color: var(--muted); }
+#code { color: var(--acc); font-weight: 700; letter-spacing: .12em; }
+#invite { display: none; align-items: center; gap: 8px; color: var(--muted); }
+body.host #invite { display: flex; }
+#inviteLink { color: var(--ink); overflow: hidden; text-overflow: ellipsis; max-width: 40vw; }
+#invite button { padding: 3px 10px; }
+#panel { position: fixed; top: 54px; right: 12px; width: 446px; max-width: calc(100vw - 24px); background: rgba(18, 20, 25, .86); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; font-size: 12px; z-index: 2; }
+#panel table { width: 100%; border-collapse: collapse; }
+#panel th { text-align: left; color: var(--muted); font-weight: 500; padding: 0 6px 6px 0; border-bottom: 1px solid var(--line); }
+#panel td { padding: 6px 6px 0 0; vertical-align: top; white-space: nowrap; }
+#panel td:first-child { max-width: 120px; overflow: hidden; text-overflow: ellipsis; }
+#panel td i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
+#panel em { color: var(--muted); font-style: normal; }
+#panel .bad { color: var(--bad); }
+#foot { color: var(--muted); margin-top: 10px; line-height: 1.6; }
+#panel button { margin-top: 10px; padding: 4px 12px; }
+#panel #fold { position: absolute; top: 0; right: 8px; margin: 6px 0 0; padding: 1px 8px; font-size: 11px; color: var(--muted); background: transparent; border-color: transparent; }
+#panel.min { width: auto; padding: 0; border: 0; background: none; }
+#panel.min > :not(#fold) { display: none; }
+#panel.min #fold { position: static; margin: 0; padding: 4px 12px; background: #1A1C22; border-color: var(--line); color: var(--ink); }
+#panel th:last-child { padding-right: 40px; }
+#opts { position: fixed; left: 12px; bottom: 12px; display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; color: var(--muted); font-size: 13px; z-index: 2; max-width: calc(100vw - 24px); }
+#opts label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+body.host #opts .g { display: none; }
+body:not(.host) #opts .h { display: none; }
+#hint { position: fixed; right: 12px; bottom: 16px; color: #6D717B; font-size: 12px; z-index: 1; }
+#banner { position: fixed; top: 54px; left: 50%; transform: translateX(-50%); background: #3A1F22; border: 1px solid #6B3036; color: #FFD9DC; padding: 6px 14px; border-radius: 6px; z-index: 3; }
+#toast { position: fixed; left: 50%; bottom: 56px; transform: translate(-50%, 20px); opacity: 0; transition: .2s; background: #1A1C22; border: 1px solid var(--line); padding: 7px 14px; border-radius: 6px; z-index: 6; pointer-events: none; }
+#toast.on { opacity: 1; transform: translate(-50%, 0); }
+@media (max-width: 1100px) { #hint { display: none; } }
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+
+<div id="lobby">
+  <div class="card stack">
+    <h1>ILLEGAL GUN PARTS</h1>
+    <h2>Connection test</h2>
+    <label for="name">Name</label>
+    <input id="name" maxlength="16" autocomplete="nickname" spellcheck="false">
+    <div class="row" id="hostRow"><button class="main" id="btnHost" style="flex:1">Host a game</button></div>
+    <div class="or" id="or">or join one</div>
+    <div class="row"><input id="joinCode" maxlength="5" placeholder="CODE" autocomplete="off" spellcheck="false"><button id="btnJoin">Join</button></div>
+  </div>
+</div>
+
+<div id="hud" hidden>
+  <header id="top">
+    <span class="brand">ILLEGAL GUN PARTS · CONNECTION TEST</span>
+    <span class="room">Room <span id="code"></span></span>
+    <span id="invite">Invite <span id="inviteLink"></span><button id="copyInvite">Copy</button></span>
+  </header>
+  <aside id="panel">
+    <button id="fold">Hide</button>
+    <table>
+      <thead><tr><th>Player</th><th>Link</th><th>Ping</th><th>Lost</th><th>↑ / ↓ KB/s</th><th>Kills</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <div id="foot"></div>
+    <button id="copy">Copy results</button>
+  </aside>
+  <div id="opts">
+    <label class="g" title="Your dot moves the moment you press, instead of waiting for the host's answer."><input type="checkbox" id="oPredict" checked>Prediction</label>
+    <label title="Others glide between the host's updates (drawn 100 ms in the past) instead of jumping 20 times a second."><input type="checkbox" id="oSmooth" checked>Smoothing</label>
+    <label class="g" title="A ring where the host last placed you."><input type="checkbox" id="oGhost">Host's view of me</label>
+    <label title="Adds this much to the round trip, on this browser's links.">Fake delay <select id="oDelay"><option value="0">0 ms</option><option value="50">50 ms</option><option value="100">100 ms</option><option value="200">200 ms</option><option value="400">400 ms</option></select></label>
+    <label title="Drops this share of the fast, unreliable messages (inputs, snapshots), both ways.">Fake loss <select id="oLoss"><option value="0">0%</option><option value="5">5%</option><option value="20">20%</option></select></label>
+    <label class="h">Enemies <select id="oEnemies"><option>0</option><option selected>10</option><option>20</option><option>40</option></select></label>
+    <label class="h" title="Host: the host checks every bullet against where enemies really are. Shooter: whoever fires decides, from what their screen shows.">Hits decided by <select id="oHits"><option value="0">host</option><option value="1">shooter</option></select></label>
+  </div>
+  <div id="hint">WASD move · mouse aim · click shoot · Space dash</div>
+  <div id="banner" hidden></div>
+</div>
+
+<div id="msg" hidden></div>
+<div id="toast"></div>
+<script>
+/*__JS__*/
+</script>
+</body>
+</html>
