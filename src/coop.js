@@ -14,12 +14,13 @@ function playerFell() {
   P.down = true; P.downT = DOWN_T; P.revT = 0; P.revAt = -9; P.dashT = 0; P.burn = null; P.slowT = 0; P.moving = false; P.focus = false; P.inv = 0;
   G.eHold = null;
   for (const g of G.loadout) if (g) g.burstLeft = 0;
+  if (P === ME) UI.closeMenus(); // you see yourself go down
   addText(P.x, P.y - 38, 'DOWN', '#ff5a3a', 1.4); AU.hurt();
   const who = P;
   if (who !== ME) asPlayer(ME, () => UI.toast(`${who.name} is down`, 'bad', 3000));
   checkWipe();
 }
-function checkWipe() { if (G.state === 'play' && G.players.every(p => p.down || p.out)) gameOver(); }
+function checkWipe() { if (worldOn() && G.players.every(p => p.down || p.out)) gameOver(); }
 // each frame for a downed player (instead of moving and shooting)
 function updateDowned(dt) {
   P.downT -= dt; P.flash = Math.max(0, P.flash - dt);
@@ -54,6 +55,16 @@ function revivePlayer(q) {
 function rejoinAll() {
   for (const p of G.players) if (p.down || p.out) { p.down = false; p.out = false; p.revT = 0; p.hearts = Math.max(p.hearts, 2); p.inv = 1; }
 }
+
+// ---------------- menus don't pause co-op ----------------
+// Solo: any menu (inventory, a store, the pause menu) stops the game, as before. With 2+ players nobody can stop it
+// for the others: the world keeps running and a player in a menu stands still (keeps their aim, doesn't fire) and
+// can still be hit. G.state is still this screen's menu; inMenu(p) asks it for any player.
+const MENU_STATES = ['inv', 'shop', 'paused'];
+function worldOn() { return G.state === 'play' || (G.players.length > 1 && MENU_STATES.includes(G.state)); }
+function inMenu(p) { return p === ME ? G.state !== 'play' : !!p.menu; }
+const MENU_INPUT = mkInput();
+function menuInput(p) { const I = MENU_INPUT; I.keys = {}; I.down = I.rdown = I.clicked = false; I.wx = p.x + Math.cos(p.aim) * 100; I.wy = p.y + Math.sin(p.aim) * 100; return I; }
 
 // ---------------- who enemies go after ----------------
 // whoever hurt them in the last few seconds (if still close), else the nearest player still standing

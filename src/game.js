@@ -35,16 +35,17 @@ function mkPlayer(o = {}) {
     stashCap: 2, binCap: 12, stashUp: 0, binUp: 0, lockup: { guns: [], parts: [], gunCap: 6, partCap: 30 }, eHold: null, dryT: 0, noAmmoT: 0, bossHit: false, leg: null, syn: null, gemOffers: [],
   };
 }
-// run fn with p as the player in hand (P, G.loadout, G.gold, input... are p's), then put the hand back
-function asPlayer(p, fn) {
-  if (!p || p === P) return fn();
+// run fn with p as the player in hand (P, G.loadout, G.gold, input... are p's), then put the hand back.
+// inp: use this input instead of p's own (a player in a menu stands still: see menuInput in coop.js)
+function asPlayer(p, fn, inp) {
+  if (!p || (p === P && !inp)) return fn();
   const keepP = P, keepI = input;
-  P = p; input = p.input;
+  P = p; input = inp || p.input;
   try { return fn(); } finally { P = keepP; input = keepI; }
 }
 // the same, and any player bullet made meanwhile belongs to p (kills, ammo and legendary effects follow the owner)
-function asOwner(p, fn) {
-  const n0 = G.bullets.length, r = asPlayer(p, fn), B = G.bullets;
+function asOwner(p, fn, inp) {
+  const n0 = G.bullets.length, r = asPlayer(p, fn, inp), B = G.bullets;
   for (let i = n0; i < B.length; i++) if (!B[i].own) B[i].own = p;
   return r;
 }
@@ -638,7 +639,7 @@ function updateOffhand(dt) {
   o.cool -= dt; o.bloom = Math.max(0, o.bloom - dt * (6 + S.recoil * 3));
   if (o.reloadT > 0) { o.reloadT -= dt; o.cool = Math.max(o.cool, 0); if (o.reloadT <= 0) finishReload(o, S); return; }
   if (o.ammo <= 0) { startReload(o, S); return; }
-  const held = input.down && G.state === 'play';
+  const held = input.down && worldOn(); // worldOn, not 'play': a teammate's menu mustn't stop your gun
   if (!held) { if (o.cool < 0) o.cool = 0; return; }
   if (o.cool < -dt) o.cool = -dt;
   let guard = 3;
@@ -651,7 +652,7 @@ function updateMainGun(dt) {
   if (g.ammo == null) g.ammo = S.mag;
   g.cool -= dt; g.bloom = Math.max(0, g.bloom - dt * (6 + S.recoil * 3));
   if (g.rush > 0) g.rush -= dt;
-  const held = input.down && G.state === 'play';
+  const held = input.down && worldOn(); // worldOn, not 'play': a teammate's menu mustn't stop your gun
   // spin & convergence
   const floor = S.up && S.up.zavod3 ? .5 : 0; // Warm Barrels
   if (B.spin) { const up = S.tier >= 1 ? 1.4 : .7; g.spin = held && g.reloadT <= 0 ? Math.min(1, Math.max(floor, g.spin) + dt * up) : Math.max(floor, g.spin - dt * 1.2); }
@@ -1129,7 +1130,8 @@ function bossDied(e) {
 // ---------------- player ----------------
 function hurtPlayer(dmg, aff, heavy) {
   if (G.decoyTarget) { if (G.decoyTarget.supply) supplyHit(G.decoyTarget.supply, heavy || aff === 'blazing' ? 2 : 1); else G.decoyTarget.t = Math.min(G.decoyTarget.life, G.decoyTarget.t + .4); return; }
-  if (P.dashT > 0 || P.inv > 0 || G.god || G.state !== 'play' || P.down || P.out) return;
+  if (P.dashT > 0 || P.inv > 0 || G.god || !worldOn() || P.down || P.out) return;
+  if (P === ME && G.state !== 'play') UI.menuHit(); // co-op: hit while in a menu, the menu flashes red
   if (G.hearts) {
     // a hit costs half a heart (heavy hits a full heart), then long i-frames
     P.inv = 1.1; P.flash = .35; if (P === ME) { G.hitstop = .08; G.cam.shake = 12; }
@@ -1295,6 +1297,7 @@ function enterPortal() {
 function nextStage() { G.stage++; startStage(); }
 
 function gameOver() {
+  if (G.players.length > 1) UI.showScreen(null); // co-op: you may be in a menu when the last of you goes down
   G.state = 'gameover';
   UI.gameOver();
 }
@@ -1321,16 +1324,17 @@ function hints() {
 // ---------------- main update ----------------
 function update(dt) {
   G.time += dt;
-  if (G.state !== 'play') return;
+  if (!worldOn()) return; // solo: menus pause the game; co-op: nothing pauses it (coop.js)
   if (G.hitstop > 0) { G.hitstop -= dt; updateFx(dt * .2); return; }
   if (!G.hub) { G.runTime += dt; G.stageTime += dt; G.dt0 = dt; hints(); }
   LOCAL_INPUT.wx = G.cam.x + (LOCAL_INPUT.mx - VW / 2) / ZOOM; LOCAL_INPUT.wy = G.cam.y + (LOCAL_INPUT.my - VH / 2) / ZOOM;
   gridBuild();
   for (const p of G.players) { // each player moves and shoots with their own input, in turn
     if (p.out) continue;
-    if (p.down) asPlayer(p, () => updateDowned(dt));
-    else asOwner(p, () => { if (p.think) p.think(dt); updatePlayer(dt); updateHold(dt); updateRevive(dt); updateGun(dt); });
-    if (G.state !== 'play') return;
+    if (p.down) { asPlayer(p, () => updateDowned(dt)); if (!worldOn()) return; continue; }
+    const idle = inMenu(p) ? menuInput(p) : null; // in a menu: stand still, keep your aim, don't fire
+    asOwner(p, () => { if (p.think && !idle) p.think(dt); updatePlayer(dt); updateHold(dt); updateRevive(dt); updateGun(dt); }, idle);
+    if (!worldOn()) return;
   }
   let chrono = false;
   for (const p of G.players) if (!p.out && !p.down && asPlayer(p, () => legChrono(dt))) chrono = true;

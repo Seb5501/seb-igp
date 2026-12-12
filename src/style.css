@@ -521,6 +521,8 @@ body.inshop #toasts, body.invault #toasts { top: auto; bottom: 14px; flex-direct
 .ostats span { color: var(--mute); } .ostats b { text-align: right; font-variant-numeric: tabular-nums; }
 
 /* v9: optional missions on the HUD, armored boss bar */
+/* co-op: hit while in a menu (the game goes on) */
+body.menuhit #bench, body.menuhit #pause .panel-wrap { box-shadow: inset 0 0 0 4px #e5384b, inset 0 0 60px #e5384b88; }
 .team { margin-top: 8px; display: flex; flex-direction: column; gap: 3px; }
 .team .tm { display: flex; align-items: center; gap: 7px; font-size: 13px; color: #ece6d6; text-shadow: 0 1px 2px #000; }
 .team .tm b { min-width: 52px; font-weight: 600; border-left: 4px solid var(--pc); padding-left: 6px; }

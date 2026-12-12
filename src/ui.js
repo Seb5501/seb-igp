@@ -239,7 +239,10 @@ const UI = {
     });
   },
   startRun(g) { this.showScreen(null); $('hud').classList.remove('hidden'); newRun(g); this.dirty = true; },
-  pause() { if (G.state !== 'play') return; G.state = 'paused'; $('pause').classList.remove('hidden'); },
+  pause() { if (G.state !== 'play') return; G.state = 'paused'; $('pause').querySelector('h2').textContent = G.players.length > 1 ? 'Menu' : 'Paused'; $('pause').classList.remove('hidden'); }, // co-op: the game goes on
+  // co-op: you got hit while in a menu
+  menuHit() { document.body.classList.remove('menuhit'); void document.body.offsetWidth; document.body.classList.add('menuhit'); clearTimeout(this.mhT); this.mhT = setTimeout(() => document.body.classList.remove('menuhit'), 450); },
+  closeMenus() { if (G.state === 'inv') this.closeInv(); else if (G.state === 'shop') this.closeStation(); else if (G.state === 'paused') this.resume(); },
   resume() { $('pause').classList.add('hidden'); $('how').classList.add('hidden'); if (G.state === 'paused') G.state = 'play'; },
   dev(a) {
     if (!P) return;
@@ -1105,6 +1108,11 @@ const UI = {
     this.renderBench();
   },
 };
+// Co-op: each player has their own stall stock and visit counters. These bench fields are the player in hand's own
+// (P.shop), like G's per-player fields; the screen shows yours (outside asPlayer, P is you).
+const NOSHOP = {};
+function shopOf(p) { return p ? (p.shop || (p.shop = {})) : NOSHOP; }
+for (const k of ['fparts', 'fguns', 'supplies', 'rerolls', 'gemBuys']) Object.defineProperty(UI.bench, k, { get() { return shopOf(P)[k]; }, set(v) { shopOf(P)[k] = v; }, enumerable: true, configurable: true });
 
 // ---------------- live canvases: bench gun + title exploded view ----------------
 const TitleGun = {

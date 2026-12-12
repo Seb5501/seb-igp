@@ -6,7 +6,8 @@ Branch `multiplayer` of Seb5501/seb-igp. These are the multiplayer chat's workin
 - **Step 1** (connection test) is live at https://seb.how/igp/nettest. First friend test: no direct link, so the relay was added (main chat's decision).
 - **The relay round**: on the branch, every suite passing, ready for the main chat's review. It doesn't touch the game. Seb's setup (about 5 minutes, production only) is under "The relay" below.
 - **Step 2, round 1** ("the player" becomes a list) and **round 2** (bot teammate, targeting, teammates on screen, downed and revive): on the branch, every suite passing. Solo plays exactly as on `main` (`test/solo_same.py`).
-- **Next:** round 3 (menus don't pause in co-op; the Hideout with several players; written and its tests passing, set aside until the relay was in), then round 4 (the shared rules).
+- **Round 3** (menus don't pause co-op; the Hideout with several players): on the branch after the relay.
+- **Next:** round 4 (the shared rules).
 
 ## Decisions to confirm
 Choices made where the decisions didn't say; each is the option closest to them, and easy to change.
@@ -21,6 +22,9 @@ Choices made where the decisions didn't say; each is the option closest to them,
 - **(R2) "Whoever hurt them" lasts 4 s and only within 900 px;** otherwise an enemy goes for the nearest player standing.
 - **(R2) Bot teammates can be added at any time from the dev tools.** "Join only at the start or the Hideout" is for real players (step 3); for testing, any time is handier.
 - **(R2) Holding E to revive doesn't stop you shooting** (with a mouse it doesn't need to).
+- **(R3) In co-op, a player in a menu stands still and can be hit.** The menu flashes red when you're hit, and the pause menu is titled "Menu" instead of "Paused"; no "the game goes on" message (Seb's no-hand-holding rule). Clicking away from the window opens the menu as in solo, but doesn't pause.
+- **(R3) The van leaves when you use it, taking everyone.** No ready check yet: online (step 3) will need one, so the host can't drive off while a friend is shopping.
+- **(R3) The Hideout floor is shared:** anyone can pick up an item anyone dropped there. That's how players will hand each other parts (for the shared synergy recipe); world drops are personal (round 4).
 
 ## How to test (all suites)
 `sh test/suites.sh` builds and runs every suite one after another, one line each (logs in `/tmp/igp-suites/`); `SKIP_SOLO=1` skips the 8-minute solo comparison. `test/net.py` needs `npx wrangler dev --port 8787` running and is skipped otherwise.
@@ -40,6 +44,13 @@ When two homes can't reach each other directly (a strict network on one side, as
 2. Go to **Workers & Pages**, select **seb-igp**, then **Settings**. Under **Variables and Secrets**, select **Add**. Type **Secret**, name `TURN_KEY_ID`, value: the key ID. Select **Add variable**: type **Secret**, name `TURN_KEY_API_TOKEN`, value: the key secret. Select **Deploy**.
 3. Check it: open https://seb.how/igp/nettest/?relay=force in two windows, host in one, open the invite link in the other. The Link column should say **Relay**. Then try the normal link with the friend: if your direct link still fails, theirs will now say Relay.
 Secrets stay across deploys (pushes to `main` keep them). They aren't in any file, and the code only reads them, so nothing to paste anywhere else.
+
+## Step 2, round 3: menus don't pause co-op; the Hideout with several players (2026-12-12)
+Solo is unchanged: the inventory, the stores and the pause menu still stop the game.
+- **Co-op menus** (`worldOn`, `inMenu`, `menuInput` in `src/coop.js`): with 2+ players nothing pauses. While you're in a menu the world keeps running; you stand still (you keep your aim and don't fire, even with keys or the mouse held) and can be hit. The menu flashes red when you're hit; the pause menu is called "Menu"; going down closes your menu; if the last of you goes down while you're in one, the run-over screen replaces it. Guns now fire on their owner's own input rather than "is this screen in play", so your menu never stops a teammate's gun.
+- **The Hideout with several players:** everyone arrives together, and each player has their own stall stock and visit counters: Nico's 4 parts, Lux's 3 guns, Doc's supplies (including the one heart container per visit), the rerolls, and Madame Violet's gem price, which rises with your own buys only. These bench fields (`fparts`, `fguns`, `supplies`, `rerolls`, `gemBuys`) now forward to the player in hand's `P.shop`, the same way `G`'s per-player fields do; your screen shows yours. Lockups were already per player (round 1). The van takes everyone.
+- **Enemy guns' stats no longer depend on the player** they're after (from the main chat's review: they never get upgrades, so switching targets no longer recomputes them).
+- **Tests:** `test/mp3.py`, 13 checks: solo still pauses; in co-op the inventory and the menu don't (time runs, the bot keeps shooting), you stand still and don't fire, you can be hit and the menu flashes; going down closes your menu; a wipe shows the run-over screen; the Hideout with two players, each with their own stock; Doc's heart container and Violet's gem price per player; the van takes everyone; enemy gun stats.
 
 ## Step 2, round 2: a bot teammate, who enemies go after, teammates on screen, downed and revive (2026-12-12)
 Solo is unchanged (`test/solo_same.py`). Everything here only happens with 2+ players; try it with **Esc > Prototype dev tools > Add a bot teammate** (up to 3 bots).
