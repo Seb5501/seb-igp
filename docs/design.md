@@ -1,10 +1,12 @@
-# Illegal Gun Parts — Prototype design reference (v19)
+# Illegal Gun Parts — Prototype design reference (v19.1)
 
 Play it at https://seb.how/igp (single HTML file, keyboard + mouse). The old claude.ai artifact (https://claude.ai/artifact/1egW7J9PwjcB6MADBJkBPg) stopped at v18; since v19 rounds ship straight to seb.how.
 
 Hosted: https://seb.how/igp (the game's home since 11 Dec 2026), deployed automatically by Cloudflare (Workers Builds) from the `main` branch of GitHub repo `Seb5501/seb-igp`: the built game is `public/igp/index.html`, source in `src/`, build with `python3 build.py`. The old address seb-igp.vercel.app redirects there. The site around it, seb.how, is repo `Seb5501/seb-how`; shared conventions are in its `docs/handbook.md`. Naming convention for Seb's projects: `seb-<project>`.
 
 ## Changelog
+- **v19.1 (12 Dec 2026)**: data drives now skip a building with no free floor spot instead of dropping the drive outside, so all 4 really sit in 4 different buildings. Test fixes, no gameplay change: the v18 stragglers and supply-drop checks no longer depend on the random map (16 of 16 clean runs with four suites at once), and the old v3 screenshot script is retired.
+- **Online co-op step 1 (12 Dec 2026, not a game version)**: a connection test page at https://seb.how/igp/nettest and the room service behind it, built by the multiplayer chat. See Online co-op.
 - **v19 (playtest notes, 12 Dec 2026)**: Seb on v18: "its ok, few easy tweaks". The data drives mission stays as it is (he likes getting a synergy recipe).
   - **Uplink easier**: the ring is 30% bigger (247 px, was 190) and drains half as fast when you step out (full drain 180 s, was 90; charging still takes 38 s). Seb asked for draining at half the charging speed; it already drained slower than that (90 s vs 38 s), so taking it literally would have made it harder. We halved the existing drain instead.
   - **Supply drop fairer**: only half of each of its waves goes for the crate; the other half, and every other enemy, comes for you (v18 sent the whole wave plus anything nearby). Crate health doubled to 60.
@@ -458,6 +460,17 @@ A bot (test/playtest.py) played full runs on random starters. It explores toward
 - **v18**: 3 of 4 runs finished both stages; dry time on finished stages 0–23 s. One run still got stuck dry on stage 2 (the bot is a poor shot: up to 16 rounds per kill).
 - The bot's own fight/quiet split barely moved, because it hunts down every enemy on the map, idle stragglers included. The director-only numbers in the changelog are the cleaner measure.
 
+## Online co-op (in progress)
+Plan, decisions and costs: the walkthrough doc (https://claude.ai/artifact/8tw8Do6mS1dGbrJcrqgr7Q) and the handbook's "Plans in progress". The multiplayer chat keeps working notes in `docs/notes-multiplayer.md` on the `multiplayer` branch; this section summarises what is merged.
+- **Step 1, merged 12 Dec 2026: connection test.**
+  - **Rooms** (`worker.js`, class `Room`): one Cloudflare Durable Object per room at `wss://seb.how/igp/room/<CODE>`, inside the game's own Worker. It only introduces browsers (WebRTC signaling), hibernates between messages and stores nothing. Codes: 5 characters from 32 (no I, O, 0, 1). Limits: same-site pages only, 8 sockets, 16 KB per message, 240 messages a minute. A guest leaves the room once its direct link opens.
+  - **Browser side** (`src/net.js`): direct links only (Cloudflare STUN, no relay, per Seb), two data channels per link (unreliable for inputs and snapshots, reliable for events), ping, loss and data-rate stats, fake delay and loss, and a Web Worker clock for a host in a background tab (untested in a real hidden tab).
+  - **Test page** (`src/nettest.*` → `public/igp/nettest/`): up to 4 players with prediction, smoothing and shots as events; hits decided by host or shooter; Copy results for reporting back. Tests: `test/net.py`, 35 checks against `wrangler dev` (needs wrangler, so it runs in the multiplayer chat's workspace, not the main chat's).
+  - **Measured on one computer:** guest → host 3–4.5 KB/s; host → each guest 6 KB/s with 10 enemies, 8.5 KB/s with 20; host upload with 3 guests and 20 enemies about 25 KB/s.
+  - **Branch previews:** `wrangler.jsonc` declares the room binding again in a `previews` block, so branch previews get their own rooms.
+  - **Review notes (main chat):** on a guest's screen, a few values from the host (player colour, kill and ping numbers) go into the page without escaping; harmless among friends, but the real game in step 3 must treat everything from another player as untrusted. The same-site check stops other websites, not scripts; anyone flooding rooms could use up the free 100,000 requests a day, which only stops new rooms until midnight UTC (no bill on the free plan).
+- **Next:** Seb and a friend test step 1 from two homes. Step 2 (the game for several players, on the `multiplayer` branch) in 3–4 rounds, each reviewed and merged by the main chat.
+
 ## Enemies
 - Surround and telegraphed lunges; rat hit-and-run; burst-firing gunners and shieldbots; armed scavs fight like their gun; elemental elites; boomer chain reactions.
 - **Furniture (v12)**: inside a room, an enemy whose way is blocked by a table or shelf walks around its corners.
@@ -489,7 +502,7 @@ A bot (test/playtest.py) played full runs on random starters. It explores toward
 - Brands only make parts they can use: element chips never come from Blastwerk or Gravewood & Sons (they refuse chips), and barrels and accessories only come from brands that make that weapon type.
 
 ## Open questions / next steps
-- Tests that sometimes fail only when several suites run at once (they pass alone): v2 hold-E, leg plague, v9 "parts fence: buy", v12 Tossco aftershock.
+- Tests that sometimes fail only when several suites run at once (they pass alone): v2 hold-E, leg plague, v9 "parts fence: buy", v12 Tossco aftershock. (v18's stragglers and supply checks were made steady in v19.1.)
 - Character levels as BL2-style skill points?
 - Swap the body (keep parts, change brand)?
 - Blanks or an active ability as a Hearts-mode panic button?
