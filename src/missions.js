@@ -39,7 +39,7 @@ function missionWave(m, n, cx, cy, tag) {
     made++;
   }
 }
-function missionWaveSize() { return 2 + Math.min(3, Math.floor(G.stage / 2)) + (rnd() < .4 ? 1 : 0); }
+function missionWaveSize() { return Math.round((2 + Math.min(3, Math.floor(G.stage / 2)) + (rnd() < .4 ? 1 : 0)) * crowd()); } // co-op: bigger
 
 // ---------- supply drop: call it in with the flare, keep the crate in one piece while it unlocks ----------
 function callSupply(m) {
@@ -57,7 +57,7 @@ function supplyTick(m, dt) {
     AU.boom(1.4); G.cam.shake = Math.max(G.cam.shake, 14);
     addFx({ kind: 'ring', x: m.x, y: m.y, r: 20, R: 170, t: 0, life: .45, col: '#e8d27a' });
     near(m.x, m.y, 170, e => { if (e.boss || e.nest) return; const dx = e.x - m.x, dy = e.y - m.y, dl = Math.hypot(dx, dy) || 1; e.kx += dx / dl * 520; e.ky += dy / dl * 520; });
-    const pd = Math.hypot(P.x - m.x, P.y - m.y); if (pd < SUPPLY_R + P.r) { const k = (SUPPLY_R + P.r + 2) / (pd || 1); P.x = m.x + (P.x - m.x || 1) * k; P.y = m.y + (P.y - m.y) * k; }
+    for (const P of G.players) { const pd = Math.hypot(P.x - m.x, P.y - m.y); if (pd < SUPPLY_R + P.r) { const k = (SUPPLY_R + P.r + 2) / (pd || 1); P.x = m.x + (P.x - m.x || 1) * k; P.y = m.y + (P.y - m.y) * k; } } // the crate lands: everyone under it gets pushed out
     return;
   }
   if (m.state !== 'unlock') return;
@@ -85,21 +85,23 @@ function supplyEnd(m) { if (G.supplyOn === m) G.supplyOn = null; for (const e of
 function supplyLost(m) {
   m.state = 'lost'; supplyEnd(m); AU.boom(1); G.cam.shake = Math.max(G.cam.shake, 10);
   addFx({ kind: 'burst', x: m.x, y: m.y, t: 0, life: .5, col: '#8a7a4a', n: 16, r: 24 });
-  for (const t of ammoTypes().slice(0, 2)) { const g = G.loadout.find(q => q && q.type === t), mg = g ? stats(g).mag : 10; G.pickups.push({ kind: 'ammo', at: t, v: Math.max(1, Math.round(mg * .8)), x: m.x, y: m.y, vx: (rnd() - .5) * 160, vy: (rnd() - .5) * 160, t: 0 }); }
+  forLooters(() => { for (const t of ammoTypes().slice(0, 2)) { const g = G.loadout.find(q => q && q.type === t), mg = g ? stats(g).mag : 10; G.pickups.push({ kind: 'ammo', at: t, v: Math.max(1, Math.round(mg * .8)), x: m.x, y: m.y, vx: (rnd() - .5) * 160, vy: (rnd() - .5) * 160, t: 0 }); } }); // co-op: each player's own
   addText(m.x, m.y - 60, 'SUPPLY DROP LOST', '#ff7a5a', 1.5);
   UI.toast('The supply crate got smashed. Some ammo survived.', 'bad', 5000);
 }
 function supplyOpen(m) {
   m.state = 'done'; supplyEnd(m); AU.open();
-  for (const t of ammoTypes()) { const v = Math.round(G.ammoMax[t] * .5); for (let i = 0; i < 2; i++) G.pickups.push({ kind: 'ammo', at: t, v: Math.max(1, Math.round(v / 2)), x: m.x, y: m.y + 20, vx: (rnd() - .5) * 260, vy: (rnd() - .5) * 260, t: 0 }); }
-  for (let i = 0; i < 2; i++) G.pickups.push({ kind: 'heal', v: 12, x: m.x, y: m.y + 20, vx: (rnd() - .5) * 200, vy: (rnd() - .5) * 200, t: 0 });
+  forLooters(() => { // co-op: each player's own ammo and hearts
+    for (const t of ammoTypes()) { const v = Math.round(G.ammoMax[t] * .5); for (let i = 0; i < 2; i++) G.pickups.push({ kind: 'ammo', at: t, v: Math.max(1, Math.round(v / 2)), x: m.x, y: m.y + 20, vx: (rnd() - .5) * 260, vy: (rnd() - .5) * 260, t: 0 }); }
+    for (let i = 0; i < 2; i++) G.pickups.push({ kind: 'heal', v: 12, x: m.x, y: m.y + 20, vx: (rnd() - .5) * 200, vy: (rnd() - .5) * 200, t: 0 });
+  });
   missionReward(m, m.x, m.y + 30);
 }
 
 // ---------- data drives: four drives in four buildings, take them to the terminal ----------
 function dataTick(m, dt) {
   if (m.state === 'done') return;
-  for (const d of m.drives) if (!d.got && dist2(d.x, d.y, P.x, P.y) < 38 * 38) {
+  for (const d of m.drives) if (!d.got && anyNear(d.x, d.y, 38)) { // co-op: anyone can carry a drive
     d.got = true; m.got++; AU.loot(2);
     if (!m.found) missionFound(m);
     addText(d.x, d.y - 26, `DRIVE ${m.got}/${DATA_N}`, '#7dff9a', 1.3);
@@ -112,12 +114,15 @@ function pressTerminal(m) {
   if (m.got < DATA_N) { UI.toast(`The terminal wants all ${DATA_N} drives. You have ${m.got}.`, 'bad', 3000); AU.click(); return; }
   m.state = 'upload'; m.mt = 0; AU.install();
 }
-// the drives hold a fence's ledger: one synergy you haven't found goes into the book (a gem if you know them all)
+// the drives hold a fence's ledger: one synergy you haven't found goes into the book (a gem if you know them all).
+// Co-op: the whole group gets the same one, one nobody in the group has found if there is one (else one the fewest of
+// you have), so it's a recipe to build together.
 function dataLedger(m) {
-  const found = synFound(), left = SYN.filter(s => !found.has(s.id));
-  if (!left.length) { dropGems(m.x, m.y, 1); return null; }
-  const s = pick(left); found.add(s.id); synSave(); AU.synergy();
-  UI.toast(`The drives held a fence's ledger. New in your synergy book: ${s.name} (${synGunText(s)} + ${synPartText(s)}).`, 'syn', 9000);
+  const books = (G.players.length ? G.players : [null]).map(bookOf), have = s => books.filter(b => b.has(s.id)).length;
+  let least = books.length; for (const s of SYN) least = Math.min(least, have(s));
+  if (least >= books.length) { dropGems(m.x, m.y, 1); return null; }
+  const s = pick(SYN.filter(q => have(q) === least)); for (const b of books) b.add(s.id); synSave(); AU.synergy();
+  asPlayer(ME, () => UI.toast(`The drives held a fence's ledger. New in ${coop() ? "everyone's" : 'your'} synergy book: ${s.name} (${synGunText(s)} + ${synPartText(s)}).`, 'syn', 9000));
   return s.id;
 }
 

@@ -93,10 +93,56 @@ function camTarget() {
   return G.players.find(inStage) || G.players.find(p => !p.out) || ME;
 }
 
+// ---------------- shared rules (round 4) ----------------
+// Joining: only at the start of a run (its first JOIN_START seconds, until online play has a lobby) or in the Hideout.
+const JOIN_START = 20;
+function canJoin() { return !!G.hub || (G.stage === 1 && G.runTime < JOIN_START); }
+
+// Difficulty and enemy numbers scale with the player count the way Risk of Rain 2 does it (game.js: diffNow,
+// enemyLevelF, enemyCap, spawnTick). Players who are out still count, as RoR2 counts disconnected players. Solo: all 1.
+function nPlayers() { return Math.max(1, G.players.length); }
+function playerFactor() { return 1 + .3 * (nPlayers() - 1); } // where the difficulty coefficient starts
+function crowd() { return (nPlayers() + 1) / 2; } // the spawn director's credits: ×1.5 for two players, ×2.5 for four
+function bossPlayers() { return coop() ? Math.max(1, G.players.filter(inStage).length) : 1; } // a boss's health × players standing
+
+// Gold and gems: a coin or gem picked up by anyone goes to every player (each spends their own).
+function shareGold(v) { for (const q of G.players) q.gold += v; }
+function shareGems(v) { for (const q of G.players) q.gems += v; }
+
+// Items, ammo and hearts on the ground are personal: each player gets their own drops (rolled for them, as in solo),
+// tagged with their owner; only the owner sees and takes them. LOOT.mode = 'first' turns that back into one drop for
+// the group, first to grab it. Items players drop themselves belong to nobody (that's how you hand a teammate a part).
+const LOOT = { mode: 'personal' };
+function personal() { return coop() && LOOT.mode === 'personal'; }
+// run fn as p and tag the items, ammo and hearts it put on the ground as p's (gold and gems stay everyone's)
+function dropFor(p, fn) {
+  if (!personal()) return asPlayer(p, fn);
+  const a = G.pickups.length, b = G.loot.length, r = asPlayer(p, fn);
+  for (let i = a; i < G.pickups.length; i++) { const q = G.pickups[i]; if (q.kind === 'ammo' || q.kind === 'heal') q.own = p; }
+  for (let i = b; i < G.loot.length; i++) G.loot[i].own = p;
+  return r;
+}
+// a drop everyone gets their own of (kills, gun boxes, lockers, crates, missions, bosses); solo: just fn()
+function forLooters(fn) {
+  if (!personal()) return fn();
+  for (const p of G.players) if (!p.out) dropFor(p, fn);
+}
+const canTake = (o, p) => !o.own || o.own === p; // p may take it (and this screen draws it, for p = ME)
+
+// is any player still standing within r of (x, y)? (solo: you, as before)
+function anyNear(x, y, r) {
+  if (!coop()) return dist2(x, y, P.x, P.y) < r * r;
+  for (const p of G.players) if (inStage(p) && dist2(x, y, p.x, p.y) < r * r) return true;
+  return false;
+}
+// each player's synergy book: yours is kept between runs (synergy.js); a bot's starts empty each run
+function bookOf(p) { return !p || p.local ? synFound() : (p.book || (p.book = new Set())); }
+
 // ---------------- bot teammates (dev tools) ----------------
 const BOT_NAMES = ['Rook', 'Vex', 'Moss'];
 function addBot() {
   if (!ME || G.players.length >= 4 || G.state === 'title' || G.state === 'starter') return null;
+  if (!canJoin()) { UI.toast('Teammates join at the start of a run or in the Hideout.', 'bad', 3500); return null; }
   const seat = G.players.length;
   const p = mkPlayer({ name: BOT_NAMES[seat - 1] || 'Bot', bot: true, col: PLAYER_COLS[seat], seat });
   p.think = botThink;

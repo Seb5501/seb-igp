@@ -2125,22 +2125,23 @@ function seatOffset(i) { if (!i) return { x: 0, y: 0 }; const a = -Math.PI / 2 +
 
 const runMin = () => G.runTime / 60;
 // difficulty coefficient: coeff = (1 + minutes × 0.1012) × 1.15^stagesCompleted
-function diffNow() { return (1 + runMin() * 0.1012) * Math.pow(1.15, G.stage - 1); }
+// Co-op (Risk of Rain 2's player scaling): coeff = (1 + 0.3 × (players − 1) + minutes × 0.1012 × players^0.2) × 1.15^stages
+function diffNow() { return (playerFactor() + runMin() * 0.1012 * Math.pow(nPlayers(), .2)) * Math.pow(1.15, G.stage - 1); }
 // Easier difficulty (low coeff) = smaller waves and a softer WANTED target; both reach full strength around Very Hard.
 // how many enemies may be alive at once: 12 on fresh Easy, +8 per difficulty step, 48 at most.
 // While you're at the cap the director keeps (up to a limit of) its credits, and the longer it has
 // been capped the likelier its next spawn is an elite, so thinning the crowd brings tougher ones.
-function enemyCap(d = diffNow()) { return Math.round(clamp(9 + 6 * (d - 1), 9, 40)); } // v18: 9 on fresh Easy (was 12), 40 at most (was 48)
+function enemyCap(d = diffNow()) { return Math.round(clamp((9 + 6 * (d - playerFactor())) * crowd(), 9, 40)); } // co-op: × the director's crowd factor, 40 still at most // v18: 9 on fresh Easy (was 12), 40 at most (was 48)
 // enemies that count toward the cap (the boss, the scav den and range dummies don't)
 function enemiesAlive() { let n = 0; for (const e of G.enemies) if (!e.dead && !e.boss && !e.dummy && !e.nest) n++; return n; }
 // how many more may spawn right now: every spawner (director, missions, boss summons, WANTED) asks first
 function capRoom() { return Math.max(0, enemyCap() - enemiesAlive()); }
 // this stage's boss: health + shield at the current level (the WANTED target is sized against it)
-function bossTotalHp() { const def = bossForStage(), lv = enemyLevelF(), hpS = Math.pow(LEVEL_GROWTH, lv - 1) * (1 + .15 * (G.stage - 1)); return (def.hp + def.shield) * hpS * 2; }
+function bossTotalHp() { const def = bossForStage(), lv = enemyLevelF(), hpS = Math.pow(LEVEL_GROWTH, lv - 1) * (1 + .15 * (G.stage - 1)) * bossPlayers(); return (def.hp + def.shield) * hpS * 2; }
 function waveScale(d) { return clamp(.5 + .17 * (d - 1), .5, 1); }
 function wantedHpMul(d) { return clamp(.4 + .02 * (d - 1), .4, .5); } // WANTED health as a share of this stage's boss (v17: a third early; v18: 40% so it stays above the tougher elites, half late)
-// enemy level = 1 + (coeff − 1) / 0.33
-function enemyLevelF() { return 1 + (diffNow() - 1) / 0.33; }
+// enemy level = 1 + (coeff − 1) / 0.33 (co-op: coeff − the player factor, so enemies still start at level 1)
+function enemyLevelF() { return 1 + (diffNow() - playerFactor()) / 0.33; }
 function enemyLevel() { return Math.floor(enemyLevelF()); }
 function itemLevel() { return Math.max(1, enemyLevel()); }
 function luckNow() { return .03 * (G.stage - 1); }
@@ -2356,7 +2357,7 @@ function openChest(ch) {
   G.gold -= ch.cost; ch.open = true; G.stats.chests++; AU.open(); if (ch.cost) UI.goldFx(-ch.cost);
   addFx({ kind: 'ring', x: ch.x, y: ch.y, r: 10, R: 60, t: 0, life: .4, col: '#f3c544' });
   const L = luckNow(), lv = itemLevel();
-  switch (ch.kind) {
+  forLooters(() => { switch (ch.kind) { // a gun box gives every player their own gun (co-op)
     case 'gun': dropLoot(makeGun({ level: lv, luck: L, pool: 'crate' }), ch.x, ch.y); break;
     case 'brand': dropLoot(makeGun({ level: lv, luck: L, pool: 'brand', brand: ch.brand, matchChance: .75 }), ch.x, ch.y); break;
     case 'ammo': for (const t of TYPE_IDS) G.ammo[t] = Math.min(G.ammoMax[t], G.ammo[t] + Math.round(G.ammoMax[t] * .5)); addText(P.x, P.y - 30, '+AMMO', '#e8d27a', 1.3); break;
@@ -2364,13 +2365,13 @@ function openChest(ch) {
     case 'black':
       dropLoot(makeGun({ level: lv, luck: L, pool: 'black' }), ch.x, ch.y);
       break;
-  }
+  } });
 }
 function buyOffer(ch, of) {
   if (G.gold < ch.cost) { UI.toast('Need ' + ch.cost + ' gold', 'bad'); AU.click(); return; }
   G.gold -= ch.cost; ch.open = true; G.stats.chests++; AU.open(); UI.goldFx(-ch.cost);
   for (const o of ch.offers) {
-    if (o === of) { G.loot.push({ item: o.item, x: o.x, y: o.y, vx: 0, vy: 30, z: 10, vz: 120, t: 0 }); }
+    if (o === of) dropFor(P, () => G.loot.push({ item: o.item, x: o.x, y: o.y, vx: 0, vy: 30, z: 10, vz: 120, t: 0 })); // what you bought is yours
     else addFx({ kind: 'poof', x: o.x, y: o.y, t: 0, life: .4, col: '#888' });
     o.gone = true;
   }
@@ -2428,14 +2429,14 @@ function spawnTick(dt) {
   // The spawn director works in waves: a quiet trickle while you explore, then a wave rolls in from one
   // side (sometimes two). Once you've thinned it out there's a clear stretch before the next one builds.
   // Nothing on screen announces it.
-  const base = .34 * d * (1 + G.stageTime / 300), W = G.pace || (G.pace = { phase: 'calm', t: 12 + rnd() * 8, n: 0 });
+  const base = .34 * d * (1 + G.stageTime / 300) * crowd(), W = G.pace || (G.pace = { phase: 'calm', t: 12 + rnd() * 8, n: 0 });
   let inWave = false;
   if (bossOn) G.credits += dt * base * .45;
   else {
     W.t -= dt;
     if (W.phase === 'calm') {
       G.credits += dt * base * .05; // a thin trickle (v18: half of v10's)
-      if (W.t <= 0) { W.phase = 'wave'; W.n++; W.full = W.budget = (7 + 1.2 * Math.min(W.n, 6)) * d * (1 + G.stageTime / 420) * waveScale(d) * WAVE_K; W.size = 0; W.a = rnd() * Math.PI * 2; W.a2 = W.n > 1 && rnd() < .3 ? W.a + Math.PI * (.6 + rnd() * .8) : null; }
+      if (W.t <= 0) { W.phase = 'wave'; W.n++; W.full = W.budget = (7 + 1.2 * Math.min(W.n, 6)) * d * (1 + G.stageTime / 420) * waveScale(d) * WAVE_K * crowd(); W.size = 0; W.a = rnd() * Math.PI * 2; W.a2 = W.n > 1 && rnd() < .3 ? W.a + Math.PI * (.6 + rnd() * .8) : null; }
     } else if (W.phase === 'wave') {
       const k = Math.min(W.budget, W.full / 6 * dt); W.budget -= k; G.credits += k; inWave = true;
       if (W.budget <= 0 && G.credits < 1) { W.phase = 'fight'; W.t = 45; G.credits = 0; }
@@ -2447,7 +2448,7 @@ function spawnTick(dt) {
   let alive = enemiesAlive();
   const cap = enemyCap(d), capped = alive >= cap;
   G.capT = capped ? (G.capT || 0) + dt : Math.max(0, (G.capT || 0) - dt * 2);
-  G.credits = Math.min(G.credits, 10 + 6 * d);
+  G.credits = Math.min(G.credits, (10 + 6 * d) * crowd());
   const effT = G.stage > 1 ? 9999 : G.stageTime;
   const pool = Object.keys(ENEMIES).filter(k => ENEMIES[k].minStage <= G.stage && ENEMIES[k].minT <= effT);
   let guard = 6;
@@ -2480,11 +2481,13 @@ function killEnemy(e, o = {}) {
     const tot = Math.max(1, Math.round(e.gold * gs * (.85 + rnd() * .3)));
     const n = Math.min(4, 1 + (tot > 10 ? 2 : tot > 5 ? 1 : 0));
     for (let i = 0; i < n; i++) G.pickups.push({ kind: 'gold', v: Math.max(1, Math.round(tot / n)), x: e.x, y: e.y, vx: (rnd() - .5) * 160, vy: (rnd() - .5) * 160, t: 0 });
-    if (rnd() < (e.elite ? .1 : G.hearts ? .006 : .02)) G.pickups.push({ kind: 'heal', v: 12, x: e.x, y: e.y, vx: 0, vy: 0, t: 0 });
     const lootCh = e.elite ? (b && b.fx && b.fx.lucky ? 1 : .3) : .015;
-    if (rnd() < lootCh) dropLoot(randomLoot({ gunChance: e.elite ? .6 : .5, pool: e.elite ? 'elite' : 'world' }), e.x, e.y);
+    forLooters(() => { // co-op: every player rolls their own heart and item drop
+      if (rnd() < (e.elite ? .1 : G.hearts ? .006 : .02)) G.pickups.push({ kind: 'heal', v: 12, x: e.x, y: e.y, vx: 0, vy: 0, t: 0 });
+      if (rnd() < lootCh) dropLoot(randomLoot({ gunChance: e.elite ? .6 : .5, pool: e.elite ? 'elite' : 'world' }), e.x, e.y);
+    });
     if (e.elite && !e.wanted && rnd() < .25) dropGems(e.x, e.y, 1);
-    lowAmmoDrop(e);
+    forLooters(() => lowAmmoDrop(e));
   }
   if (e.id === 'boomer' && e.primed && !e.blown) boomerBlast(e);
   addFx({ kind: 'burst', x: e.x, y: e.y, t: 0, life: .35, col: e.D ? e.D.col : '#fff', n: e.elite ? 14 : 7, r: e.r });
@@ -3109,6 +3112,7 @@ function summonBoss() {
     speed: def.speed, dmg: 14 * Math.pow(1.08, lv - 1), hpType: def.hpType, ai: 'boss', atkCd: 0, slow: 0, slowT: 0, burn: null, corr: null, slagT: 0, statusT: 0, dotT: 0, flash: 0,
     kx: 0, ky: 0, shT: 0, t: 0, gold: 0, xp: 60, mode: 'idle', atkT: 2, mt: 0, ai_i: 0, spin: 0, alpha: 1,
   };
+  if (coop()) { const k = bossPlayers(); e.hp *= k; e.shield *= k; } // co-op: × players standing (RoR2's teleporter bosses)
   e.maxHp = e.hp; e.maxShield = e.shield;
   bossSetup(e);
   G.enemies.push(e); G.boss = e; G.portal.state = 'boss'; for (const p of G.players) p.bossHit = false;
@@ -3176,9 +3180,11 @@ function bossDied(e) {
   G.portal.state = 'open';
   addFx({ kind: 'boom', x: e.x, y: e.y, R: 160, t: 0, life: .6, col: '#ffcf3a' }); G.cam.shake = 16; AU.boom(2);
   const L = luckNow(), lv = itemLevel();
-  dropLoot(makeGun({ level: lv, luck: L, pool: 'boss' }), e.x, e.y, 1.6);
-  // 5% boss legendary, so stage 1 legendaries stay rare
-  if (rnd() < .05) { dropLoot(makeGun({ level: lv, rarity: 4 }), e.x, e.y, 1.6); UI.toast('Something legendary hit the floor...', 'tip', 6000); }
+  forLooters(() => { // co-op: a boss gun each, and each player's own 5% legendary roll
+    dropLoot(makeGun({ level: lv, luck: L, pool: 'boss' }), e.x, e.y, 1.6);
+    // 5% boss legendary, so stage 1 legendaries stay rare
+    if (rnd() < .05) { dropLoot(makeGun({ level: lv, rarity: 4 }), e.x, e.y, 1.6); UI.toast('Something legendary hit the floor...', 'tip', 6000); }
+  });
   // a heart container only for a boss fight with no damage taken (armor counts)
   if (G.hearts) for (const p of G.players) if (!p.out) asPlayer(p, () => { // each player who took no damage gets one
     if (!G.bossHit && !P.down) { P.maxHearts += 2; P.hearts = Math.min(P.maxHearts, P.hearts + 2); addText(P.x, P.y - 40, 'FLAWLESS! +1 HEART CONTAINER', '#ff6a7a', 1.4); UI.toast('Flawless boss kill: +1 heart container', 'tip', 6000); }
@@ -3255,7 +3261,8 @@ function updatePlayer(dt) {
 // ---------------- pickups / loot ----------------
 function updatePickups(dt) {
   for (const p of G.pickups) {
-    const q = nearestPlayer(p.x, p.y);
+    const q = p.own || nearestPlayer(p.x, p.y); // co-op: your ammo and hearts only come to you
+    if (q && (q.down || q.out)) continue;
     if (q === P) pickupStep(p, dt); else asPlayer(q, () => pickupStep(p, dt));
   }
   G.pickups = G.pickups.filter(p => !p.dead);
@@ -3273,8 +3280,8 @@ function pickupStep(p, dt) {
     if (d < P.r + 8 && p.t > .2 && !full) {
       p.dead = true;
       if (p.kind === 'ammo') { G.ammo[p.at] = Math.min(G.ammoMax[p.at], G.ammo[p.at] + p.v); addText(P.x, P.y - 22, '+' + p.v + ' ' + AMMO[p.at].label, AMMO[p.at].col, .9); AU.coin(); }
-      if (p.kind === 'gold') { G.gold += p.v; G.stats.gold += p.v; AU.coin(); }
-      else if (p.kind === 'gem') { G.gems += p.v; G.stats.gems += p.v; addText(P.x, P.y - 26, '+' + p.v + ' GEM', '#c991ff', 1.1); AU.loot(3); UI.gemFx(p.v); }
+      if (p.kind === 'gold') { if (coop()) shareGold(p.v); else G.gold += p.v; G.stats.gold += p.v; AU.coin(); } // co-op: everyone gets it
+      else if (p.kind === 'gem') { if (coop()) shareGems(p.v); else G.gems += p.v; G.stats.gems += p.v; addText(P.x, P.y - 26, '+' + p.v + ' GEM', '#c991ff', 1.1); AU.loot(3); asPlayer(ME, () => UI.gemFx(p.v)); }
       else if (p.kind === 'heal') { if (G.hearts) { P.hearts = Math.min(P.maxHearts, P.hearts + 1); addText(P.x, P.y - 24, '+½ HEART', '#ff6a7a'); } else { P.hp = Math.min(P.maxHp, P.hp + P.maxHp * .1); addText(P.x, P.y - 24, '+HP', '#6dff8a'); } }
     }
   }
@@ -3295,8 +3302,8 @@ function findInteract() {
   if (G.players.length > 1) { const q = downedNear(P.x, P.y); if (q) return { kind: 'revive', q }; }
   let best = null, bd = 1e12;
   const consider = (d, max, obj) => { if (d < max * max && d < bd) { bd = d; best = obj; } };
-  if (G.hub) { for (const L of G.loot) if (!L.dead && L.t > .35) consider(dist2(L.x, L.y, P.x, P.y) * .6, 58, { kind: 'loot', L }); for (const s of G.stations) consider(dist2(s.x, s.y, P.x, P.y), s.r, { kind: 'station', s }); return best; }
-  for (const L of G.loot) if (!L.dead && L.t > .35) consider(dist2(L.x, L.y, P.x, P.y), 58, { kind: 'loot', L });
+  if (G.hub) { for (const L of G.loot) if (!L.dead && L.t > .35 && canTake(L, P)) consider(dist2(L.x, L.y, P.x, P.y) * .6, 58, { kind: 'loot', L }); for (const s of G.stations) consider(dist2(s.x, s.y, P.x, P.y), s.r, { kind: 'station', s }); return best; }
+  for (const L of G.loot) if (!L.dead && L.t > .35 && canTake(L, P)) consider(dist2(L.x, L.y, P.x, P.y), 58, { kind: 'loot', L });
   for (const l of G.lootables) if (!l.open && dist2(l.x, l.y, P.x, P.y) < 60 * 60 && !wallBetween(P.x, P.y, l.x, l.y)) consider(dist2(l.x, l.y, P.x, P.y), 60, { kind: 'lootable', l });
   for (const m of G.missions) {
     if (m.type === 'bounty' && m.state === 'idle') consider(dist2(m.x, m.y, P.x, P.y), 85, { kind: 'beacon', m });
@@ -3415,7 +3422,7 @@ function update(dt) {
   updateVictory(dt);
   if (G.hub) hubUpdate(dt);
   updatePickups(dt);
-  for (const p of G.players) if (!p.out && !p.down) asPlayer(p, () => ammoSafety(dt));
+  for (const p of G.players) if (!p.out && !p.down) dropFor(p, () => ammoSafety(dt)); // the pity box is yours
   missionTick(dt);
   for (const p of G.players) if (!p.out && !p.down) asOwner(p, () => curseUpdate(dt));
   if (G.obsDirty) { G.obstacles = G.obstacles.filter(o => !o.dead); G.obsDirty = false; }
@@ -4157,8 +4164,10 @@ function wantedKilled(e) {
   const W = G.wanted; if (!W || W.done) return;
   W.done = true; W.e = null; G.stats.bounties = (G.stats.bounties || 0) + 1;
   dropGems(e.x, e.y, 2);
-  dropLoot(makeGun({ level: itemLevel(), luck: luckNow() + .1, floor: 2, pool: 'elite' }), e.x, e.y, 1.3);
-  dropLoot(makePart({ luck: luckNow(), pool: 'market' }), e.x, e.y, 1.3);
+  forLooters(() => { // co-op: a gun and a part each
+    dropLoot(makeGun({ level: itemLevel(), luck: luckNow() + .1, floor: 2, pool: 'elite' }), e.x, e.y, 1.3);
+    dropLoot(makePart({ luck: luckNow(), pool: 'market' }), e.x, e.y, 1.3);
+  });
   for (let i = 0; i < 8; i++) G.pickups.push({ kind: 'gold', v: Math.round(W.bounty / 8), x: e.x, y: e.y, vx: (rnd() - .5) * 360, vy: (rnd() - .5) * 360, t: 0 });
   addText(e.x, e.y - 50, 'BOUNTY COLLECTED', '#ffcf3a', 1.5);
   UI.toast(`Bounty collected: ${W.name}`, 'tip', 5000);
@@ -4308,7 +4317,7 @@ function bossDrops(e) {
   }
   if (e.D.final && !G.won) {
     G.won = true; G.victoryT = 2.8;
-    for (let i = 0; i < 2; i++) dropLoot(makeGun({ level: itemLevel(), luck: luckNow(), pool: 'black' }), e.x, e.y, 1.6);
+    forLooters(() => { for (let i = 0; i < 2; i++) dropLoot(makeGun({ level: itemLevel(), luck: luckNow(), pool: 'black' }), e.x, e.y, 1.6); });
   }
 }
 function updateVictory(dt) {
@@ -4586,6 +4595,8 @@ function needs() {
 }
 // a small handout that leans toward what you need: health when you're hurt, ammo when you're low,
 // gold and gems when you're doing fine. Priorities, not rules: anything can still come out.
+// Co-op: what kind comes out follows the opener's needs; gold and gems are everyone's anyway, and a part, ammo or a
+// heart comes out once for each player (their own, rolled for them).
 function smallLoot(x, y, locker) {
   const N = needs(), cs = costScale(), types = ammoTypes();
   const w = {
@@ -4597,13 +4608,16 @@ function smallLoot(x, y, locker) {
   };
   const keys = Object.keys(w), k = keys[windex(keys.map(q => w[q]))];
   if (k === 'gem') { dropGems(x, y, 1); return; }
-  if (k === 'part') { dropLoot(makePart({ luck: luckNow(), pool: 'crate' }), x, y, .6); return; }
+  if (k === 'part') { forLooters(() => dropLoot(makePart({ luck: luckNow(), pool: 'crate' }), x, y, .6)); return; }
   if (k === 'ammo') {
-    const t = N.ammoType && rnd() < .75 ? N.ammoType : pick(types), g = G.loadout.find(q => q && q.type === t), m = g ? stats(g).mag : 10;
-    G.pickups.push({ kind: 'ammo', at: t, v: Math.max(1, Math.round(m * (.35 + rnd() * .35))), x, y, vx: (rnd() - .5) * 120, vy: (rnd() - .5) * 120, t: 0 });
+    forLooters(() => {
+      const N2 = coop() ? needs() : N, ty = coop() ? ammoTypes() : types; if (!ty.length) return;
+      const t = N2.ammoType && rnd() < .75 ? N2.ammoType : pick(ty), g = G.loadout.find(q => q && q.type === t), m = g ? stats(g).mag : 10;
+      G.pickups.push({ kind: 'ammo', at: t, v: Math.max(1, Math.round(m * (.35 + rnd() * .35))), x, y, vx: (rnd() - .5) * 120, vy: (rnd() - .5) * 120, t: 0 });
+    });
     return;
   }
-  if (k === 'heal') { G.pickups.push({ kind: 'heal', v: 12, x, y, vx: (rnd() - .5) * 120, vy: (rnd() - .5) * 120, t: 0 }); return; }
+  if (k === 'heal') { forLooters(() => G.pickups.push({ kind: 'heal', v: 12, x, y, vx: (rnd() - .5) * 120, vy: (rnd() - .5) * 120, t: 0 })); return; }
   const tot = Math.max(3, Math.round((6 + rnd() * 10) * cs * (locker ? 1.4 : 1))), n = 3;
   for (let i = 0; i < n; i++) G.pickups.push({ kind: 'gold', v: Math.max(1, Math.round(tot / n)), x, y, vx: (rnd() - .5) * 160, vy: (rnd() - .5) * 160, t: 0 });
 }
@@ -4616,12 +4630,14 @@ function genBreakables() {
 function breakCrate(o) {
   if (o.dead) return; o.dead = true; G.obsDirty = true; AU.open();
   addFx({ kind: 'burst', x: o.x, y: o.y, t: 0, life: .35, col: o.kind === 'bammo' ? '#e8d27a' : '#ff6a7a', n: 10, r: 14 });
-  if (o.kind === 'bhealth') { for (let i = 0; i < 2; i++) G.pickups.push({ kind: 'heal', v: 12, x: o.x, y: o.y, vx: (rnd() - .5) * 140, vy: (rnd() - .5) * 140, t: 0 }); return; }
-  const types = ammoTypes(), cur = curGun();
-  const order = cur ? [cur.type, ...types.filter(t => t !== cur.type)] : types;
-  order.slice(0, 2).forEach((t, i) => {
-    const g = G.loadout.find(q => q && q.type === t), m = g ? stats(g).mag : 10;
-    G.pickups.push({ kind: 'ammo', at: t, v: Math.max(1, Math.round(m * (i ? .6 : 1.2))), x: o.x, y: o.y, vx: (rnd() - .5) * 140, vy: (rnd() - .5) * 140, t: 0 });
+  if (o.kind === 'bhealth') { forLooters(() => { for (let i = 0; i < 2; i++) G.pickups.push({ kind: 'heal', v: 12, x: o.x, y: o.y, vx: (rnd() - .5) * 140, vy: (rnd() - .5) * 140, t: 0 }); }); return; }
+  forLooters(() => { // co-op: each player's own ammo, for their own guns
+    const types = ammoTypes(), cur = curGun();
+    const order = cur ? [cur.type, ...types.filter(t => t !== cur.type)] : types;
+    order.slice(0, 2).forEach((t, i) => {
+      const g = G.loadout.find(q => q && q.type === t), m = g ? stats(g).mag : 10;
+      G.pickups.push({ kind: 'ammo', at: t, v: Math.max(1, Math.round(m * (i ? .6 : 1.2))), x: o.x, y: o.y, vx: (rnd() - .5) * 140, vy: (rnd() - .5) * 140, t: 0 });
+    });
   });
 }
 
@@ -4688,21 +4704,21 @@ function missionTick(dt) {
   if (!G.missions || G.hub) return;
   for (const m of G.missions) {
     m.t += dt;
-    if (!m.found && (dist2(m.x, m.y, P.x, P.y) < 560 * 560 || onScreen(m.x, m.y, -40))) missionFound(m);
+    if (!m.found && (anyNear(m.x, m.y, 560) || onScreen(m.x, m.y, -40))) missionFound(m);
     missionTickV18(m, dt);
     if (m.type === 'bounty' && m.state !== 'done' && G.wanted && G.wanted.done) { m.state = 'done'; }
     if (m.type === 'hold' && m.state !== 'done') holdTick(m, dt);
   }
   // the portal hides until you find it
   const p = G.portal;
-  if (p && !p.found && (dist2(p.x, p.y, P.x, P.y) < 520 * 520 || onScreen(p.x, p.y, -60))) {
+  if (p && !p.found && (anyNear(p.x, p.y, 520) || onScreen(p.x, p.y, -60))) {
     p.found = true; AU.portal();
     UI.toast('You found the portal. It stays on your minimap now.', 'tip', 5000);
   }
 }
 const HOLD_R = 247, HOLD_TIME = 38, HOLD_DRAIN = 180; // v19: ring 30% bigger, drains half as fast (full drain 180 s)
 function holdTick(m, dt) {
-  const inside = dist2(m.x, m.y, P.x, P.y) < HOLD_R * HOLD_R;
+  const inside = anyNear(m.x, m.y, HOLD_R); // co-op: anyone in the ring charges it
   if (m.state === 'idle') { if (inside) { m.state = 'active'; m.waveT = 1.5; UI.toast('Uplink charging. Stay in the ring.', 'tip', 4000); AU.boss(); } return; }
   m.inside = inside;
   m.charge = clamp(m.charge + (inside ? dt / HOLD_TIME : -dt / HOLD_DRAIN), 0, 1);
@@ -4710,7 +4726,7 @@ function holdTick(m, dt) {
   if (m.waveT <= 0) { // waves come at the uplink from every side
     m.waveT = 5.5 + rnd() * 2;
     const pool = ['scav', 'scav', 'rat', 'gunner', ...(G.stage > 1 || G.stageTime > 50 ? ['bruiser', 'boomer'] : [])];
-    const n = 2 + Math.min(3, Math.floor(G.stage / 2)) + (rnd() < .4 ? 1 : 0);
+    const n = Math.round((2 + Math.min(3, Math.floor(G.stage / 2)) + (rnd() < .4 ? 1 : 0)) * crowd()); // co-op: bigger waves
     for (let i = 0; i < n && capRoom() > 0; i++) {
       const a = rnd() * Math.PI * 2, R = 650 + rnd() * 150;
       const x = clamp(m.x + Math.cos(a) * R, 40, WORLD - 40), y = clamp(m.y + Math.sin(a) * R, 40, WORLD - 40);
@@ -4742,19 +4758,23 @@ function nestDied(e) {
   G.cam.shake = Math.max(G.cam.shake, 10);
   missionReward(m, e.x, e.y);
 }
+// gems and gold are everyone's; the items come out once for each player (co-op), rolled for them
 function missionReward(m, x, y) {
   dropGems(x, y, m.type === 'vault' ? 3 : 2);
-  if (m.type === 'supply') dropLoot(makeGun({ level: itemLevel(), luck: luckNow() + .1, floor: 2, pool: 'elite' }), x, y, 1.3);
-  if (m.type === 'data') dropLoot(makePart({ luck: luckNow() + .1, floor: 2, pool: 'market' }), x, y, 1.3);
-  if (m.type === 'vault') { dropLoot(makeGun({ level: itemLevel(), luck: luckNow() + .15, pool: 'black' }), x, y, 1.4); dropLoot(makePart({ luck: luckNow() + .1, floor: 2, pool: 'market' }), x, y, 1.3); }
-  if (m.type === 'hold') dropLoot(makeGun({ level: itemLevel(), luck: luckNow() + .1, floor: 2, pool: 'elite' }), x, y, 1.3);
-  if (m.type === 'nest') { dropLoot(makePart({ luck: luckNow() + .1, floor: 2, pool: 'market' }), x, y, 1.3); dropLoot(makeGun({ level: itemLevel(), luck: luckNow(), floor: 1, pool: 'crate' }), x, y, 1.3); }
+  forLooters(() => missionItems(m, x, y));
   const tot = Math.round(60 * costScale());
   for (let i = 0; i < 8; i++) G.pickups.push({ kind: 'gold', v: Math.round(tot / 8), x, y, vx: (rnd() - .5) * 360, vy: (rnd() - .5) * 360, t: 0 });
   G.stats.missions = (G.stats.missions || 0) + 1;
   addText(x, y - 60, 'MISSION COMPLETE', MISSION_INFO[m.type].col, 1.5);
   UI.toast(`Mission complete: ${MISSION_INFO[m.type].name}. Rewards dropped.`, 'tip', 5000);
   AU.lvl();
+}
+function missionItems(m, x, y) {
+  if (m.type === 'supply') dropLoot(makeGun({ level: itemLevel(), luck: luckNow() + .1, floor: 2, pool: 'elite' }), x, y, 1.3);
+  if (m.type === 'data') dropLoot(makePart({ luck: luckNow() + .1, floor: 2, pool: 'market' }), x, y, 1.3);
+  if (m.type === 'vault') { dropLoot(makeGun({ level: itemLevel(), luck: luckNow() + .15, pool: 'black' }), x, y, 1.4); dropLoot(makePart({ luck: luckNow() + .1, floor: 2, pool: 'market' }), x, y, 1.3); }
+  if (m.type === 'hold') dropLoot(makeGun({ level: itemLevel(), luck: luckNow() + .1, floor: 2, pool: 'elite' }), x, y, 1.3);
+  if (m.type === 'nest') { dropLoot(makePart({ luck: luckNow() + .1, floor: 2, pool: 'market' }), x, y, 1.3); dropLoot(makeGun({ level: itemLevel(), luck: luckNow(), floor: 1, pool: 'crate' }), x, y, 1.3); }
 }
 function pressBeacon(m) {
   const W = G.wanted; if (!W || m.state !== 'idle') return;
@@ -4945,7 +4965,7 @@ function missionWave(m, n, cx, cy, tag) {
     made++;
   }
 }
-function missionWaveSize() { return 2 + Math.min(3, Math.floor(G.stage / 2)) + (rnd() < .4 ? 1 : 0); }
+function missionWaveSize() { return Math.round((2 + Math.min(3, Math.floor(G.stage / 2)) + (rnd() < .4 ? 1 : 0)) * crowd()); } // co-op: bigger
 
 // ---------- supply drop: call it in with the flare, keep the crate in one piece while it unlocks ----------
 function callSupply(m) {
@@ -4963,7 +4983,7 @@ function supplyTick(m, dt) {
     AU.boom(1.4); G.cam.shake = Math.max(G.cam.shake, 14);
     addFx({ kind: 'ring', x: m.x, y: m.y, r: 20, R: 170, t: 0, life: .45, col: '#e8d27a' });
     near(m.x, m.y, 170, e => { if (e.boss || e.nest) return; const dx = e.x - m.x, dy = e.y - m.y, dl = Math.hypot(dx, dy) || 1; e.kx += dx / dl * 520; e.ky += dy / dl * 520; });
-    const pd = Math.hypot(P.x - m.x, P.y - m.y); if (pd < SUPPLY_R + P.r) { const k = (SUPPLY_R + P.r + 2) / (pd || 1); P.x = m.x + (P.x - m.x || 1) * k; P.y = m.y + (P.y - m.y) * k; }
+    for (const P of G.players) { const pd = Math.hypot(P.x - m.x, P.y - m.y); if (pd < SUPPLY_R + P.r) { const k = (SUPPLY_R + P.r + 2) / (pd || 1); P.x = m.x + (P.x - m.x || 1) * k; P.y = m.y + (P.y - m.y) * k; } } // the crate lands: everyone under it gets pushed out
     return;
   }
   if (m.state !== 'unlock') return;
@@ -4991,21 +5011,23 @@ function supplyEnd(m) { if (G.supplyOn === m) G.supplyOn = null; for (const e of
 function supplyLost(m) {
   m.state = 'lost'; supplyEnd(m); AU.boom(1); G.cam.shake = Math.max(G.cam.shake, 10);
   addFx({ kind: 'burst', x: m.x, y: m.y, t: 0, life: .5, col: '#8a7a4a', n: 16, r: 24 });
-  for (const t of ammoTypes().slice(0, 2)) { const g = G.loadout.find(q => q && q.type === t), mg = g ? stats(g).mag : 10; G.pickups.push({ kind: 'ammo', at: t, v: Math.max(1, Math.round(mg * .8)), x: m.x, y: m.y, vx: (rnd() - .5) * 160, vy: (rnd() - .5) * 160, t: 0 }); }
+  forLooters(() => { for (const t of ammoTypes().slice(0, 2)) { const g = G.loadout.find(q => q && q.type === t), mg = g ? stats(g).mag : 10; G.pickups.push({ kind: 'ammo', at: t, v: Math.max(1, Math.round(mg * .8)), x: m.x, y: m.y, vx: (rnd() - .5) * 160, vy: (rnd() - .5) * 160, t: 0 }); } }); // co-op: each player's own
   addText(m.x, m.y - 60, 'SUPPLY DROP LOST', '#ff7a5a', 1.5);
   UI.toast('The supply crate got smashed. Some ammo survived.', 'bad', 5000);
 }
 function supplyOpen(m) {
   m.state = 'done'; supplyEnd(m); AU.open();
-  for (const t of ammoTypes()) { const v = Math.round(G.ammoMax[t] * .5); for (let i = 0; i < 2; i++) G.pickups.push({ kind: 'ammo', at: t, v: Math.max(1, Math.round(v / 2)), x: m.x, y: m.y + 20, vx: (rnd() - .5) * 260, vy: (rnd() - .5) * 260, t: 0 }); }
-  for (let i = 0; i < 2; i++) G.pickups.push({ kind: 'heal', v: 12, x: m.x, y: m.y + 20, vx: (rnd() - .5) * 200, vy: (rnd() - .5) * 200, t: 0 });
+  forLooters(() => { // co-op: each player's own ammo and hearts
+    for (const t of ammoTypes()) { const v = Math.round(G.ammoMax[t] * .5); for (let i = 0; i < 2; i++) G.pickups.push({ kind: 'ammo', at: t, v: Math.max(1, Math.round(v / 2)), x: m.x, y: m.y + 20, vx: (rnd() - .5) * 260, vy: (rnd() - .5) * 260, t: 0 }); }
+    for (let i = 0; i < 2; i++) G.pickups.push({ kind: 'heal', v: 12, x: m.x, y: m.y + 20, vx: (rnd() - .5) * 200, vy: (rnd() - .5) * 200, t: 0 });
+  });
   missionReward(m, m.x, m.y + 30);
 }
 
 // ---------- data drives: four drives in four buildings, take them to the terminal ----------
 function dataTick(m, dt) {
   if (m.state === 'done') return;
-  for (const d of m.drives) if (!d.got && dist2(d.x, d.y, P.x, P.y) < 38 * 38) {
+  for (const d of m.drives) if (!d.got && anyNear(d.x, d.y, 38)) { // co-op: anyone can carry a drive
     d.got = true; m.got++; AU.loot(2);
     if (!m.found) missionFound(m);
     addText(d.x, d.y - 26, `DRIVE ${m.got}/${DATA_N}`, '#7dff9a', 1.3);
@@ -5018,12 +5040,15 @@ function pressTerminal(m) {
   if (m.got < DATA_N) { UI.toast(`The terminal wants all ${DATA_N} drives. You have ${m.got}.`, 'bad', 3000); AU.click(); return; }
   m.state = 'upload'; m.mt = 0; AU.install();
 }
-// the drives hold a fence's ledger: one synergy you haven't found goes into the book (a gem if you know them all)
+// the drives hold a fence's ledger: one synergy you haven't found goes into the book (a gem if you know them all).
+// Co-op: the whole group gets the same one, one nobody in the group has found if there is one (else one the fewest of
+// you have), so it's a recipe to build together.
 function dataLedger(m) {
-  const found = synFound(), left = SYN.filter(s => !found.has(s.id));
-  if (!left.length) { dropGems(m.x, m.y, 1); return null; }
-  const s = pick(left); found.add(s.id); synSave(); AU.synergy();
-  UI.toast(`The drives held a fence's ledger. New in your synergy book: ${s.name} (${synGunText(s)} + ${synPartText(s)}).`, 'syn', 9000);
+  const books = (G.players.length ? G.players : [null]).map(bookOf), have = s => books.filter(b => b.has(s.id)).length;
+  let least = books.length; for (const s of SYN) least = Math.min(least, have(s));
+  if (least >= books.length) { dropGems(m.x, m.y, 1); return null; }
+  const s = pick(SYN.filter(q => have(q) === least)); for (const b of books) b.add(s.id); synSave(); AU.synergy();
+  asPlayer(ME, () => UI.toast(`The drives held a fence's ledger. New in ${coop() ? "everyone's" : 'your'} synergy book: ${s.name} (${synGunText(s)} + ${synPartText(s)}).`, 'syn', 9000));
   return s.id;
 }
 
@@ -5236,7 +5261,7 @@ function vaultTick(m, dt) {
   if (g && g.kind === 'code' && g.showT > 0) { g.showT -= dt; if (g.showT <= 0) m.dirty = true; }
   if (G.vaultUI === m && dist2(m.x, m.y, P.x, P.y) > VAULT_REACH * VAULT_REACH) vaultCloseUI(); // walked off: the panel closes, the clock doesn't stop
   if (m.alT <= 0) { m.alT = 1.3; AU.alarm(); }
-  if (m.waveT <= 0) { m.waveT = 6.5 + rnd() * 1.5; missionWave(m, missionWaveSize(), P.x, P.y, false); }
+  if (m.waveT <= 0) { m.waveT = 6.5 + rnd() * 1.5; const A = spawnAnchor(); missionWave(m, missionWaveSize(), A.x, A.y, false); } // co-op: around one of you
   if (m.time <= 0) {
     m.state = 'lost'; G.alarm = null; vaultCloseUI(); AU.clank();
     addText(m.x, m.y - 70, 'LOCKDOWN', '#ff5a3a', 1.6);
@@ -5931,8 +5956,8 @@ function draw() {
   if (!G.hub) drawBldFloors(vis);
   if (G.hub) drawHubProps(); else drawPortal(vis);
   for (const ch of G.chests) if (vis(ch.x, ch.y, 80)) drawChest(ch);
-  for (const L of G.loot) if (vis(L.x, L.y)) drawLoot(L);
-  for (const p of G.pickups) if (vis(p.x, p.y)) drawPickup(p);
+  for (const L of G.loot) if (vis(L.x, L.y) && canTake(L, ME)) drawLoot(L); // co-op: teammates' own drops aren't on your screen
+  for (const p of G.pickups) if (vis(p.x, p.y) && canTake(p, ME)) drawPickup(p);
   for (const o of G.obstacles) if (vis(o.x, o.y, o.kind === 'pylon' ? HOLD_R : o.r + 70)) drawObstacle(o);
   if (!G.hub) drawBldWalls(vis);
   // bomb telegraphs
@@ -6855,7 +6880,7 @@ const UI = {
     for (const b of G.blds) if (seen(b.x + b.w / 2, b.y + b.h / 2) || seen(b.x, b.y) || seen(b.x + b.w, b.y + b.h)) { x.fillStyle = '#4a4236'; x.fillRect(b.x * s, b.y * s, b.w * s, b.h * s); x.strokeStyle = '#8a8070'; x.lineWidth = 1; x.strokeRect(b.x * s, b.y * s, b.w * s, b.h * s); }
     for (const o of G.obstacles) if (o.breakable && seen(o.x, o.y)) { x.fillStyle = o.kind === 'bammo' ? '#e8d27a' : '#ff6a7a'; x.fillRect(o.x * s - 1.5, o.y * s - 1.5, 3, 3); }
     for (const ch of G.chests) if (seen(ch.x, ch.y)) { x.fillStyle = ch.open ? '#3a3a3a' : '#f3c544'; x.fillRect(ch.x * s - 2.5, ch.y * s - 2.5, 5, 5); }
-    for (const L of G.loot) { x.fillStyle = RAR[itemRarity(L.item)].color; x.fillRect(L.x * s - 1.5, L.y * s - 1.5, 3, 3); }
+    for (const L of G.loot) { if (!canTake(L, ME)) continue; x.fillStyle = RAR[itemRarity(L.item)].color; x.fillRect(L.x * s - 1.5, L.y * s - 1.5, 3, 3); }
     x.fillStyle = '#e54b3c99'; for (const e of G.enemies) if (!e.boss && !e.nest && dist2(e.x, e.y, P.x, P.y) < 900 * 900) x.fillRect(e.x * s, e.y * s, 2, 2);
     for (const m of G.missions || []) if (m.found && m.drives) for (const d of m.drives) if (!d.got) { x.fillStyle = '#7dff9a'; x.strokeStyle = '#000'; x.lineWidth = 1; x.fillRect(d.x * s - 2.5, d.y * s - 2.5, 5, 5); x.strokeRect(d.x * s - 2.5, d.y * s - 2.5, 5, 5); }
     for (const m of G.missions || []) if (m.found) { const I = MISSION_INFO[m.type]; x.fillStyle = m.state === 'done' || m.state === 'lost' ? '#5a6a5a' : I.col; x.strokeStyle = '#000'; x.lineWidth = 1; x.beginPath(); x.moveTo(m.x * s, m.y * s - 5); x.lineTo(m.x * s + 5, m.y * s); x.lineTo(m.x * s, m.y * s + 5); x.lineTo(m.x * s - 5, m.y * s); x.closePath(); x.fill(); x.stroke(); }
@@ -7783,10 +7808,56 @@ function camTarget() {
   return G.players.find(inStage) || G.players.find(p => !p.out) || ME;
 }
 
+// ---------------- shared rules (round 4) ----------------
+// Joining: only at the start of a run (its first JOIN_START seconds, until online play has a lobby) or in the Hideout.
+const JOIN_START = 20;
+function canJoin() { return !!G.hub || (G.stage === 1 && G.runTime < JOIN_START); }
+
+// Difficulty and enemy numbers scale with the player count the way Risk of Rain 2 does it (game.js: diffNow,
+// enemyLevelF, enemyCap, spawnTick). Players who are out still count, as RoR2 counts disconnected players. Solo: all 1.
+function nPlayers() { return Math.max(1, G.players.length); }
+function playerFactor() { return 1 + .3 * (nPlayers() - 1); } // where the difficulty coefficient starts
+function crowd() { return (nPlayers() + 1) / 2; } // the spawn director's credits: ×1.5 for two players, ×2.5 for four
+function bossPlayers() { return coop() ? Math.max(1, G.players.filter(inStage).length) : 1; } // a boss's health × players standing
+
+// Gold and gems: a coin or gem picked up by anyone goes to every player (each spends their own).
+function shareGold(v) { for (const q of G.players) q.gold += v; }
+function shareGems(v) { for (const q of G.players) q.gems += v; }
+
+// Items, ammo and hearts on the ground are personal: each player gets their own drops (rolled for them, as in solo),
+// tagged with their owner; only the owner sees and takes them. LOOT.mode = 'first' turns that back into one drop for
+// the group, first to grab it. Items players drop themselves belong to nobody (that's how you hand a teammate a part).
+const LOOT = { mode: 'personal' };
+function personal() { return coop() && LOOT.mode === 'personal'; }
+// run fn as p and tag the items, ammo and hearts it put on the ground as p's (gold and gems stay everyone's)
+function dropFor(p, fn) {
+  if (!personal()) return asPlayer(p, fn);
+  const a = G.pickups.length, b = G.loot.length, r = asPlayer(p, fn);
+  for (let i = a; i < G.pickups.length; i++) { const q = G.pickups[i]; if (q.kind === 'ammo' || q.kind === 'heal') q.own = p; }
+  for (let i = b; i < G.loot.length; i++) G.loot[i].own = p;
+  return r;
+}
+// a drop everyone gets their own of (kills, gun boxes, lockers, crates, missions, bosses); solo: just fn()
+function forLooters(fn) {
+  if (!personal()) return fn();
+  for (const p of G.players) if (!p.out) dropFor(p, fn);
+}
+const canTake = (o, p) => !o.own || o.own === p; // p may take it (and this screen draws it, for p = ME)
+
+// is any player still standing within r of (x, y)? (solo: you, as before)
+function anyNear(x, y, r) {
+  if (!coop()) return dist2(x, y, P.x, P.y) < r * r;
+  for (const p of G.players) if (inStage(p) && dist2(x, y, p.x, p.y) < r * r) return true;
+  return false;
+}
+// each player's synergy book: yours is kept between runs (synergy.js); a bot's starts empty each run
+function bookOf(p) { return !p || p.local ? synFound() : (p.book || (p.book = new Set())); }
+
 // ---------------- bot teammates (dev tools) ----------------
 const BOT_NAMES = ['Rook', 'Vex', 'Moss'];
 function addBot() {
   if (!ME || G.players.length >= 4 || G.state === 'title' || G.state === 'starter') return null;
+  if (!canJoin()) { UI.toast('Teammates join at the start of a run or in the Hideout.', 'bad', 3500); return null; }
   const seat = G.players.length;
   const p = mkPlayer({ name: BOT_NAMES[seat - 1] || 'Bot', bot: true, col: PLAYER_COLS[seat], seat });
   p.think = botThink;
@@ -7969,7 +8040,7 @@ function boot() {
   UI.showTitle();
   requestAnimationFrame(loop);
   // handle for testing / tinkering from the console
-  window.IGP = { G, get P() { return P; }, get ME() { return ME; }, asPlayer, asOwner, mkPlayer, legReset, addBot, findInteract, startHub, leaveHub, worldOn, inMenu, shopOf, gemGoldPrice, enterPortal, playerFell, revivePlayer, updateRevive, coopTarget, teamMarkers, teamHTML, camTarget, spawnAnchor, closestPlayerDist, botThink, REVIVE_T, DOWN_T, nearestPlayer, enemyTarget, LOCAL_INPUT, UI, AU, devMissions, missionSetup, missionTick, callSupply, supplyHit, supplyTargetFor, pressTerminal, dataLedger, vaultPress, vaultGame, vaultWire, vaultDigit, vaultOrderPress, vaultDialStop, vaultKey, vaultPanelFrame, vaultCloseUI, VAULT_GAMES, lowAmmoDrop, lowAmmoChance, ammoFrac, loseInterest, updateEnemies, updateEBullets, killEnemy, missionLines, findInteract, interactDown, MCONST: { SUPPLY_UNLOCK, SUPPLY_FALL, SUPPLY_HP, VAULT_TIME, VAULT_LOCKS, VAULT_MISS, HOLD_R, HOLD_DRAIN, DATA_N, DATA_UPLOAD, AMMO_LOW, WAVE_K, ENEMY_HP_K }, ENEMIES, diffStripVal: () => UI.dShow, switchGun, equipLoot, openLootable, openChest, pressBeacon, ammoTypes, gunImage, partImage, updateBoss, nestUpdate, holdTick, smallLoot, needs, capRoom, enemiesAlive, bossTotalHp, wantedHpMul, enemyCap, findInteract, collectLoot, updatePickups, CURSE_SHIFTS, curseShift, synBounceWall, SYN, SYN_BY, synergiesOn, synFound, synScan, synSave, synWouldComplete, synSlots, synRate, FIT, curseRoll, makeCursed, curseUpdate, upPerk, upcycleRarity, upcycleMake, upcycleOk, scrapValue, waveScale, wantedHpMul, spawnTick, UP_MAX, UP_COST, rankDiamonds, TYPES, fireGun, bulletHit, explode, startReload, itemCard, gunRarity, WORLD, CURSES, gunName, missionLines, navTarget, losClear, inBldBox, hitWall, bldAt, genMissions, startHub, leaveHub, genGemOffers, buyUpgrade, upCost, trackRank, STORES, HUB, LEGENDARIES, offhandGun, legFx, bossForStage, updateWanted, BOSSES, isFinalStage, LEGENDARIES, offhandGun, legFx, makeGun, makePart, stats, computeStats, input, update, draw, newRun, startStage, enterPortal, summonBoss, killEnemy, spawnEnemy, slotAllowed, touch, LEG, BRANDS, SLOTS, ZOOM: () => ZOOM, diffNow, itemLevel, canInstall, previewInstall, doInteract, interactDown, interactUp, nextStage, gunRarity, dropLoot, findInteract, unboltFee, enemyLevel, costScale, hurtPlayer, stats };
+  window.IGP = { G, get P() { return P; }, get ME() { return ME; }, asPlayer, asOwner, mkPlayer, legReset, addBot, findInteract, startHub, leaveHub, worldOn, inMenu, shopOf, gemGoldPrice, enterPortal, canJoin, nPlayers, playerFactor, crowd, bossPlayers, LOOT, missionReward, forLooters, dropFor, canTake, anyNear, bookOf, missionWaveSize, breakCrate, dataTick, enemyLevelF, updateBullets, buyOffer, wantedKilled, playerFell, revivePlayer, updateRevive, coopTarget, teamMarkers, teamHTML, camTarget, spawnAnchor, closestPlayerDist, botThink, REVIVE_T, DOWN_T, nearestPlayer, enemyTarget, LOCAL_INPUT, UI, AU, devMissions, missionSetup, missionTick, callSupply, supplyHit, supplyTargetFor, pressTerminal, dataLedger, vaultPress, vaultGame, vaultWire, vaultDigit, vaultOrderPress, vaultDialStop, vaultKey, vaultPanelFrame, vaultCloseUI, VAULT_GAMES, lowAmmoDrop, lowAmmoChance, ammoFrac, loseInterest, updateEnemies, updateEBullets, killEnemy, missionLines, findInteract, interactDown, MCONST: { SUPPLY_UNLOCK, SUPPLY_FALL, SUPPLY_HP, VAULT_TIME, VAULT_LOCKS, VAULT_MISS, HOLD_R, HOLD_DRAIN, DATA_N, DATA_UPLOAD, AMMO_LOW, WAVE_K, ENEMY_HP_K }, ENEMIES, diffStripVal: () => UI.dShow, switchGun, equipLoot, openLootable, openChest, pressBeacon, ammoTypes, gunImage, partImage, updateBoss, nestUpdate, holdTick, smallLoot, needs, capRoom, enemiesAlive, bossTotalHp, wantedHpMul, enemyCap, findInteract, collectLoot, updatePickups, CURSE_SHIFTS, curseShift, synBounceWall, SYN, SYN_BY, synergiesOn, synFound, synScan, synSave, synWouldComplete, synSlots, synRate, FIT, curseRoll, makeCursed, curseUpdate, upPerk, upcycleRarity, upcycleMake, upcycleOk, scrapValue, waveScale, wantedHpMul, spawnTick, UP_MAX, UP_COST, rankDiamonds, TYPES, fireGun, bulletHit, explode, startReload, itemCard, gunRarity, WORLD, CURSES, gunName, missionLines, navTarget, losClear, inBldBox, hitWall, bldAt, genMissions, startHub, leaveHub, genGemOffers, buyUpgrade, upCost, trackRank, STORES, HUB, LEGENDARIES, offhandGun, legFx, bossForStage, updateWanted, BOSSES, isFinalStage, LEGENDARIES, offhandGun, legFx, makeGun, makePart, stats, computeStats, input, update, draw, newRun, startStage, enterPortal, summonBoss, killEnemy, spawnEnemy, slotAllowed, touch, LEG, BRANDS, SLOTS, ZOOM: () => ZOOM, diffNow, itemLevel, canInstall, previewInstall, doInteract, interactDown, interactUp, nextStage, gunRarity, dropLoot, findInteract, unboltFee, enemyLevel, costScale, hurtPlayer, stats };
 }
 boot();
 
