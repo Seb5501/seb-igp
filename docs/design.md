@@ -469,7 +469,8 @@ Plan, decisions and costs: the walkthrough doc (https://claude.ai/artifact/8tw8D
   - **Measured on one computer:** guest → host 3–4.5 KB/s; host → each guest 6 KB/s with 10 enemies, 8.5 KB/s with 20; host upload with 3 guests and 20 enemies about 25 KB/s.
   - **Branch previews:** `wrangler.jsonc` declares the room binding again in a `previews` block, so branch previews get their own rooms.
   - **Review notes (main chat):** on a guest's screen, a few values from the host (player colour, kill and ping numbers) go into the page without escaping; harmless among friends, but the real game in step 3 must treat everything from another player as untrusted. The same-site check stops other websites, not scripts; anyone flooding rooms could use up the free 100,000 requests a day, which only stops new rooms until midnight UTC (no bill on the free plan).
-- **Next:** Seb and a friend test step 1 from two homes. Step 2 (the game for several players, on the `multiplayer` branch) in 3–4 rounds, each reviewed and merged by the main chat.
+- **First friend test (12 Dec 2026, night):** the two homes couldn't link directly (a strict network on one side). Decision: add the Cloudflare TURN relay as a fallback (handbook, Plans in progress).
+- **Next:** the relay round, then step 2 (the game for several players, on the `multiplayer` branch) in 3–4 rounds, each reviewed and merged by the main chat.
 
 ## Enemies
 - Surround and telegraphed lunges; rat hit-and-run; burst-firing gunners and shieldbots; armed scavs fight like their gun; elemental elites; boomer chain reactions.
