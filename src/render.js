@@ -56,8 +56,8 @@ function draw() {
   if (!G.hub) drawBldFloors(vis);
   if (G.hub) drawHubProps(); else drawPortal(vis);
   for (const ch of G.chests) if (vis(ch.x, ch.y, 80)) drawChest(ch);
-  for (const L of G.loot) if (vis(L.x, L.y)) drawLoot(L);
-  for (const p of G.pickups) if (vis(p.x, p.y)) drawPickup(p);
+  for (const L of G.loot) if (vis(L.x, L.y) && canTake(L, ME)) drawLoot(L); // co-op: teammates' own drops aren't on your screen
+  for (const p of G.pickups) if (vis(p.x, p.y) && canTake(p, ME)) drawPickup(p);
   for (const o of G.obstacles) if (vis(o.x, o.y, o.kind === 'pylon' ? HOLD_R : o.r + 70)) drawObstacle(o);
   if (!G.hub) drawBldWalls(vis);
   // bomb telegraphs

@@ -199,6 +199,8 @@ function needs() {
 }
 // a small handout that leans toward what you need: health when you're hurt, ammo when you're low,
 // gold and gems when you're doing fine. Priorities, not rules: anything can still come out.
+// Co-op: what kind comes out follows the opener's needs; gold and gems are everyone's anyway, and a part, ammo or a
+// heart comes out once for each player (their own, rolled for them).
 function smallLoot(x, y, locker) {
   const N = needs(), cs = costScale(), types = ammoTypes();
   const w = {
@@ -210,13 +212,16 @@ function smallLoot(x, y, locker) {
   };
   const keys = Object.keys(w), k = keys[windex(keys.map(q => w[q]))];
   if (k === 'gem') { dropGems(x, y, 1); return; }
-  if (k === 'part') { dropLoot(makePart({ luck: luckNow(), pool: 'crate' }), x, y, .6); return; }
+  if (k === 'part') { forLooters(() => dropLoot(makePart({ luck: luckNow(), pool: 'crate' }), x, y, .6)); return; }
   if (k === 'ammo') {
-    const t = N.ammoType && rnd() < .75 ? N.ammoType : pick(types), g = G.loadout.find(q => q && q.type === t), m = g ? stats(g).mag : 10;
-    G.pickups.push({ kind: 'ammo', at: t, v: Math.max(1, Math.round(m * (.35 + rnd() * .35))), x, y, vx: (rnd() - .5) * 120, vy: (rnd() - .5) * 120, t: 0 });
+    forLooters(() => {
+      const N2 = coop() ? needs() : N, ty = coop() ? ammoTypes() : types; if (!ty.length) return;
+      const t = N2.ammoType && rnd() < .75 ? N2.ammoType : pick(ty), g = G.loadout.find(q => q && q.type === t), m = g ? stats(g).mag : 10;
+      G.pickups.push({ kind: 'ammo', at: t, v: Math.max(1, Math.round(m * (.35 + rnd() * .35))), x, y, vx: (rnd() - .5) * 120, vy: (rnd() - .5) * 120, t: 0 });
+    });
     return;
   }
-  if (k === 'heal') { G.pickups.push({ kind: 'heal', v: 12, x, y, vx: (rnd() - .5) * 120, vy: (rnd() - .5) * 120, t: 0 }); return; }
+  if (k === 'heal') { forLooters(() => G.pickups.push({ kind: 'heal', v: 12, x, y, vx: (rnd() - .5) * 120, vy: (rnd() - .5) * 120, t: 0 })); return; }
   const tot = Math.max(3, Math.round((6 + rnd() * 10) * cs * (locker ? 1.4 : 1))), n = 3;
   for (let i = 0; i < n; i++) G.pickups.push({ kind: 'gold', v: Math.max(1, Math.round(tot / n)), x, y, vx: (rnd() - .5) * 160, vy: (rnd() - .5) * 160, t: 0 });
 }
@@ -229,12 +234,14 @@ function genBreakables() {
 function breakCrate(o) {
   if (o.dead) return; o.dead = true; G.obsDirty = true; AU.open();
   addFx({ kind: 'burst', x: o.x, y: o.y, t: 0, life: .35, col: o.kind === 'bammo' ? '#e8d27a' : '#ff6a7a', n: 10, r: 14 });
-  if (o.kind === 'bhealth') { for (let i = 0; i < 2; i++) G.pickups.push({ kind: 'heal', v: 12, x: o.x, y: o.y, vx: (rnd() - .5) * 140, vy: (rnd() - .5) * 140, t: 0 }); return; }
-  const types = ammoTypes(), cur = curGun();
-  const order = cur ? [cur.type, ...types.filter(t => t !== cur.type)] : types;
-  order.slice(0, 2).forEach((t, i) => {
-    const g = G.loadout.find(q => q && q.type === t), m = g ? stats(g).mag : 10;
-    G.pickups.push({ kind: 'ammo', at: t, v: Math.max(1, Math.round(m * (i ? .6 : 1.2))), x: o.x, y: o.y, vx: (rnd() - .5) * 140, vy: (rnd() - .5) * 140, t: 0 });
+  if (o.kind === 'bhealth') { forLooters(() => { for (let i = 0; i < 2; i++) G.pickups.push({ kind: 'heal', v: 12, x: o.x, y: o.y, vx: (rnd() - .5) * 140, vy: (rnd() - .5) * 140, t: 0 }); }); return; }
+  forLooters(() => { // co-op: each player's own ammo, for their own guns
+    const types = ammoTypes(), cur = curGun();
+    const order = cur ? [cur.type, ...types.filter(t => t !== cur.type)] : types;
+    order.slice(0, 2).forEach((t, i) => {
+      const g = G.loadout.find(q => q && q.type === t), m = g ? stats(g).mag : 10;
+      G.pickups.push({ kind: 'ammo', at: t, v: Math.max(1, Math.round(m * (i ? .6 : 1.2))), x: o.x, y: o.y, vx: (rnd() - .5) * 140, vy: (rnd() - .5) * 140, t: 0 });
+    });
   });
 }
 
@@ -301,21 +308,21 @@ function missionTick(dt) {
   if (!G.missions || G.hub) return;
   for (const m of G.missions) {
     m.t += dt;
-    if (!m.found && (dist2(m.x, m.y, P.x, P.y) < 560 * 560 || onScreen(m.x, m.y, -40))) missionFound(m);
+    if (!m.found && (anyNear(m.x, m.y, 560) || onScreen(m.x, m.y, -40))) missionFound(m);
     missionTickV18(m, dt);
     if (m.type === 'bounty' && m.state !== 'done' && G.wanted && G.wanted.done) { m.state = 'done'; }
     if (m.type === 'hold' && m.state !== 'done') holdTick(m, dt);
   }
   // the portal hides until you find it
   const p = G.portal;
-  if (p && !p.found && (dist2(p.x, p.y, P.x, P.y) < 520 * 520 || onScreen(p.x, p.y, -60))) {
+  if (p && !p.found && (anyNear(p.x, p.y, 520) || onScreen(p.x, p.y, -60))) {
     p.found = true; AU.portal();
     UI.toast('You found the portal. It stays on your minimap now.', 'tip', 5000);
   }
 }
 const HOLD_R = 247, HOLD_TIME = 38, HOLD_DRAIN = 180; // v19: ring 30% bigger, drains half as fast (full drain 180 s)
 function holdTick(m, dt) {
-  const inside = dist2(m.x, m.y, P.x, P.y) < HOLD_R * HOLD_R;
+  const inside = anyNear(m.x, m.y, HOLD_R); // co-op: anyone in the ring charges it
   if (m.state === 'idle') { if (inside) { m.state = 'active'; m.waveT = 1.5; UI.toast('Uplink charging. Stay in the ring.', 'tip', 4000); AU.boss(); } return; }
   m.inside = inside;
   m.charge = clamp(m.charge + (inside ? dt / HOLD_TIME : -dt / HOLD_DRAIN), 0, 1);
@@ -323,7 +330,7 @@ function holdTick(m, dt) {
   if (m.waveT <= 0) { // waves come at the uplink from every side
     m.waveT = 5.5 + rnd() * 2;
     const pool = ['scav', 'scav', 'rat', 'gunner', ...(G.stage > 1 || G.stageTime > 50 ? ['bruiser', 'boomer'] : [])];
-    const n = 2 + Math.min(3, Math.floor(G.stage / 2)) + (rnd() < .4 ? 1 : 0);
+    const n = Math.round((2 + Math.min(3, Math.floor(G.stage / 2)) + (rnd() < .4 ? 1 : 0)) * crowd()); // co-op: bigger waves
     for (let i = 0; i < n && capRoom() > 0; i++) {
       const a = rnd() * Math.PI * 2, R = 650 + rnd() * 150;
       const x = clamp(m.x + Math.cos(a) * R, 40, WORLD - 40), y = clamp(m.y + Math.sin(a) * R, 40, WORLD - 40);
@@ -355,19 +362,23 @@ function nestDied(e) {
   G.cam.shake = Math.max(G.cam.shake, 10);
   missionReward(m, e.x, e.y);
 }
+// gems and gold are everyone's; the items come out once for each player (co-op), rolled for them
 function missionReward(m, x, y) {
   dropGems(x, y, m.type === 'vault' ? 3 : 2);
-  if (m.type === 'supply') dropLoot(makeGun({ level: itemLevel(), luck: luckNow() + .1, floor: 2, pool: 'elite' }), x, y, 1.3);
-  if (m.type === 'data') dropLoot(makePart({ luck: luckNow() + .1, floor: 2, pool: 'market' }), x, y, 1.3);
-  if (m.type === 'vault') { dropLoot(makeGun({ level: itemLevel(), luck: luckNow() + .15, pool: 'black' }), x, y, 1.4); dropLoot(makePart({ luck: luckNow() + .1, floor: 2, pool: 'market' }), x, y, 1.3); }
-  if (m.type === 'hold') dropLoot(makeGun({ level: itemLevel(), luck: luckNow() + .1, floor: 2, pool: 'elite' }), x, y, 1.3);
-  if (m.type === 'nest') { dropLoot(makePart({ luck: luckNow() + .1, floor: 2, pool: 'market' }), x, y, 1.3); dropLoot(makeGun({ level: itemLevel(), luck: luckNow(), floor: 1, pool: 'crate' }), x, y, 1.3); }
+  forLooters(() => missionItems(m, x, y));
   const tot = Math.round(60 * costScale());
   for (let i = 0; i < 8; i++) G.pickups.push({ kind: 'gold', v: Math.round(tot / 8), x, y, vx: (rnd() - .5) * 360, vy: (rnd() - .5) * 360, t: 0 });
   G.stats.missions = (G.stats.missions || 0) + 1;
   addText(x, y - 60, 'MISSION COMPLETE', MISSION_INFO[m.type].col, 1.5);
   UI.toast(`Mission complete: ${MISSION_INFO[m.type].name}. Rewards dropped.`, 'tip', 5000);
   AU.lvl();
+}
+function missionItems(m, x, y) {
+  if (m.type === 'supply') dropLoot(makeGun({ level: itemLevel(), luck: luckNow() + .1, floor: 2, pool: 'elite' }), x, y, 1.3);
+  if (m.type === 'data') dropLoot(makePart({ luck: luckNow() + .1, floor: 2, pool: 'market' }), x, y, 1.3);
+  if (m.type === 'vault') { dropLoot(makeGun({ level: itemLevel(), luck: luckNow() + .15, pool: 'black' }), x, y, 1.4); dropLoot(makePart({ luck: luckNow() + .1, floor: 2, pool: 'market' }), x, y, 1.3); }
+  if (m.type === 'hold') dropLoot(makeGun({ level: itemLevel(), luck: luckNow() + .1, floor: 2, pool: 'elite' }), x, y, 1.3);
+  if (m.type === 'nest') { dropLoot(makePart({ luck: luckNow() + .1, floor: 2, pool: 'market' }), x, y, 1.3); dropLoot(makeGun({ level: itemLevel(), luck: luckNow(), floor: 1, pool: 'crate' }), x, y, 1.3); }
 }
 function pressBeacon(m) {
   const W = G.wanted; if (!W || m.state !== 'idle') return;

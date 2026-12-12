@@ -81,7 +81,7 @@ function vaultTick(m, dt) {
   if (g && g.kind === 'code' && g.showT > 0) { g.showT -= dt; if (g.showT <= 0) m.dirty = true; }
   if (G.vaultUI === m && dist2(m.x, m.y, P.x, P.y) > VAULT_REACH * VAULT_REACH) vaultCloseUI(); // walked off: the panel closes, the clock doesn't stop
   if (m.alT <= 0) { m.alT = 1.3; AU.alarm(); }
-  if (m.waveT <= 0) { m.waveT = 6.5 + rnd() * 1.5; missionWave(m, missionWaveSize(), P.x, P.y, false); }
+  if (m.waveT <= 0) { m.waveT = 6.5 + rnd() * 1.5; const A = spawnAnchor(); missionWave(m, missionWaveSize(), A.x, A.y, false); } // co-op: around one of you
   if (m.time <= 0) {
     m.state = 'lost'; G.alarm = null; vaultCloseUI(); AU.clank();
     addText(m.x, m.y - 70, 'LOCKDOWN', '#ff5a3a', 1.6);

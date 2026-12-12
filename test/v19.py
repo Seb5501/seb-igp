@@ -173,11 +173,12 @@ async def main():
         if SHOTS: await ev("() => { IGP.G.vaultUI.g.w = 3.4; IGP.vaultPanelFrame(); }"); await pg.screenshot(path='/tmp/v19_dial.png')
 
         # a click outside the panel still fires
-        r = await ev("() => { const G = IGP.G; G.bullets = []; return 0; }")
+        # (counts rounds spent too: a slow starter shotgun's pellets from the real loop can be gone by the time we look)
+        r = await ev("() => { const G = IGP.G, g = G.loadout[G.cur]; G.bullets = []; g.ammo = Math.max(g.ammo, 2); g.reloadT = 0; window._a0 = g.ammo; return 0; }")
         await pg.mouse.move(300, 450); await pg.mouse.down(); await pg.wait_for_timeout(250)
-        r = await ev("() => { const G = IGP.G; for (let i = 0; i < 20; i++) IGP.update(1 / 60); return { bullets: G.bullets.length + (G.shots || 0) }; }")
+        r = await ev("() => { const G = IGP.G, g = G.loadout[G.cur]; for (let i = 0; i < 20; i++) IGP.update(1 / 60); return { bullets: G.bullets.length + (G.shots || 0), spent: window._a0 - g.ammo, reloading: g.reloadT > 0 }; }")
         await pg.mouse.up()
-        check('panel: clicking outside the panel still shoots', r['bullets'] > 0, r)
+        check('panel: clicking outside the panel still shoots', r['bullets'] > 0 or r['spent'] > 0 or r['reloading'], r)
 
         # pause hides it; the hideout clears it
         r = await ev("""() => { const I = IGP, G = I.G; G.state = 'paused'; I.vaultPanelFrame(); const hidPaused = document.getElementById('vault').classList.contains('hidden');

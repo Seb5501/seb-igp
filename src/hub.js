@@ -159,7 +159,7 @@ function startHub() {
   }));
   G.cam.x = ME.x; G.cam.y = ME.y - 120;
   G.quips = {}; for (const k in STORES) if (STORES[k].quips.length) G.quips[k] = pick(STORES[k].quips);
-  UI.hubRefresh();
+  for (const p of G.players) asPlayer(p, () => UI.hubRefresh()); // each player's own stall stock for this visit
   makeGroundPattern();
   UI.banner('THE HIDEOUT', 'Stage ' + G.stage + ' cleared · rest up, rebuild, restock');
   if (!G.hubSeen) { G.hubSeen = true; UI.toast('Tab: rebuild your guns. E at a shop. Ammo is free on the range. The van leaves when you\'re ready.', 'tip', 9000); }

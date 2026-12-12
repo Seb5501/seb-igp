@@ -86,7 +86,8 @@ async def main():
           const g0 = { me: me.gold, q: q.gold };
           for (let i = 0; i < 60; i++) I.updatePickups(1 / 60);
           return { qHearts: q.hearts, meGold: me.gold - g0.me, qGold: q.gold - g0.q, left: G.pickups.length }; }""")
-        check('a pickup goes to the nearest player (heart to the hurt one nearby, gold to me)', r['qHearts'] == 4 and r['meGold'] == 9 and r['qGold'] == 0 and r['left'] == 0, r)
+        # (round 4: gold picked up by anyone goes to everyone)
+        check('a pickup goes to the nearest player (heart to the hurt one nearby; the gold I pick up, everyone gets)', r['qHearts'] == 4 and r['meGold'] == 9 and r['qGold'] == 9 and r['left'] == 0, r)
 
         # gem upgrades are per player, and so are the gun stats they produce
         r = await ev("""() => { const I = IGP, G = I.G, me = I.ME, q = G.players[1];

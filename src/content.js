@@ -54,8 +54,10 @@ function wantedKilled(e) {
   const W = G.wanted; if (!W || W.done) return;
   W.done = true; W.e = null; G.stats.bounties = (G.stats.bounties || 0) + 1;
   dropGems(e.x, e.y, 2);
-  dropLoot(makeGun({ level: itemLevel(), luck: luckNow() + .1, floor: 2, pool: 'elite' }), e.x, e.y, 1.3);
-  dropLoot(makePart({ luck: luckNow(), pool: 'market' }), e.x, e.y, 1.3);
+  forLooters(() => { // co-op: a gun and a part each
+    dropLoot(makeGun({ level: itemLevel(), luck: luckNow() + .1, floor: 2, pool: 'elite' }), e.x, e.y, 1.3);
+    dropLoot(makePart({ luck: luckNow(), pool: 'market' }), e.x, e.y, 1.3);
+  });
   for (let i = 0; i < 8; i++) G.pickups.push({ kind: 'gold', v: Math.round(W.bounty / 8), x: e.x, y: e.y, vx: (rnd() - .5) * 360, vy: (rnd() - .5) * 360, t: 0 });
   addText(e.x, e.y - 50, 'BOUNTY COLLECTED', '#ffcf3a', 1.5);
   UI.toast(`Bounty collected: ${W.name}`, 'tip', 5000);
@@ -205,7 +207,7 @@ function bossDrops(e) {
   }
   if (e.D.final && !G.won) {
     G.won = true; G.victoryT = 2.8;
-    for (let i = 0; i < 2; i++) dropLoot(makeGun({ level: itemLevel(), luck: luckNow(), pool: 'black' }), e.x, e.y, 1.6);
+    forLooters(() => { for (let i = 0; i < 2; i++) dropLoot(makeGun({ level: itemLevel(), luck: luckNow(), pool: 'black' }), e.x, e.y, 1.6); });
   }
 }
 function updateVictory(dt) {

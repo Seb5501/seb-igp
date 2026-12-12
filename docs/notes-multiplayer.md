@@ -2,11 +2,14 @@
 
 Branch `multiplayer` of Seb5501/seb-igp. These are the multiplayer chat's working notes; the main chat folds them into `docs/design.md` when it merges a round. Plan and decisions: the handbook ("Plans in progress") and the walkthrough doc (https://claude.ai/artifact/8tw8Do6mS1dGbrJcrqgr7Q).
 
-## Status (2026-12-12, late morning)
+## Status (2026-12-12, afternoon)
 - **Step 1** (connection test) is live at https://seb.how/igp/nettest. First friend test: no direct link, so the relay was added (main chat's decision).
-- **The relay round**: on the branch, every suite passing, ready for the main chat's review. It doesn't touch the game. Seb's setup (about 5 minutes, production only) is under "The relay" below.
+- **The relay**: merged into `main` and live (the main chat checked it at 12:05: Link "Relay", 123 ms, 0% lost).
 - **Step 2, round 1** ("the player" becomes a list) and **round 2** (bot teammate, targeting, teammates on screen, downed and revive): on the branch, every suite passing. Solo plays exactly as on `main` (`test/solo_same.py`).
-- **Next:** round 3 (menus don't pause in co-op; the Hideout with several players; written and its tests passing, set aside until the relay was in), then round 4 (the shared rules).
+- **Round 3** (menus don't pause co-op; the Hideout with several players): on the branch, every suite passing, ready for review.
+- **Round 4** (the shared rules: gold and gems for everyone, personal loot with owner tags, the group's data-drive recipe, missions count anyone, no friendly fire, Risk of Rain 2 player scaling, joining only at the start or in the Hideout): on the branch, every suite passing, ready for review.
+- **Step 2 is done** once the main chat has reviewed rounds 3 and 4. **Next:** step 3 (online play: the host runs the game, friends' browsers send inputs and draw what the host sends), when Seb and the main chat say go.
+- **Needs Seb:** the friend test on https://seb.how/igp/nettest with the relay; trying bot teammates on the branch preview (Esc > dev tools > Add a bot teammate, in the first 20 s of a run or in the Hideout); the decisions to confirm below.
 
 ## Decisions to confirm
 Choices made where the decisions didn't say; each is the option closest to them, and easy to change.
@@ -19,8 +22,21 @@ Choices made where the decisions didn't say; each is the option closest to them,
 - **(R2) A revive gives 1 heart and 2 s of invulnerability** (the 2 s are mine, so you aren't knocked straight back down). Letting go of E early drains the progress at twice the speed it fills.
 - **(R2) Out players come back at the Hideout with 1 heart**, like a revive (no free full heal, in line with "nothing at the Hideout is free"). Skipping straight to a new stage (dev tools) brings them back the same way.
 - **(R2) "Whoever hurt them" lasts 4 s and only within 900 px;** otherwise an enemy goes for the nearest player standing.
-- **(R2) Bot teammates can be added at any time from the dev tools.** "Join only at the start or the Hideout" is for real players (step 3); for testing, any time is handier.
+- **(R2, replaced in R4) Bot teammates could be added at any time.** Round 4 brings in the join rule, and the dev button follows it too (it says so when it can't).
 - **(R2) Holding E to revive doesn't stop you shooting** (with a mouse it doesn't need to).
+- **(R3) In co-op, a player in a menu stands still and can be hit.** The menu flashes red when you're hit, and the pause menu is titled "Menu" instead of "Paused"; no "the game goes on" message (Seb's no-hand-holding rule). Clicking away from the window opens the menu as in solo, but doesn't pause.
+- **(R3) The van leaves when you use it, taking everyone.** No ready check yet: online (step 3) will need one, so the host can't drive off while a friend is shopping.
+- **(R3) The Hideout floor is shared:** anyone can pick up an item anyone dropped there. That's how players will hand each other parts (for the shared synergy recipe); world drops are personal (round 4).
+- **(R4) Personal loot means each player's own roll**, as if they were playing solo, not copies of one item: from a kill, gun box, locker, crate, mission, WANTED target or boss, everyone still in the stage (downed included, out not) gets their own drop chances and their own item. So one of you may get a legendary and the other a common.
+- **(R4) A locker's kind of handout** (part, ammo, heart, gold or gem) follows the opener's needs, as in solo; then gold and gems come out once (everyone gets them anyway), and a part, ammo or a heart comes out once for each player, rolled for them.
+- **(R4) What isn't anyone's:** the Assembler's own gun (it's that one gun: first to grab it), drops from legendary and synergy effects (whoever is nearest, as before), and anything a player drops. What you buy in a stage, and the pity ammo box when you're dry, are yours.
+- **(R4) Your ammo and hearts wait for you while you're down;** they don't go to a teammate.
+- **(R4) The enemy cap scales with the director's crowd factor:** 9 + 6 × (coeff − player factor), × (players + 1) / 2, still 40 at most: 14 for two players and 23 for four on a fresh run (solo 9). RoR2's cap is a fixed 40, but ours is lower (v18), so without this the extra credits would have nowhere to go.
+- **(R4) Mission waves** (uplink, supply drop, vault alarm) also get × (players + 1) / 2 enemies.
+- **(R4) Boss and WANTED target health × players standing** when it appears (RoR2's teleporter bosses use living players); a downed teammate doesn't count.
+- **(R4) Prices and gold per kill both follow the coefficient**, which now starts higher with more players (RoR2: chests cost coeff^1.25, kills pay × coeff). Since everyone gets every kill's gold and there are more enemies, each co-op player will end up richer than in solo. RoR2 balances that with 50% more chests per extra player, which doesn't fit our two free gun boxes; to watch when we play.
+- **(R4) "The start of a run" is its first 20 seconds** (stage 1), until online play has a lobby; the Hideout is the other time. A bot joining in the Hideout starts with 0 gold and gems (what a real latecomer gets is a step 3 question).
+- **(R4) Data drives when someone already knows every recipe nobody else has:** the group gets the one the fewest of you have, and the toast says "New in everyone's synergy book". A bot's book starts empty each run.
 
 ## How to test (all suites)
 `sh test/suites.sh` builds and runs every suite one after another, one line each (logs in `/tmp/igp-suites/`); `SKIP_SOLO=1` skips the 8-minute solo comparison. `test/net.py` needs `npx wrangler dev --port 8787` running and is skipped otherwise.
@@ -40,6 +56,24 @@ When two homes can't reach each other directly (a strict network on one side, as
 2. Go to **Workers & Pages**, select **seb-igp**, then **Settings**. Under **Variables and Secrets**, select **Add**. Type **Secret**, name `TURN_KEY_ID`, value: the key ID. Select **Add variable**: type **Secret**, name `TURN_KEY_API_TOKEN`, value: the key secret. Select **Deploy**.
 3. Check it: open https://seb.how/igp/nettest/?relay=force in two windows, host in one, open the invite link in the other. The Link column should say **Relay**. Then try the normal link with the friend: if your direct link still fails, theirs will now say Relay.
 Secrets stay across deploys (pushes to `main` keep them). They aren't in any file, and the code only reads them, so nothing to paste anywhere else.
+
+## Step 2, round 4: the shared rules (2026-12-12)
+Seb's rules, in co-op only; solo plays exactly as before (`test/solo_same.py`). The rules are in `src/coop.js` ("shared rules").
+- **Gold and gems:** a coin or gem picked up by anyone goes to every player (each spends their own). Gold per kill is unchanged; nothing is split.
+- **Items, ammo and hearts on the ground are personal.** Each drop is rolled for each player in the stage and tagged with its owner (`own`); you only see and pick up yours (and nobody's). Covered: kills (hearts, items, low-ammo drops), gun boxes, lockers and boxes, breakable crates, the supply drop's ammo and hearts, mission rewards, the WANTED target, bosses and the final boss's guns, the pity ammo box, what you buy. `LOOT.mode = 'first'` switches to one untagged drop for the group, first to grab it (one line).
+- **Items players drop belong to nobody,** so you can hand a teammate a part.
+- **Data drives give the group one recipe** nobody in the group has found (each player's own book; yours is the one kept between runs), added to everyone's book. Missions count any player: anyone in the uplink ring charges it, anyone can carry a data drive, anyone near a mission or the portal finds it, the supply crate pushes everyone out from under it, and vault alarm waves come around one of you.
+- **No friendly fire:** player bullets and explosions never hurt players (they already didn't; now tested).
+- **Difficulty, Risk of Rain 2 style** (checked against the RoR2 wiki): coeff = (1 + 0.3 × (players − 1) + minutes × 0.1012 × players^0.2) × 1.15^stages; enemy level uses coeff minus the player part, so enemies still start at level 1; the spawn director earns × (players + 1) / 2 (its trickle, its waves and its savings cap); the enemy cap and mission waves scale with it too; boss and WANTED health × players standing. Players who are out still count, as RoR2 counts disconnected players. Two players start at coeff 1.3, four at 1.9.
+- **Joining:** only in the first 20 s of a run or in the Hideout (`canJoin`); the dev bot button follows the rule.
+- **Tests:** `test/mp4.py`, 27 checks: the coefficient, enemy level, cap and director credits for 1, 2 and 4 players; time scaling; mission waves; boss and WANTED health (a downed player doesn't count); joining mid-run refused, at the start and in the Hideout allowed; gold and gems shared; a gun box and an elite kill give one item each; you can't take or see a teammate's drop, they can; `LOOT.mode 'first'`; a dropped item is anyone's; a crate's ammo per player, and a teammate's ammo doesn't come to you; uplink, data drive and mission rewards with a teammate; the group recipe, the fewest-have fallback and the gem; no friendly fire; the dev button. `test/mp1.py`'s pickup check now expects shared gold.
+
+## Step 2, round 3: menus don't pause co-op; the Hideout with several players (2026-12-12)
+Solo is unchanged: the inventory, the stores and the pause menu still stop the game.
+- **Co-op menus** (`worldOn`, `inMenu`, `menuInput` in `src/coop.js`): with 2+ players nothing pauses. While you're in a menu the world keeps running; you stand still (you keep your aim and don't fire, even with keys or the mouse held) and can be hit. The menu flashes red when you're hit; the pause menu is called "Menu"; going down closes your menu; if the last of you goes down while you're in one, the run-over screen replaces it. Guns now fire on their owner's own input rather than "is this screen in play", so your menu never stops a teammate's gun.
+- **The Hideout with several players:** everyone arrives together, and each player has their own stall stock and visit counters: Nico's 4 parts, Lux's 3 guns, Doc's supplies (including the one heart container per visit), the rerolls, and Madame Violet's gem price, which rises with your own buys only. These bench fields (`fparts`, `fguns`, `supplies`, `rerolls`, `gemBuys`) now forward to the player in hand's `P.shop`, the same way `G`'s per-player fields do; your screen shows yours. Lockups were already per player (round 1). The van takes everyone.
+- **Enemy guns' stats no longer depend on the player** they're after (from the main chat's review: they never get upgrades, so switching targets no longer recomputes them).
+- **Tests:** `test/mp3.py`, 13 checks: solo still pauses; in co-op the inventory and the menu don't (time runs, the bot keeps shooting), you stand still and don't fire, you can be hit and the menu flashes; going down closes your menu; a wipe shows the run-over screen; the Hideout with two players, each with their own stock; Doc's heart container and Violet's gem price per player; the van takes everyone; enemy gun stats.
 
 ## Step 2, round 2: a bot teammate, who enemies go after, teammates on screen, downed and revive (2026-12-12)
 Solo is unchanged (`test/solo_same.py`). Everything here only happens with 2+ players; try it with **Esc > Prototype dev tools > Add a bot teammate** (up to 3 bots).
@@ -123,6 +157,7 @@ Proposed in the main chat (2026-12-12), about 3-4 rounds. Each round starts by m
 4. Gold, gems and loot rules, and Risk of Rain 2 player scaling.
 
 ## Log
+- **2026-12-12 (afternoon)** Merged `main` (v20, the main chat's merge of rounds 1-2), put round 3 back, and fixed what the review found (armed enemies recomputing gun stats on a target switch). Round 3 pushed (dbdf845): every suite passing; `test/v19.py`'s "clicking outside the panel still shoots" failed whenever the starter was a slow shotgun (its pellets were gone by the time the test looked; on `main` too), so it now also counts rounds spent; v5 exited with an error once in the full run and passed alone (41 checks). Round 4 built on top (the shared rules), with the RoR2 formulas checked against the RoR2 wiki (Difficulty and Directors pages). Round 4's full run: every suite passing and solo identical over the four runs, except `test/v9.py` "bounty beacon", which is luck (the target waits while the enemy cap is full): it failed 3 of 5 runs on the branch and 2 of 6 on `main` today, with "parts fence: buy" once on each. Merged `main` again (the relay merge and design doc notes; no game change).
 - **2026-12-12** Step 1 built and pushed to `main` (before the cross-chat rules). Branch `multiplayer` created from `main` at ddfaf59. Added the `previews` binding for Worker Previews. Tests on the branch: `test/net.py` all 35 pass; game suites v2 and v4-v19 pass, with two problems that are already on `main` (the game file is identical):
   - `test/v3.py` stops at once: it is a v3-era screenshot script that looks for an element the game no longer has (`scrollIntoView` of null). Retire it or update it.
   - `test/v18.py` "far stragglers mill about" failed 2 of 4 runs and passed 2: a check that depends on luck. Worth making steadier before step 2 changes enemy targeting, so a real break isn't hidden.

@@ -239,7 +239,10 @@ const UI = {
     });
   },
   startRun(g) { this.showScreen(null); $('hud').classList.remove('hidden'); newRun(g); this.dirty = true; },
-  pause() { if (G.state !== 'play') return; G.state = 'paused'; $('pause').classList.remove('hidden'); },
+  pause() { if (G.state !== 'play') return; G.state = 'paused'; $('pause').querySelector('h2').textContent = G.players.length > 1 ? 'Menu' : 'Paused'; $('pause').classList.remove('hidden'); }, // co-op: the game goes on
+  // co-op: you got hit while in a menu
+  menuHit() { document.body.classList.remove('menuhit'); void document.body.offsetWidth; document.body.classList.add('menuhit'); clearTimeout(this.mhT); this.mhT = setTimeout(() => document.body.classList.remove('menuhit'), 450); },
+  closeMenus() { if (G.state === 'inv') this.closeInv(); else if (G.state === 'shop') this.closeStation(); else if (G.state === 'paused') this.resume(); },
   resume() { $('pause').classList.add('hidden'); $('how').classList.add('hidden'); if (G.state === 'paused') G.state = 'play'; },
   dev(a) {
     if (!P) return;
@@ -365,7 +368,7 @@ const UI = {
     for (const b of G.blds) if (seen(b.x + b.w / 2, b.y + b.h / 2) || seen(b.x, b.y) || seen(b.x + b.w, b.y + b.h)) { x.fillStyle = '#4a4236'; x.fillRect(b.x * s, b.y * s, b.w * s, b.h * s); x.strokeStyle = '#8a8070'; x.lineWidth = 1; x.strokeRect(b.x * s, b.y * s, b.w * s, b.h * s); }
     for (const o of G.obstacles) if (o.breakable && seen(o.x, o.y)) { x.fillStyle = o.kind === 'bammo' ? '#e8d27a' : '#ff6a7a'; x.fillRect(o.x * s - 1.5, o.y * s - 1.5, 3, 3); }
     for (const ch of G.chests) if (seen(ch.x, ch.y)) { x.fillStyle = ch.open ? '#3a3a3a' : '#f3c544'; x.fillRect(ch.x * s - 2.5, ch.y * s - 2.5, 5, 5); }
-    for (const L of G.loot) { x.fillStyle = RAR[itemRarity(L.item)].color; x.fillRect(L.x * s - 1.5, L.y * s - 1.5, 3, 3); }
+    for (const L of G.loot) { if (!canTake(L, ME)) continue; x.fillStyle = RAR[itemRarity(L.item)].color; x.fillRect(L.x * s - 1.5, L.y * s - 1.5, 3, 3); }
     x.fillStyle = '#e54b3c99'; for (const e of G.enemies) if (!e.boss && !e.nest && dist2(e.x, e.y, P.x, P.y) < 900 * 900) x.fillRect(e.x * s, e.y * s, 2, 2);
     for (const m of G.missions || []) if (m.found && m.drives) for (const d of m.drives) if (!d.got) { x.fillStyle = '#7dff9a'; x.strokeStyle = '#000'; x.lineWidth = 1; x.fillRect(d.x * s - 2.5, d.y * s - 2.5, 5, 5); x.strokeRect(d.x * s - 2.5, d.y * s - 2.5, 5, 5); }
     for (const m of G.missions || []) if (m.found) { const I = MISSION_INFO[m.type]; x.fillStyle = m.state === 'done' || m.state === 'lost' ? '#5a6a5a' : I.col; x.strokeStyle = '#000'; x.lineWidth = 1; x.beginPath(); x.moveTo(m.x * s, m.y * s - 5); x.lineTo(m.x * s + 5, m.y * s); x.lineTo(m.x * s, m.y * s + 5); x.lineTo(m.x * s - 5, m.y * s); x.closePath(); x.fill(); x.stroke(); }
@@ -1105,6 +1108,11 @@ const UI = {
     this.renderBench();
   },
 };
+// Co-op: each player has their own stall stock and visit counters. These bench fields are the player in hand's own
+// (P.shop), like G's per-player fields; the screen shows yours (outside asPlayer, P is you).
+const NOSHOP = {};
+function shopOf(p) { return p ? (p.shop || (p.shop = {})) : NOSHOP; }
+for (const k of ['fparts', 'fguns', 'supplies', 'rerolls', 'gemBuys']) Object.defineProperty(UI.bench, k, { get() { return shopOf(P)[k]; }, set(v) { shopOf(P)[k] = v; }, enumerable: true, configurable: true });
 
 // ---------------- live canvases: bench gun + title exploded view ----------------
 const TitleGun = {
