@@ -2,13 +2,18 @@
 
 Branch `multiplayer` of Seb5501/seb-igp. These are the multiplayer chat's working notes; the main chat folds them into `docs/design.md` when it merges a round. Plan and decisions: the handbook ("Plans in progress") and the walkthrough doc (https://claude.ai/artifact/8tw8Do6mS1dGbrJcrqgr7Q).
 
-## Status (2026-12-12, night; Seb asleep, main chat reviewing behind)
-- **Step 1** (connection test) is live at https://seb.how/igp/nettest. First friend test: no direct link, so the relay is next (main chat's decision); built first thing tomorrow, once Seb has made the Cloudflare TURN key.
+## Status (2026-12-12, late morning)
+- **Step 1** (connection test) is live at https://seb.how/igp/nettest. First friend test: no direct link, so the relay was added (main chat's decision).
+- **The relay round**: on the branch, every suite passing, ready for the main chat's review. It doesn't touch the game. Seb's setup (about 5 minutes, production only) is under "The relay" below.
 - **Step 2, round 1** ("the player" becomes a list) and **round 2** (bot teammate, targeting, teammates on screen, downed and revive): on the branch, every suite passing. Solo plays exactly as on `main` (`test/solo_same.py`).
-- **Next:** round 3 (menus don't pause in co-op; the Hideout with several players), then round 4 (the shared rules).
+- **Next:** round 3 (menus don't pause in co-op; the Hideout with several players; written and its tests passing, set aside until the relay was in), then round 4 (the shared rules).
 
 ## Decisions to confirm
-Choices made overnight where the decisions didn't say; each is the option closest to them, and easy to change.
+Choices made where the decisions didn't say; each is the option closest to them, and easy to change.
+- **(Relay) Relay passwords last 4 hours**, longer than a run, so a relayed game never loses its link midway (Cloudflare's advice: longer than the longest session). A leaked password works for at most 4 hours and only through our relay.
+- **(Relay) At most 20 passwords a minute from one address** (Cloudflare's rate-limit binding, free; counted per Cloudflare location). A room of 4 on one home connection needs 4.
+- **(Relay) `?relay=force` on the test page uses only the relay**, to check it works even where a direct link would; the invite link carries it to the guest. No button for it (it's a check, not a setting).
+- **(Relay) Production only:** the two secrets are set in the dashboard for production, so branch previews have no relay (they connect directly or fail as before, and say "Relay: not available (not-configured)").
 - **(R1) The minimap's fog is per player.** Each player uncovers their own map, as each online player's browser would. A shared map is possible later if it feels better.
 - **(R1) Hit-pause and screen shake are only for the player who is hit or fires.** A whole-game pause whenever anyone gets hit wouldn't work online (the host can't freeze for one player).
 - **(R2) A revive gives 1 heart and 2 s of invulnerability** (the 2 s are mine, so you aren't knocked straight back down). Letting go of E early drains the progress at twice the speed it fills.
@@ -20,7 +25,21 @@ Choices made overnight where the decisions didn't say; each is the option closes
 ## How to test (all suites)
 `sh test/suites.sh` builds and runs every suite one after another, one line each (logs in `/tmp/igp-suites/`); `SKIP_SOLO=1` skips the 8-minute solo comparison. `test/net.py` needs `npx wrangler dev --port 8787` running and is skipped otherwise.
 - **`test/solo_same.py`** proves solo is unchanged: the game at the merge-base with `main` and this branch's build play the same seeded runs (Math.random replaced by a seeded generator before the page loads; the game stepped by hand at 1/60 s with update, draw and HUD; a scripted player walks, aims, shoots, dashes, presses E and switches guns). A digest every 30 frames (positions, hearts, gold, gems, kills, enemies and their health and positions, bullets, pickups, loot, ammo, the director, missions, and the count of random numbers drawn) must match exactly. Four runs: two god-mode tours (stage 1, the three newer missions, the boss, the Hideout with two gem upgrades, stage 2) and two mortal runs. Sound is off in both: its rate limit follows the real audio clock and its noise draws random numbers, which made even two runs of the same build differ (found while building the harness; no gameplay effect).
-- Test fixes on the way (no game change): `test/v15.py` swaps the starter gun if it already completes a synergy (about 1 in 13 do, on `main` too, which made "a fresh browser has found no synergies" fail by luck); `test/net.py` holds a direction while dashing (a dash with no direction follows the mouse, which the test never placed). `test/leg.py` "plague" still fails now and then on `main` as on the branch (known, in the design doc). Also luck-dependent, on `main` too: `test/v9.py` "bounty beacon" (failed 1 of 4 runs on each build) and, rarely, "enemies find the door" (1 failure in 21 runs on the branch, 0 in 10 on `main`; the map is random); "parts fence: buy" is the known one.
+- Test fixes on the way (no game change): `test/v15.py` swaps the starter gun if it already completes a synergy (about 1 in 13 do, on `main` too, which made "a fresh browser has found no synergies" fail by luck); `test/net.py` holds a direction while dashing (a dash with no direction follows the mouse, which the test never placed). `test/leg.py` "plague" still fails now and then on `main` as on the branch (known, in the design doc). Also luck-dependent, on `main` too: `test/v9.py` "bounty beacon" (failed 1 of 4 runs on each build) and, rarely, "enemies find the door" (1 failure in 21 runs on the branch, 0 in 10 on `main`; the map is random); "parts fence: buy" is the known one. And `test/v19.py` can crash (its own code, "reading 'undefined'") when something on the random map is nearer than the vault as it presses E: the vault never starts. Seen once in 6 runs; game file unchanged.
+
+## The relay (2026-12-12)
+When two homes can't reach each other directly (a strict network on one side, as in the first friend test), their browsers can pass their messages through Cloudflare's TURN relay instead. Doesn't touch the game; only the connection test page uses it so far (the game will in step 3).
+- **How it works:** before connecting, each browser asks the Worker for a short-lived relay password (`POST /igp/relay`, `worker.js`). The Worker asks Cloudflare with our TURN key (two Worker secrets) and passes back the relay's addresses with a username and password that last 4 hours. The browser adds them to its list of routes. Browsers always try direct routes first and keep them when they work; the relay is used only when none does. The Link column then says **Relay**.
+- **Protection:** only pages on seb.how get passwords (the browser's Origin must be the site; other sites, no origin, or a GET are refused); at most 20 a minute from one address; the TURN key never reaches a browser; port-53 addresses are dropped (browsers block that port). If the relay can't be reached in 4 s, or isn't configured, the page carries on without it.
+- **Cost:** Cloudflare's relay is free for the first 1,000 GB a month, then $0.05 per GB, and only for players whose direct link fails. The test page sends 6-8 KB/s per player, about 25 MB an hour; the real game will be more (measure in step 3). Seb has a $5 billing alert.
+- **Test page:** "Copy results" now has a "Relay:" line (ready / forced / not available and why); the footer says "relay ready / only / off"; a failed link says "even through the relay" when the relay was there. Version `nettest 2`.
+- **Tests:** `test/relay.py`, 14 checks, self-contained: a fake of Cloudflare's credentials API and a local Worker with test secrets. Passwords for the site's pages, port 53 dropped, the key secret and the 4-hour lifetime sent to Cloudflare, other sites / no origin / GET refused, the 20-a-minute limit, the page adding the relay to its routes, a direct route still winning, "Relay: ready" in the results, `?relay=force` (and its invite link), the "even through the relay" message, and the Worker without secrets (503, players still connect directly). What can't be tested here: a real relayed connection through Cloudflare.
+
+### Setting it up (Seb, about 5 minutes, production only)
+1. In the Cloudflare dashboard, go to **Realtime > TURN Server** and create a TURN key (name it, say, `igp-relay`). Copy both values it shows: the key **ID** and the key **secret** (Cloudflare may call it a token). The secret is shown only once.
+2. Go to **Workers & Pages**, select **seb-igp**, then **Settings**. Under **Variables and Secrets**, select **Add**. Type **Secret**, name `TURN_KEY_ID`, value: the key ID. Select **Add variable**: type **Secret**, name `TURN_KEY_API_TOKEN`, value: the key secret. Select **Deploy**.
+3. Check it: open https://seb.how/igp/nettest/?relay=force in two windows, host in one, open the invite link in the other. The Link column should say **Relay**. Then try the normal link with the friend: if your direct link still fails, theirs will now say Relay.
+Secrets stay across deploys (pushes to `main` keep them). They aren't in any file, and the code only reads them, so nothing to paste anywhere else.
 
 ## Step 2, round 2: a bot teammate, who enemies go after, teammates on screen, downed and revive (2026-12-12)
 Solo is unchanged (`test/solo_same.py`). Everything here only happens with 2+ players; try it with **Esc > Prototype dev tools > Add a bot teammate** (up to 3 bots).
@@ -92,7 +111,7 @@ Cloudflare doesn't make the usual per-branch preview links (Version URLs and bra
 ## Open questions for step 3 (after the friend test)
 - **Who decides hits:** the host (fair, but with delay some shots that look like hits won't count) or the shooter (always matches what you saw; fine among friends). Seb to decide after trying both. My suggestion: the shooter decides for players' bullets against enemies, the host decides everything else.
 - Smoothing delay: keep 100 ms or adjust to the measured jitter.
-- The relay: only if a friend can't connect.
+- The relay: built after the first friend test (see "The relay"). How often it's used, and its real cost, will show in the next tests.
 - Snapshot size with the real game's enemies (shields, armor, status effects).
 - Does the Web Worker clock keep the host's game running in a background tab?
 
@@ -107,4 +126,5 @@ Proposed in the main chat (2026-12-12), about 3-4 rounds. Each round starts by m
 - **2026-12-12** Step 1 built and pushed to `main` (before the cross-chat rules). Branch `multiplayer` created from `main` at ddfaf59. Added the `previews` binding for Worker Previews. Tests on the branch: `test/net.py` all 35 pass; game suites v2 and v4-v19 pass, with two problems that are already on `main` (the game file is identical):
   - `test/v3.py` stops at once: it is a v3-era screenshot script that looks for an element the game no longer has (`scrollIntoView` of null). Retire it or update it.
   - `test/v18.py` "far stragglers mill about" failed 2 of 4 runs and passed 2: a check that depends on luck. Worth making steadier before step 2 changes enemy targeting, so a real break isn't hidden.
+- **2026-12-12 (morning)** Main chat: the relay first (Seb creates the TURN key), then rounds 3 and 4. Round 3 set aside (`git stash`) so the relay round sits right on top of round 2 and can be merged without unreviewed game changes. Relay round pushed.
 - **2026-12-12 (night)** Main chat's overnight brief: no relay tonight (Seb makes the TURN key in the morning); do all of step 2 on this branch, pushing each round when every suite passes. Merged `main` (v19.1). Round 1 pushed: players as a list, `test/mp1.py`, `test/solo_same.py`, `test/suites.sh`.
