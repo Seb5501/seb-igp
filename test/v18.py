@@ -49,8 +49,13 @@ async def main():
           G.pace = { phase: 'clear', t: 999, n: 0 }; return { full, expect, minClear: Math.min(...clears), maxClear: Math.max(...clears), minCalm: Math.min(...calms), maxCalm: Math.max(...calms) }; }""")
         check('waves are 30% smaller', abs(r['full'] - r['expect']) < 1e-6, r)
         check('longer breaks: clear 28-38 s, calm 24-34 s', r['minClear'] >= 27.9 and r['maxClear'] <= 38.1 and r['minCalm'] >= 23.9 and r['maxCalm'] <= 34.1, r)
-        r = await ev("""() => { const I = IGP, G = I.G, P = I.P; G.enemies = []; G.pace = { phase: 'clear', t: 999, n: 3 };
-          const far = I.spawnEnemy('scav', P.x + 1500, P.y), far2 = I.spawnEnemy('gunner', P.x - 1500, P.y), close = I.spawnEnemy('scav', P.x + 450, P.y);
+        # spots on open ground with a clear line to you, and the camera on you, so the random map can't decide the result
+        r = await ev("""() => { const I = IGP, G = I.G, P = I.P; G.enemies = []; G.pace = { phase: 'clear', t: 999, n: 3 }; G.cam.x = P.x; G.cam.y = P.y;
+          const spot = (R, a0) => { for (let k = 0; k < 72; k++) { const a = a0 + k * Math.PI / 36, x = P.x + Math.cos(a) * R, y = P.y + Math.sin(a) * R;
+            if (x < 80 || y < 80 || x > I.WORLD - 80 || y > I.WORLD - 80 || I.inBldBox(x, y, 60) || I.hitWall(x, y) || !I.losClear(P.x, P.y, x, y)) continue; return { x, y }; } return { x: P.x + Math.cos(a0) * R, y: P.y + Math.sin(a0) * R }; };
+          const s1 = spot(1500, 0), s2 = spot(1500, Math.PI), s3 = spot(450, Math.PI / 2);
+          const far = I.spawnEnemy('scav', s1.x, s1.y), far2 = I.spawnEnemy('gunner', s2.x, s2.y), close = I.spawnEnemy('scav', s3.x, s3.y);
+          if (close.ai === 'armed') { close.ai = 'melee'; close.gun = null; close.ag = null; } // some scavs carry a gun and keep their distance; this one must charge
           const d0 = Math.hypot(far.x - P.x, far.y - P.y), c0 = Math.hypot(close.x - P.x, close.y - P.y);
           for (let i = 0; i < 180; i++) I.updateEnemies(1 / 60);
           const d1 = Math.hypot(far.x - P.x, far.y - P.y), c1 = Math.hypot(close.x - P.x, close.y - P.y), idle = !!far.idle && !!far2.idle;
@@ -73,6 +78,7 @@ async def main():
           I.interactDown(); const s0 = m.state; for (let i = 0; i < 60 * (C.SUPPLY_FALL - .2); i++) I.update(1 / 60); const s1 = m.state;
           for (let i = 0; i < 30; i++) I.update(1 / 60); const s2 = m.state, on = G.supplyOn === m, hp0 = m.hp;
           // a mission enemy goes for the crate; a stray shot into the crate hurts it; a melee hit on it does too
+          G.obstacles = G.obstacles.filter(o => o === m.o || (o.x - m.x) ** 2 + (o.y - m.y) ** 2 > 150 * 150); // no random prop overlapping the crate
           P.x = m.x + 900; P.y = m.y; const e = I.spawnEnemy('scav', m.x + 300, m.y); e.mission = m; e.crateFoe = true; const tg = I.supplyTargetFor(e);
           G.ebullets.push({ x: m.x + 30, y: m.y, vx: -10, vy: 0, r: 4, dmg: 5, life: 1 }); I.updateEBullets(1 / 60); const hp1 = m.hp;
           G.decoyTarget = tg; I.hurtPlayer(5, null, true); G.decoyTarget = null; const hp2 = m.hp;
@@ -85,7 +91,7 @@ async def main():
           const ammo = {}; let heal = 0; for (const q of G.pickups) { if (q.kind === 'ammo') ammo[q.at] = (ammo[q.at] || 0) + q.v; if (q.kind === 'heal') heal++; }
           const types = I.ammoTypes(), half = types.every(t => (ammo[t] || 0) >= G.ammoMax[t] * .45);
           return { state: m.state, on: G.supplyOn, ammo, half, heal, guns: G.loot.filter(L => L.item.kind === 'gun').length, peak, over, line: I.missionLines().find(l => /upply/.test(l.t)).t }; }""")
-        check('supply: held for 40 s, it opens with half of every ammo pool, a heart and a rare gun', r['state'] == 'done' and r['on'] is None and r['half'] and r['heal'] == 2 and r['guns'] >= 1, r)
+        check('supply: held for 40 s, it opens with half of every ammo pool, a heart and a rare gun (stray shots may break a health crate too)', r['state'] == 'done' and r['on'] is None and r['half'] and r['heal'] >= 2 and r['guns'] >= 1, r)
         check('supply: its waves never go over the enemy cap', r['over'] <= 0 and r['peak'] >= 5, r)
         r = await ev("""() => { const I = IGP, G = I.G, P = I.P; G.enemies = []; G.pickups = []; const m = { type: 'supply', x: P.x + 500, y: P.y, found: true, state: 'idle', t: 0 }; G.missions.push(m); I.missionSetup(m);
           I.callSupply(m); for (let i = 0; i < 200; i++) I.update(1 / 60); const st = m.state; I.supplyHit(m, 999);

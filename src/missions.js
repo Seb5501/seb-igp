@@ -13,8 +13,9 @@ function missionSetup(m) {
     m.o = { x: m.x, y: m.y, r: 22, kind: 'terminal', low: true, rot: 0, seed: 0, m }; G.obstacles.push(m.o);
     m.drives = []; m.got = 0;
     const blds = G.blds.slice().sort(() => rnd() - .5);
-    for (let i = 0; i < DATA_N; i++) { // one drive per building, on the floor
-      const b = blds[i]; let s = b ? bldFloorSpot(b) : null;
+    for (let i = 0; i < DATA_N; i++) { // one drive per building, on the floor; a building with no free spot is skipped
+      let s = null;
+      while (!s && blds.length) s = bldFloorSpot(blds.shift());
       if (!s) s = freeSpot(20, 500);
       m.drives.push({ x: s.x, y: s.y, got: false, ph: rnd() * 6 });
     }
