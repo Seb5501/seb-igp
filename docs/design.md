@@ -1,6 +1,6 @@
 # Illegal Gun Parts — Prototype design reference (v19)
 
-Playable prototype: https://claude.ai/artifact/1egW7J9PwjcB6MADBJkBPg (single HTML file, keyboard + mouse).
+Play it at https://seb.how/igp (single HTML file, keyboard + mouse). The old claude.ai artifact (https://claude.ai/artifact/1egW7J9PwjcB6MADBJkBPg) stopped at v18; since v19 rounds ship straight to seb.how.
 
 Hosted: https://seb.how/igp (the game's home since 11 Dec 2026), deployed automatically by Cloudflare (Workers Builds) from the `main` branch of GitHub repo `Seb5501/seb-igp`: the built game is `public/igp/index.html`, source in `src/`, build with `python3 build.py`. The old address seb-igp.vercel.app redirects there. The site around it, seb.how, is repo `Seb5501/seb-how`; shared conventions are in its `docs/handbook.md`. Naming convention for Seb's projects: `seb-<project>`.
 
@@ -489,6 +489,7 @@ A bot (test/playtest.py) played full runs on random starters. It explores toward
 - Brands only make parts they can use: element chips never come from Blastwerk or Gravewood & Sons (they refuse chips), and barrels and accessories only come from brands that make that weapon type.
 
 ## Open questions / next steps
+- Tests that sometimes fail only when several suites run at once (they pass alone): v2 hold-E, leg plague, v9 "parts fence: buy", v12 Tossco aftershock.
 - Character levels as BL2-style skill points?
 - Swap the body (keep parts, change brand)?
 - Blanks or an active ability as a Hearts-mode panic button?
