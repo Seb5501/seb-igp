@@ -149,6 +149,7 @@ function startHub() {
   G.hub = true; G.state = 'play'; G.blds = []; G.lootables = []; G.missions = []; G.fog = null;
   G.enemies = []; G.bullets = []; G.ebullets = []; G.pickups = []; G.loot = []; G.hubFloor = null; G.supplyOn = null; G.alarm = null; G.vaultUI = null; G.fx = []; G.texts = []; G.boss = null; G.hazards = []; G.wanted = null; G.chests = [];
   G.leaveWarn = -99;
+  rejoinAll(); // down or out: back with 1 heart
   for (const p of G.players) asPlayer(p, () => { G.eHold = null; legReset(); });
   genHub();
   G.players.forEach((p, i) => asPlayer(p, () => {

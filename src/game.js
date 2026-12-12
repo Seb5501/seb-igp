@@ -49,10 +49,10 @@ function asOwner(p, fn) {
   return r;
 }
 function playersIn() { return G.players.filter(p => !p.out); } // everyone still in this stage
-function nearestPlayer(x, y, all) {
+function nearestPlayer(x, y, all) { // the nearest player still standing (all: anyone, down or out too)
   const L = G.players; if (L.length === 1) return L[0];
   let best = null, bd = Infinity;
-  for (const p of L) { if (!all && p.out) continue; const d = dist2(x, y, p.x, p.y); if (d < bd) { bd = d; best = p; } }
+  for (const p of L) { if (!all && (p.out || p.down)) continue; const d = dist2(x, y, p.x, p.y); if (d < bd) { bd = d; best = p; } }
   return best || L[0];
 }
 // where a player stands when a stage or the Hideout starts: the first in the middle, the others around them
@@ -133,6 +133,7 @@ function startStage() {
   G.feeMult = Math.pow(diffNow(), .5); // unbolting scales gentler than crates
   G.stageTime = 0; G.enemies = []; G.bullets = []; G.ebullets = []; G.pickups = []; G.loot = []; G.fx = []; G.texts = []; G.boss = null; G.credits = 1.5;
   G.pace = { phase: 'calm', t: (G.stage === 1 ? 16 : 12) + rnd() * 8, n: 0, budget: 0, full: 0, size: 0, a: 0, a2: null };
+  rejoinAll();
   G.players.forEach((p, i) => asPlayer(p, () => {
     const o = seatOffset(i);
     P.x = WORLD / 2 + o.x; P.y = WORLD / 2 + o.y; P.dashT = 0; P.inv = 1; P.burn = null; P.slowT = 0; G.eHold = null;
@@ -393,11 +394,11 @@ function spawnTick(dt) {
     const cost = ENEMIES[id].cost * (elite ? 3 : 1) * pack;
     if (G.credits < cost) break;
     G.credits -= cost;
-    const vw = VW / ZOOM, vh = VH / ZOOM, R = Math.hypot(vw, vh) / 2 + 60, pb = bldAt(P.x, P.y);
+    const A = spawnAnchor(), vw = VW / ZOOM, vh = VH / ZOOM, R = Math.hypot(vw, vh) / 2 + 60, pb = bldAt(A.x, A.y); // around you (co-op: a random player standing)
     let x = 0, y = 0, ok = false;
     for (let k = 0; k < 6 && !ok; k++) {
       const a = inWave && k < 4 ? (W.a2 != null && rnd() < .45 ? W.a2 : W.a) + (rnd() - .5) * 1.3 : rnd() * Math.PI * 2;
-      x = clamp(P.x + Math.cos(a) * R, 40, WORLD - 40); y = clamp(P.y + Math.sin(a) * R, 40, WORLD - 40);
+      x = clamp(A.x + Math.cos(a) * R, 40, WORLD - 40); y = clamp(A.y + Math.sin(a) * R, 40, WORLD - 40);
       const bb = bldAt(x, y); ok = !hitWall(x, y) && (!bb || bb === pb);
     }
     if (!ok) break;
@@ -438,6 +439,7 @@ function elemVs(elem, layer) { const E = ELEMENTS[elem]; return E ? E.vs[layer] 
 
 function hurtEnemy(e, amt, elem, o = {}) {
   if (e.dead || amt <= 0 || e.under) return 0;
+  if (o.b && o.b.own) { e.hitBy = o.b.own; e.hitByT = G.time; } // co-op: it turns on whoever hurt it (coopTarget)
   if (e.slagT > 0 && elem !== 'slag') amt *= 1.5;
   const ub = o.b && o.b.up;
   if (ub && !o.dot) {
@@ -801,7 +803,7 @@ function updateEnemies(dt) {
 // the player this enemy is after: the nearest one still in the stage (with one player, always them)
 function enemyTarget(e) {
   if (G.players.length === 1) return G.players[0];
-  return nearestPlayer(e.x, e.y);
+  return coopTarget(e); // co-op: whoever hurt it lately, else the nearest player standing (coop.js)
 }
 // one step of an enemy, with P as its target
 function stepEnemyAny(e, dt) {
@@ -822,6 +824,7 @@ function stepEnemyAny(e, dt) {
 function loseInterest(e, d, dt) {
   const W = G.pace, quiet = W && (W.phase === 'clear' || W.phase === 'calm') && !(G.boss && !G.boss.dead);
   if (!quiet || e.rush || e.mission || e.wanted || G.decoyTarget) { e.idle = false; return false; }
+  if (G.players.length > 1) d = closestPlayerDist(e.x, e.y); // co-op: far from everyone, not just its target
   if (e.idle) { if (d < 700 || e.flash > 0) e.idle = false; }
   else if (d > 1100 && !onScreen(e.x, e.y, 60)) { e.idle = true; e.hx = e.x; e.hy = e.y; e.wT = 0; }
   if (!e.idle) return false;
@@ -1018,7 +1021,7 @@ function updateEBullets(dt) {
     if (!b.bomb && !b.dead && G.walls.length && hitWall(b.x, b.y)) { if (b.blast) enemyBlast(b); b.dead = true; }
     if (b.dead) continue;
     if (!b.bomb) for (const p of G.players) {
-      if (p.out || dist2(b.x, b.y, p.x, p.y) >= (b.r + p.r - 3) ** 2) continue;
+      if (p.out || p.down || dist2(b.x, b.y, p.x, p.y) >= (b.r + p.r - 3) ** 2) continue;
       if (b.blast) enemyBlast(b); else asPlayer(p, () => hurtPlayer(b.dmg, b.aff, b.heavy));
       b.dead = true; break;
     }
@@ -1043,7 +1046,7 @@ function summonBoss() {
   };
   e.maxHp = e.hp; e.maxShield = e.shield;
   bossSetup(e);
-  G.enemies.push(e); G.boss = e; G.portal.state = 'boss'; G.bossHit = false;
+  G.enemies.push(e); G.boss = e; G.portal.state = 'boss'; for (const p of G.players) p.bossHit = false;
   AU.boss(); UI.banner(def.name, def.title, true);
   G.cam.shake = 12;
 }
@@ -1112,10 +1115,10 @@ function bossDied(e) {
   // 5% boss legendary, so stage 1 legendaries stay rare
   if (rnd() < .05) { dropLoot(makeGun({ level: lv, rarity: 4 }), e.x, e.y, 1.6); UI.toast('Something legendary hit the floor...', 'tip', 6000); }
   // a heart container only for a boss fight with no damage taken (armor counts)
-  if (G.hearts) {
-    if (!G.bossHit) { P.maxHearts += 2; P.hearts = Math.min(P.maxHearts, P.hearts + 2); addText(P.x, P.y - 40, 'FLAWLESS! +1 HEART CONTAINER', '#ff6a7a', 1.4); UI.toast('Flawless boss kill: +1 heart container', 'tip', 6000); }
+  if (G.hearts) for (const p of G.players) if (!p.out) asPlayer(p, () => { // each player who took no damage gets one
+    if (!G.bossHit && !P.down) { P.maxHearts += 2; P.hearts = Math.min(P.maxHearts, P.hearts + 2); addText(P.x, P.y - 40, 'FLAWLESS! +1 HEART CONTAINER', '#ff6a7a', 1.4); UI.toast('Flawless boss kill: +1 heart container', 'tip', 6000); }
     else UI.toast('You took damage in the boss fight, so no heart container this time', 'bad', 6000);
-  }
+  });
   const gold = Math.round(2 * GOLD_K * diffNow() * 25);
   for (let i = 0; i < 14; i++) G.pickups.push({ kind: 'gold', v: Math.round(gold / 14), x: e.x, y: e.y, vx: (rnd() - .5) * 420, vy: (rnd() - .5) * 420, t: 0 });
   if (e.D.final) UI.banner('THE CITY IS YOURS', 'The Kingpin is down.', false);
@@ -1126,7 +1129,7 @@ function bossDied(e) {
 // ---------------- player ----------------
 function hurtPlayer(dmg, aff, heavy) {
   if (G.decoyTarget) { if (G.decoyTarget.supply) supplyHit(G.decoyTarget.supply, heavy || aff === 'blazing' ? 2 : 1); else G.decoyTarget.t = Math.min(G.decoyTarget.life, G.decoyTarget.t + .4); return; }
-  if (P.dashT > 0 || P.inv > 0 || G.god || G.state !== 'play') return;
+  if (P.dashT > 0 || P.inv > 0 || G.god || G.state !== 'play' || P.down || P.out) return;
   if (G.hearts) {
     // a hit costs half a heart (heavy hits a full heart), then long i-frames
     P.inv = 1.1; P.flash = .35; if (P === ME) { G.hitstop = .08; G.cam.shake = 12; }
@@ -1135,7 +1138,7 @@ function hurtPlayer(dmg, aff, heavy) {
     if (G.boss && !G.boss.dead) G.bossHit = true;
     if (P.armor > 0) { P.armor--; AU.shield(); addText(P.x, P.y - 30, 'ARMOR BROKE', '#7cc4ff', 1.1); return; }
     P.hearts -= heavy || aff === 'blazing' ? 2 : 1; AU.hurt();
-    if (P.hearts <= 0) { P.hearts = 0; gameOver(); }
+    if (P.hearts <= 0) { P.hearts = 0; playerFell(); }
     return;
   }
   P.inv = .12; P.shDelay = 3; P.flash = .2;
@@ -1144,7 +1147,7 @@ function hurtPlayer(dmg, aff, heavy) {
   if (P.shield > 0) { const s = Math.min(P.shield, dmg); P.shield -= s; dmg -= s; if (P.shield <= 0) AU.shield(); }
   P.hp -= dmg; AU.hurt();
   if (P === ME) G.cam.shake = Math.min(12, G.cam.shake + 5);
-  if (P.hp <= 0) { P.hp = 0; gameOver(); }
+  if (P.hp <= 0) { P.hp = 0; playerFell(); }
 }
 function updatePlayer(dt) {
   const k = input.keys;
@@ -1161,7 +1164,7 @@ function updatePlayer(dt) {
     P.burn.t -= dt;
     if (!G.god) { let d = P.burn.dps * dt; const s = Math.min(P.shield, d); P.shield -= s; d -= s; P.hp -= d; P.shDelay = Math.max(P.shDelay, 1); }
     if (P.burn.t <= 0) P.burn = null;
-    if (P.hp <= 0) { P.hp = 0; gameOver(); return; }
+    if (P.hp <= 0) { P.hp = 0; playerFell(); return; }
   }
   if (P.dashT > 0) {
     P.dashT -= dt;
@@ -1222,6 +1225,8 @@ function updateLoot(dt) {
 
 // ---------------- interaction ----------------
 function findInteract() {
+  if (P.down || P.out) return null;
+  if (G.players.length > 1) { const q = downedNear(P.x, P.y); if (q) return { kind: 'revive', q }; }
   let best = null, bd = 1e12;
   const consider = (d, max, obj) => { if (d < max * max && d < bd) { bd = d; best = obj; } };
   if (G.hub) { for (const L of G.loot) if (!L.dead && L.t > .35) consider(dist2(L.x, L.y, P.x, P.y) * .6, 58, { kind: 'loot', L }); for (const s of G.stations) consider(dist2(s.x, s.y, P.x, P.y), s.r, { kind: 'station', s }); return best; }
@@ -1244,6 +1249,7 @@ function findInteract() {
 // E: tap to take loot, hold on a gun to equip it right away
 function interactDown() {
   const it = findInteract(); if (!it) return;
+  if (it.kind === 'revive') return; // holding E does it (updateRevive)
   if (it.kind === 'loot') { G.eHold = { L: it.L, t: 0, done: false }; return; }
   if (it.kind === 'station') { if (it.s.kind === 'exit') tryLeaveHub(); else UI.openStation(it.s.kind); return; }
   if (it.kind === 'lootable') { openLootable(it.l); return; }
@@ -1283,7 +1289,7 @@ function tryLeave() {
 function enterPortal() {
   G.loot = []; G.eHold = null;
   AU.portal();
-  P.hp = P.maxHp; P.shield = P.maxShield;
+  for (const p of G.players) { p.hp = p.maxHp; p.shield = p.maxShield; }
   startHub(); // walk around the hideout between stages
 }
 function nextStage() { G.stage++; startStage(); }
@@ -1322,11 +1328,12 @@ function update(dt) {
   gridBuild();
   for (const p of G.players) { // each player moves and shoots with their own input, in turn
     if (p.out) continue;
-    asOwner(p, () => { if (p.think) p.think(dt); updatePlayer(dt); updateHold(dt); updateGun(dt); });
+    if (p.down) asPlayer(p, () => updateDowned(dt));
+    else asOwner(p, () => { if (p.think) p.think(dt); updatePlayer(dt); updateHold(dt); updateRevive(dt); updateGun(dt); });
     if (G.state !== 'play') return;
   }
   let chrono = false;
-  for (const p of G.players) if (!p.out && asPlayer(p, () => legChrono(dt))) chrono = true;
+  for (const p of G.players) if (!p.out && !p.down && asPlayer(p, () => legChrono(dt))) chrono = true;
   chronoSlow(dt, chrono);
   updateBullets(dt);
   gridBuild();
@@ -1340,9 +1347,9 @@ function update(dt) {
   updateVictory(dt);
   if (G.hub) hubUpdate(dt);
   updatePickups(dt);
-  for (const p of G.players) if (!p.out) asPlayer(p, () => ammoSafety(dt));
+  for (const p of G.players) if (!p.out && !p.down) asPlayer(p, () => ammoSafety(dt));
   missionTick(dt);
-  for (const p of G.players) if (!p.out) asOwner(p, () => curseUpdate(dt));
+  for (const p of G.players) if (!p.out && !p.down) asOwner(p, () => curseUpdate(dt));
   if (G.obsDirty) { G.obstacles = G.obstacles.filter(o => !o.dead); G.obsDirty = false; }
   G.fogT = (G.fogT || 0) - dt; if (G.fogT <= 0 && !G.hub) { G.fogT = .1; fogReveal(); }
   G.dtR = dt;
@@ -1350,7 +1357,7 @@ function update(dt) {
   G.portal.t += dt;
   for (const ch of G.chests) ch.t += dt;
   // camera: follows the player at this keyboard, with slight aim lead
-  const lx = ME.x + (LOCAL_INPUT.wx - ME.x) * .12, ly = ME.y + (LOCAL_INPUT.wy - ME.y) * .12;
+  const C = camTarget(), lx = C.x + (LOCAL_INPUT.wx - C.x) * .12, ly = C.y + (LOCAL_INPUT.wy - C.y) * .12; // you, or a teammate while you're out
   G.cam.x += (lx - G.cam.x) * Math.min(1, dt * 8); G.cam.y += (ly - G.cam.y) * Math.min(1, dt * 8);
   for (const p of G.players) p.input.clicked = false;
 }

@@ -13,7 +13,7 @@ def bundle(page, order, css=None):
     if css: html = html.replace('/*__CSS__*/', (src / css).read_text())
     return html.replace('/*__JS__*/', js)
 
-order = ['data.js', 'items.js', 'draw.js', 'audio.js', 'game.js', 'legend.js', 'curse.js', 'synergy.js', 'content.js', 'world.js', 'missions.js', 'vault.js', 'hub.js', 'render.js', 'ui.js', 'main.js']
+order = ['data.js', 'items.js', 'draw.js', 'audio.js', 'game.js', 'legend.js', 'curse.js', 'synergy.js', 'content.js', 'world.js', 'missions.js', 'vault.js', 'hub.js', 'render.js', 'ui.js', 'coop.js', 'main.js']
 html = bundle('index.html', order, 'style.css')
 out = root / 'dist' / 'index.html'
 out.parent.mkdir(exist_ok=True)

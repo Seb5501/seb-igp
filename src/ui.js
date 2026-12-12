@@ -248,6 +248,7 @@ const UI = {
     if (a === 'legend') dropLoot(rnd() < .5 ? makePart({ rarity: 4, noCursed: true }) : makeGun({ rarity: 4, level: itemLevel() }), P.x, P.y, 1.2);
     if (a === 'cursed') dropLoot(makePart({ rarity: 5 }), P.x, P.y, 1.2);
     if (a === 'missions' && !G.hub && G.state !== 'over') devMissions();
+    if (a === 'bot') addBot();
     if (a === 'reveal' && G.fog) { G.fog.fill(1); if (G.portal) G.portal.found = true; for (const m of G.missions) m.found = true; }
     if (a === 'boss' && G.portal.state === 'idle') summonBoss();
     if (a === 'kill') for (const e of G.enemies) if (!e.boss && !e.nest) killEnemy(e);
@@ -322,6 +323,8 @@ const UI = {
     this.st('wantedTxt', '');
     const ml = missionLines(), mh = ml.length ? '<h4>Missions <small>optional</small></h4>' + ml.map(l => `<div class="ms ${l.done ? 'done' : ''}" style="--mc:${l.col}"><i></i>${esc(l.t)}</div>`).join('') : '';
     if (mh !== this.mhLast) { this.mhLast = mh; $('missions').innerHTML = mh; $('missions').classList.toggle('hidden', !mh); }
+    const th = teamHTML(); // co-op: your teammates, their hearts, down or out
+    if (th !== this.thLast) { this.thLast = th; $('team').innerHTML = th; $('team').classList.toggle('hidden', !th); }
     this.st('timerTxt', mmss(G.runTime));
     const d = diffNow(); let i = 0; while (d > DIFFS[i][0]) i++;
     const lo = i ? DIFFS[i - 1][0] : 1;
@@ -371,6 +374,7 @@ const UI = {
     if (G.boss && !G.boss.dead) { x.fillStyle = '#ff3b2f'; x.beginPath(); x.arc(G.boss.x * s, G.boss.y * s, 4, 0, 7); x.fill(); }
     const we = G.wanted && G.wanted.e; if (we && !we.dead) { x.fillStyle = '#ffcf3a'; x.strokeStyle = '#000'; x.lineWidth = 1; x.beginPath(); x.moveTo(we.x * s - 5, we.y * s + 3); x.lineTo(we.x * s - 5, we.y * s - 3); x.lineTo(we.x * s - 2, we.y * s); x.lineTo(we.x * s, we.y * s - 4); x.lineTo(we.x * s + 2, we.y * s); x.lineTo(we.x * s + 5, we.y * s - 3); x.lineTo(we.x * s + 5, we.y * s + 3); x.closePath(); x.fill(); x.stroke(); }
     x.strokeStyle = '#ffffff55'; x.strokeRect((G.cam.x - VW / 2 / ZOOM) * s, (G.cam.y - VH / 2 / ZOOM) * s, VW / ZOOM * s, VH / ZOOM * s);
+    for (const q of G.players) if (q !== P && !q.out) { x.fillStyle = q.down ? '#ff5a3a' : q.col; x.strokeStyle = '#000'; x.lineWidth = 1; x.beginPath(); x.arc(q.x * s, q.y * s, 3, 0, 7); x.fill(); x.stroke(); } // teammates
     x.fillStyle = '#fff'; x.beginPath(); x.arc(P.x * s, P.y * s, 3, 0, 7); x.fill();
   },
 

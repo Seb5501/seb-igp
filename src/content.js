@@ -67,7 +67,7 @@ function updateHazards(dt) {
   if (!G.hazards || !G.hazards.length) return;
   for (const h of G.hazards) {
     h.t += dt;
-    if (h.t > .35 && dist2(h.x, h.y, P.x, P.y) < (h.r + P.r - 6) ** 2) hurtPlayer(10 * Math.pow(1.08, enemyLevelF() - 1), 'toxic', false);
+    if (h.t > .35) for (const p of G.players) if (!p.out && !p.down && dist2(h.x, h.y, p.x, p.y) < (h.r + p.r - 6) ** 2) asPlayer(p, () => hurtPlayer(10 * Math.pow(1.08, enemyLevelF() - 1), 'toxic', false));
   }
   G.hazards = G.hazards.filter(h => h.t < h.life);
 }

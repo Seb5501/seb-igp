@@ -66,7 +66,7 @@ function draw() {
   for (const p of G.players) if (!p.out) asPlayer(p, () => { drawLegUnder(); drawSynUnder(); });
   const reap = legFx().execute;
   for (const e of G.enemies) if (vis(e.x, e.y, e.r)) { drawEnemy(e); if (reap && !e.under) drawReapMark(e); if (e.wanted) drawWantedTag(e); }
-  for (const p of G.players) if (!p.out) asPlayer(p, drawPlayer); // each in their own hand, so each shows their own gun
+  for (const p of G.players) if (!p.out) asPlayer(p, () => { drawPlayer(); drawTeamTag(); }); // each in their own hand, so each shows their own gun
   for (const p of G.players) if (!p.out) asPlayer(p, () => { drawLegOver(); drawSynOver(); });
   for (const b of G.bullets) if (vis(b.x, b.y)) drawBullet(b);
   for (const b of G.ebullets) if (vis(b.x, b.y)) drawEBullet(b);
@@ -79,7 +79,8 @@ function draw() {
   ctx.restore();
   drawLegScreen();
   drawOffscreen(cx, cy);
-  drawCrosshair();
+  if (!ME.down && !ME.out) drawCrosshair();
+  drawDownScreen();
   if (P.flash > 0) { ctx.fillStyle = 'rgba(220,40,30,' + (P.flash * 1.2) + ')'; fr(0, 0, VW, VH); }
   if (P.hp < P.maxHp * .3) { const g = ctx.createRadialGradient(VW / 2, VH / 2, Math.min(VW, VH) * .3, VW / 2, VH / 2, Math.max(VW, VH) * .7); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(160,20,20,' + (.25 + .1 * Math.sin(G.time * 6)) + ')'); ctx.fillStyle = g; fr(0, 0, VW, VH); }
 }
@@ -403,6 +404,7 @@ function drawBoss(e, face) {
 
 function drawPlayer() {
   const p = P;
+  if (p.down) { drawDowned(p); return; }
   ctx.save(); ctx.translate(p.x, p.y);
   if (p.inv > 0 && p.dashT <= 0 && Math.sin(G.time * 60) > 0) ctx.globalAlpha = .5;
   shadow(0, 11, 15, 6);
@@ -539,7 +541,8 @@ function drawPrompt() {
   const it = findInteract(); UI.inspect(it && it.kind === 'offer' ? it.o.item : it && it.kind === 'loot' ? it.L.item : null, curGun());
   if (!it) return;
   let x, y, txt, col = '#f3c544', sub = null, subCol = '#bdb6a6';
-  if (it.kind === 'loot') {
+  if (it.kind === 'revive') { const q = it.q; x = q.x; y = q.y - 52; col = '#7fd69b'; txt = 'Hold to revive ' + q.name; }
+  else if (it.kind === 'loot') {
     const L = it.L, item = L.item, r = item.kind === 'gun' ? gunRarity(item) : item.rarity;
     x = L.x; y = L.y - 42; col = RAR[r].color;
     txt = 'Take ' + (item.kind === 'gun' ? gunName(item) : partName(item));
@@ -571,6 +574,7 @@ function drawOffscreen(cx, cy) {
   const targets = [];
   if (G.boss && !G.boss.dead) targets.push({ x: G.boss.x, y: G.boss.y, col: '#ff3b2f' });
   if (G.wanted && G.wanted.e && !G.wanted.e.dead) targets.push({ x: G.wanted.e.x, y: G.wanted.e.y, col: '#ffcf3a' });
+  for (const t of teamMarkers()) targets.push(t); // teammates, in their colour (coop.js)
   for (const t of targets) {
     const sx = VW / 2 + (t.x - cx) * ZOOM, sy = VH / 2 + (t.y - cy) * ZOOM;
     if (sx > 20 && sx < VW - 20 && sy > 20 && sy < VH - 20) continue;
@@ -578,7 +582,17 @@ function drawOffscreen(cx, cy) {
     const m = 40, ex = clamp(sx, m, VW - m), ey = clamp(sy, m + 60, VH - m - 90);
     ctx.save(); ctx.translate(ex, ey); ctx.rotate(a); ctx.fillStyle = t.col; ctx.strokeStyle = '#000'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(14, 0); ctx.lineTo(-8, -9); ctx.lineTo(-4, 0); ctx.lineTo(-8, 9); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+    if (t.name) { ctx.save(); ctx.font = 'bold 12px "Chakra Petch", sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = '#000'; const lx = ex - Math.cos(a) * 26, ly = ey - Math.sin(a) * 26 + 4, s = t.down ? t.name + ' · down' : t.name; ctx.strokeText(s, lx, ly); ctx.fillStyle = t.down ? '#ff5a3a' : t.col; ctx.fillText(s, lx, ly); ctx.restore(); }
   }
+}
+// a downed player lies on their side
+function drawDowned(p) {
+  ctx.save(); ctx.translate(p.x, p.y); shadow(0, 8, 18, 6);
+  ctx.rotate(Math.PI / 2); ctx.globalAlpha = .85; ctx.lineWidth = 2.5; ctx.strokeStyle = '#111';
+  ctx.fillStyle = '#3a4a52'; ctx.beginPath(); ctx.arc(0, 0, 13, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = p.col || '#e2432a'; fr(-12, -2, 24, 4);
+  ctx.fillStyle = '#c9a07e'; ctx.beginPath(); ctx.arc(0, -11, 8, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.restore();
 }
 
 function drawCrosshair() {
