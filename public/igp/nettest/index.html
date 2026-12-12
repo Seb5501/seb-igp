@@ -137,6 +137,11 @@ body:not(.host) #opts .h { display: none; }
 //       'u' unreliable and unordered (inputs, snapshots, pings): a lost one is simply replaced by the next;
 //       'r' reliable and ordered (events that must arrive: a shot, a kill, a roster change).
 //     The guest then leaves the room, so the room goes quiet and a game never depends on it.
+//  4. The relay: before connecting, each browser asks the Worker for a short-lived password to Cloudflare's TURN relay
+//     (POST /igp/relay). The relay's addresses join the others; browsers always prefer a direct route, so the relay is
+//     only used when no direct one works (a strict network on one side). No relay configured (branch previews, local
+//     tests): players connect directly or not at all, as before. ?relay=force on the page uses only the relay, to
+//     check that it works.
 // Room messages (JSON over the WebSocket):
 //   server -> client: welcome {id, host}, join {id, name} (to the host), left {id} (to the host), hostgone,
 //                     signal {from, data}, error {code: taken | nohost | busy}
@@ -148,6 +153,22 @@ const NET = (() => {
   const CODE_RE = /^[A-HJ-NP-Z2-9]{5}$/;
   const ROOM_PATH = '/igp/room/';
   const CONNECT_TIMEOUT = 20000;
+  const RELAY_PATH = '/igp/relay', RELAY_WAIT = 4000;
+  // The relay's servers, asked for once per page: { servers: [...], why: '' } (why says why there are none)
+  let relayAsk = null;
+  function relayServers() {
+    if (!relayAsk) relayAsk = (async () => {
+      const ac = new AbortController(), t = setTimeout(() => ac.abort(), RELAY_WAIT);
+      try {
+        const r = await fetch(RELAY_PATH, { method: 'POST', signal: ac.signal });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok || !Array.isArray(d.iceServers) || !d.iceServers.length) return { servers: [], why: d.error || 'http ' + r.status };
+        return { servers: d.iceServers, why: '' };
+      } catch (e) { return { servers: [], why: ac.signal.aborted ? 'timed out' : 'unreachable' }; }
+      finally { clearTimeout(t); }
+    })();
+    return relayAsk;
+  }
   const SILENCE = 10000; // an open link with nothing heard for this long is treated as closed
   const now = () => performance.now();
 
@@ -169,7 +190,7 @@ const NET = (() => {
       this.seqOut = 0; this.seqIn = -1; this.got = 0; this.lost = 0; this._g = 0; this._l = 0; this.lossWin = [];
       this.bytesOut = 0; this.bytesIn = 0; this.rateOut = 0; this.rateIn = 0; this._bo = 0; this._bi = 0;
       this.cands = [];
-      const pc = this.pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
+      const pc = this.pc = new RTCPeerConnection({ iceServers: session.ice, iceTransportPolicy: session.forceRelay ? 'relay' : 'all' });
       // Both sides create the same two channels ("negotiated"), so neither has to wait for the other's.
       this.u = pc.createDataChannel('u', { negotiated: true, id: 0, ordered: false, maxRetransmits: 0 });
       this.r = pc.createDataChannel('r', { negotiated: true, id: 1, ordered: true });
@@ -300,8 +321,9 @@ const NET = (() => {
   // A seat in a room: as host (opts.role = 'host') or guest. Events: ready, code, status, peer-open,
   // peer-close, peer-fail, message (peer, obj, reliable), error (code).
   class Session {
-    constructor({ role, code, name, maxGuests = 3 }) {
+    constructor({ role, code, name, maxGuests = 3, forceRelay = false }) {
       this.role = role; this.code = code || newCode(); this.name = name;
+      this.ice = ICE_SERVERS; this.relay = { servers: [], why: 'not asked' }; this.forceRelay = forceRelay;
       this.maxGuests = maxGuests;
       this.peers = new Map(); this.myId = null; this.hostId = null;
       this.sim = { delay: 0, loss: 0 };      // pretend the network is worse (ms round trip, 0-1)
@@ -311,7 +333,11 @@ const NET = (() => {
     }
     on(ev, fn) { (this.handlers[ev] = this.handlers[ev] || []).push(fn); return this; }
     emit(ev, ...a) { for (const fn of this.handlers[ev] || []) fn(...a); }
-    start() { this.connect(); return this; }
+    // asks for the relay first (at most RELAY_WAIT), then joins the room
+    start() {
+      relayServers().then(r => { this.relay = r; this.ice = ICE_SERVERS.concat(r.servers); if (!this.closed) this.connect(); });
+      return this;
+    }
     connect() {
       const u = new URL(ROOM_PATH + this.code, location.href);
       u.protocol = u.protocol === 'https:' ? 'wss:' : 'ws:';
@@ -410,7 +436,7 @@ const NET = (() => {
   }
 
   const linkName = k => ({ lan: 'Direct · same network', direct: 'Direct · over the internet', relay: 'Relay' })[k] || 'Direct';
-  return { Session, newCode, CODE_RE, ticker, linkName };
+  return { Session, newCode, CODE_RE, ticker, linkName, relayServers };
 })();
 
 // ---- nettest.js: the connection test at seb.how/igp/nettest (multiplayer step 1) ----
@@ -422,7 +448,8 @@ const NET = (() => {
 // The options switch each trick off, fake a worse network, and set who decides hits, so the difference can be felt.
 // Movement matches the game: speed 235, dash 1050 px/s for 0.16 s (1 s cooldown), radius 14.
 (() => {
-const VERSION = 'nettest 1';
+const VERSION = 'nettest 2'; // 2: the relay
+const FORCE_RELAY = new URLSearchParams(location.search).get('relay') === 'force'; // check the relay works: only it is used
 const W = 1600, H = 900, TICK = 60, DT = 1 / TICK, SNAP_EVERY = 3, INTERP = 100;
 const SPEED = 235, R = 14, DASH_V = 1050, DASH_T = .16, DASH_CD = 1;
 const FIRE_CD = 1 / 7, B_SPEED = 950, B_LIFE = .8;
@@ -799,7 +826,7 @@ function panel() {
   }
   $('rows').innerHTML = rows.join('');
   const up = [...S.peers.values()].reduce((s, p) => s + p.rateOut, 0), down = [...S.peers.values()].reduce((s, p) => s + p.rateIn, 0);
-  let foot = `Me: ↑ ${kb(up)} ↓ ${kb(down)} KB/s · enemies ${cfg.enemies} · hits decided by ${cfg.shooter ? 'shooter' : 'host'}`;
+  let foot = `Me: ↑ ${kb(up)} ↓ ${kb(down)} KB/s · enemies ${cfg.enemies} · hits decided by ${cfg.shooter ? 'shooter' : 'host'} · relay ${S.forceRelay ? 'only' : S.relay.servers.length ? 'ready' : 'off'}`;
   if (role === 'guest') {
     const mine = snaps.length && snaps[snaps.length - 1].p.get(myId);
     foot += `<br>My hits: I saw ${seenHits}, the host counted ${mine ? mine[10] : 0}`;
@@ -824,6 +851,7 @@ function results() {
   const L = [], mins = ((now() - t0) / 60000).toFixed(1);
   L.push(`Illegal Gun Parts connection test (${VERSION}), ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC`);
   L.push(`Me: ${myName}, ${role}, ${browserName()}, room ${S.code}, ${mins} min`);
+  L.push(`Relay: ${S.relay.servers.length ? (S.forceRelay ? 'forced (relay only)' : 'ready, used only if no direct route works') : 'not available (' + S.relay.why + ')'}`);
   for (const p of S.peers.values()) {
     const who = role === 'guest' ? 'Host' : p.name;
     if (p.state === 'open' || p.state === 'closed') {
@@ -873,10 +901,12 @@ const ERRORS = {
   'room-lost': 'Lost the room service before connecting.',
   hostgone: 'The host left before you were connected.',
 };
-const blocked = '<p><b>Couldn\'t open a direct link to the host.</b></p><p>One of your two networks blocks direct links between browsers (common on school, office and some mobile networks). Try another network, for example a phone hotspot.</p>';
+const blocked = () => S.relay.servers.length
+  ? '<p><b>Couldn\'t connect to the host, even through the relay.</b></p><p>A network on one side blocks this kind of traffic altogether (some offices and schools). Try another network, for example a phone hotspot.</p>'
+  : '<p><b>Couldn\'t open a direct link to the host.</b></p><p>One of your two networks blocks direct links between browsers (common on school, office and some mobile networks). Try another network, for example a phone hotspot.</p>';
 
 // ---------- starting
-function inviteUrl() { return `${location.origin}${location.pathname}?room=${S.code}`; }
+function inviteUrl() { return `${location.origin}${location.pathname}?room=${S.code}${FORCE_RELAY ? '&relay=force' : ''}`; }
 function showRoom() {
   $('code').textContent = S.code;
   if (role === 'host') $('inviteLink').textContent = inviteUrl().replace(/^https?:\/\//, '');
@@ -891,7 +921,7 @@ function wire() {
 }
 function host() {
   role = 'host';
-  S = new NET.Session({ role, name: myName }).start();
+  S = new NET.Session({ role, name: myName, forceRelay: FORCE_RELAY }).start();
   wire();
   S.on('ready', () => {
     if (started) return; // the room reconnected: the game goes on
@@ -907,12 +937,13 @@ function host() {
 }
 function join(code) {
   role = 'guest';
-  S = new NET.Session({ role, code, name: myName }).start();
+  S = new NET.Session({ role, code, name: myName, forceRelay: FORCE_RELAY }).start();
   wire();
+  showMsg(`<p>Finding room ${esc(code)}…</p>`, [['Cancel', toLobby]]); // (asking for the relay comes first)
   S.on('status', s => showMsg(`<p>${s === 'room' ? `Finding room ${esc(code)}…` : 'Opening a direct link to the host…'}</p>`, [['Cancel', toLobby]]));
   S.on('ready', () => { myId = S.myId; });
   S.on('peer-open', () => { hideMsg(); showRoom(); begin(); });
-  S.on('peer-fail', () => { if (!S.failed) showMsg(blocked, [['Copy results', copyResults, true], ['Try again', retry], ['Back', toLobby]]); });
+  S.on('peer-fail', () => { if (!S.failed) showMsg(blocked(), [['Copy results', copyResults, true], ['Try again', retry], ['Back', toLobby]]); });
   S.on('peer-close', p => { showMsg(`<p>The host left${p.why === 'silent' ? ' (nothing heard for 10 s)' : ''}.</p>`, [['Copy results', copyResults, true], ['Back', toLobby]]); });
 }
 

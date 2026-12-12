@@ -22,6 +22,11 @@
   "migrations": [
     { "tag": "v1", "new_sqlite_classes": ["Room"] }
   ],
+  // Relay passwords (POST /igp/relay, see worker.js): at most 20 a minute from one address. The TURN key itself is
+  // two secrets set in the dashboard (TURN_KEY_ID, TURN_KEY_API_TOKEN), never in this file.
+  "ratelimits": [
+    { "name": "RELAY_LIMIT", "namespace_id": "1001", "simple": { "limit": 20, "period": 60 } }
+  ],
   // Branch previews (Cloudflare "Worker Previews"): each preview gets its own rooms, but only if the binding is
   // declared here too; without it a preview's room service fails (error 1101) while the game itself still loads.
   "previews": {

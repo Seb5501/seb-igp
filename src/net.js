@@ -8,6 +8,11 @@
 //       'u' unreliable and unordered (inputs, snapshots, pings): a lost one is simply replaced by the next;
 //       'r' reliable and ordered (events that must arrive: a shot, a kill, a roster change).
 //     The guest then leaves the room, so the room goes quiet and a game never depends on it.
+//  4. The relay: before connecting, each browser asks the Worker for a short-lived password to Cloudflare's TURN relay
+//     (POST /igp/relay). The relay's addresses join the others; browsers always prefer a direct route, so the relay is
+//     only used when no direct one works (a strict network on one side). No relay configured (branch previews, local
+//     tests): players connect directly or not at all, as before. ?relay=force on the page uses only the relay, to
+//     check that it works.
 // Room messages (JSON over the WebSocket):
 //   server -> client: welcome {id, host}, join {id, name} (to the host), left {id} (to the host), hostgone,
 //                     signal {from, data}, error {code: taken | nohost | busy}
@@ -19,6 +24,22 @@ const NET = (() => {
   const CODE_RE = /^[A-HJ-NP-Z2-9]{5}$/;
   const ROOM_PATH = '/igp/room/';
   const CONNECT_TIMEOUT = 20000;
+  const RELAY_PATH = '/igp/relay', RELAY_WAIT = 4000;
+  // The relay's servers, asked for once per page: { servers: [...], why: '' } (why says why there are none)
+  let relayAsk = null;
+  function relayServers() {
+    if (!relayAsk) relayAsk = (async () => {
+      const ac = new AbortController(), t = setTimeout(() => ac.abort(), RELAY_WAIT);
+      try {
+        const r = await fetch(RELAY_PATH, { method: 'POST', signal: ac.signal });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok || !Array.isArray(d.iceServers) || !d.iceServers.length) return { servers: [], why: d.error || 'http ' + r.status };
+        return { servers: d.iceServers, why: '' };
+      } catch (e) { return { servers: [], why: ac.signal.aborted ? 'timed out' : 'unreachable' }; }
+      finally { clearTimeout(t); }
+    })();
+    return relayAsk;
+  }
   const SILENCE = 10000; // an open link with nothing heard for this long is treated as closed
   const now = () => performance.now();
 
@@ -40,7 +61,7 @@ const NET = (() => {
       this.seqOut = 0; this.seqIn = -1; this.got = 0; this.lost = 0; this._g = 0; this._l = 0; this.lossWin = [];
       this.bytesOut = 0; this.bytesIn = 0; this.rateOut = 0; this.rateIn = 0; this._bo = 0; this._bi = 0;
       this.cands = [];
-      const pc = this.pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
+      const pc = this.pc = new RTCPeerConnection({ iceServers: session.ice, iceTransportPolicy: session.forceRelay ? 'relay' : 'all' });
       // Both sides create the same two channels ("negotiated"), so neither has to wait for the other's.
       this.u = pc.createDataChannel('u', { negotiated: true, id: 0, ordered: false, maxRetransmits: 0 });
       this.r = pc.createDataChannel('r', { negotiated: true, id: 1, ordered: true });
@@ -171,8 +192,9 @@ const NET = (() => {
   // A seat in a room: as host (opts.role = 'host') or guest. Events: ready, code, status, peer-open,
   // peer-close, peer-fail, message (peer, obj, reliable), error (code).
   class Session {
-    constructor({ role, code, name, maxGuests = 3 }) {
+    constructor({ role, code, name, maxGuests = 3, forceRelay = false }) {
       this.role = role; this.code = code || newCode(); this.name = name;
+      this.ice = ICE_SERVERS; this.relay = { servers: [], why: 'not asked' }; this.forceRelay = forceRelay;
       this.maxGuests = maxGuests;
       this.peers = new Map(); this.myId = null; this.hostId = null;
       this.sim = { delay: 0, loss: 0 };      // pretend the network is worse (ms round trip, 0-1)
@@ -182,7 +204,11 @@ const NET = (() => {
     }
     on(ev, fn) { (this.handlers[ev] = this.handlers[ev] || []).push(fn); return this; }
     emit(ev, ...a) { for (const fn of this.handlers[ev] || []) fn(...a); }
-    start() { this.connect(); return this; }
+    // asks for the relay first (at most RELAY_WAIT), then joins the room
+    start() {
+      relayServers().then(r => { this.relay = r; this.ice = ICE_SERVERS.concat(r.servers); if (!this.closed) this.connect(); });
+      return this;
+    }
     connect() {
       const u = new URL(ROOM_PATH + this.code, location.href);
       u.protocol = u.protocol === 'https:' ? 'wss:' : 'ws:';
@@ -281,5 +307,5 @@ const NET = (() => {
   }
 
   const linkName = k => ({ lan: 'Direct · same network', direct: 'Direct · over the internet', relay: 'Relay' })[k] || 'Direct';
-  return { Session, newCode, CODE_RE, ticker, linkName };
+  return { Session, newCode, CODE_RE, ticker, linkName, relayServers };
 })();

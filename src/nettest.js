@@ -7,7 +7,8 @@
 // The options switch each trick off, fake a worse network, and set who decides hits, so the difference can be felt.
 // Movement matches the game: speed 235, dash 1050 px/s for 0.16 s (1 s cooldown), radius 14.
 (() => {
-const VERSION = 'nettest 1';
+const VERSION = 'nettest 2'; // 2: the relay
+const FORCE_RELAY = new URLSearchParams(location.search).get('relay') === 'force'; // check the relay works: only it is used
 const W = 1600, H = 900, TICK = 60, DT = 1 / TICK, SNAP_EVERY = 3, INTERP = 100;
 const SPEED = 235, R = 14, DASH_V = 1050, DASH_T = .16, DASH_CD = 1;
 const FIRE_CD = 1 / 7, B_SPEED = 950, B_LIFE = .8;
@@ -384,7 +385,7 @@ function panel() {
   }
   $('rows').innerHTML = rows.join('');
   const up = [...S.peers.values()].reduce((s, p) => s + p.rateOut, 0), down = [...S.peers.values()].reduce((s, p) => s + p.rateIn, 0);
-  let foot = `Me: ↑ ${kb(up)} ↓ ${kb(down)} KB/s · enemies ${cfg.enemies} · hits decided by ${cfg.shooter ? 'shooter' : 'host'}`;
+  let foot = `Me: ↑ ${kb(up)} ↓ ${kb(down)} KB/s · enemies ${cfg.enemies} · hits decided by ${cfg.shooter ? 'shooter' : 'host'} · relay ${S.forceRelay ? 'only' : S.relay.servers.length ? 'ready' : 'off'}`;
   if (role === 'guest') {
     const mine = snaps.length && snaps[snaps.length - 1].p.get(myId);
     foot += `<br>My hits: I saw ${seenHits}, the host counted ${mine ? mine[10] : 0}`;
@@ -409,6 +410,7 @@ function results() {
   const L = [], mins = ((now() - t0) / 60000).toFixed(1);
   L.push(`Illegal Gun Parts connection test (${VERSION}), ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC`);
   L.push(`Me: ${myName}, ${role}, ${browserName()}, room ${S.code}, ${mins} min`);
+  L.push(`Relay: ${S.relay.servers.length ? (S.forceRelay ? 'forced (relay only)' : 'ready, used only if no direct route works') : 'not available (' + S.relay.why + ')'}`);
   for (const p of S.peers.values()) {
     const who = role === 'guest' ? 'Host' : p.name;
     if (p.state === 'open' || p.state === 'closed') {
@@ -458,10 +460,12 @@ const ERRORS = {
   'room-lost': 'Lost the room service before connecting.',
   hostgone: 'The host left before you were connected.',
 };
-const blocked = '<p><b>Couldn\'t open a direct link to the host.</b></p><p>One of your two networks blocks direct links between browsers (common on school, office and some mobile networks). Try another network, for example a phone hotspot.</p>';
+const blocked = () => S.relay.servers.length
+  ? '<p><b>Couldn\'t connect to the host, even through the relay.</b></p><p>A network on one side blocks this kind of traffic altogether (some offices and schools). Try another network, for example a phone hotspot.</p>'
+  : '<p><b>Couldn\'t open a direct link to the host.</b></p><p>One of your two networks blocks direct links between browsers (common on school, office and some mobile networks). Try another network, for example a phone hotspot.</p>';
 
 // ---------- starting
-function inviteUrl() { return `${location.origin}${location.pathname}?room=${S.code}`; }
+function inviteUrl() { return `${location.origin}${location.pathname}?room=${S.code}${FORCE_RELAY ? '&relay=force' : ''}`; }
 function showRoom() {
   $('code').textContent = S.code;
   if (role === 'host') $('inviteLink').textContent = inviteUrl().replace(/^https?:\/\//, '');
@@ -476,7 +480,7 @@ function wire() {
 }
 function host() {
   role = 'host';
-  S = new NET.Session({ role, name: myName }).start();
+  S = new NET.Session({ role, name: myName, forceRelay: FORCE_RELAY }).start();
   wire();
   S.on('ready', () => {
     if (started) return; // the room reconnected: the game goes on
@@ -492,12 +496,13 @@ function host() {
 }
 function join(code) {
   role = 'guest';
-  S = new NET.Session({ role, code, name: myName }).start();
+  S = new NET.Session({ role, code, name: myName, forceRelay: FORCE_RELAY }).start();
   wire();
+  showMsg(`<p>Finding room ${esc(code)}…</p>`, [['Cancel', toLobby]]); // (asking for the relay comes first)
   S.on('status', s => showMsg(`<p>${s === 'room' ? `Finding room ${esc(code)}…` : 'Opening a direct link to the host…'}</p>`, [['Cancel', toLobby]]));
   S.on('ready', () => { myId = S.myId; });
   S.on('peer-open', () => { hideMsg(); showRoom(); begin(); });
-  S.on('peer-fail', () => { if (!S.failed) showMsg(blocked, [['Copy results', copyResults, true], ['Try again', retry], ['Back', toLobby]]); });
+  S.on('peer-fail', () => { if (!S.failed) showMsg(blocked(), [['Copy results', copyResults, true], ['Try again', retry], ['Back', toLobby]]); });
   S.on('peer-close', p => { showMsg(`<p>The host left${p.why === 'silent' ? ' (nothing heard for 10 s)' : ''}.</p>`, [['Copy results', copyResults, true], ['Back', toLobby]]); });
 }
 
