@@ -21,5 +21,14 @@
   },
   "migrations": [
     { "tag": "v1", "new_sqlite_classes": ["Room"] }
-  ]
+  ],
+  // Branch previews (Cloudflare "Worker Previews"): each preview gets its own rooms, but only if the binding is
+  // declared here too; without it a preview's room service fails (error 1101) while the game itself still loads.
+  "previews": {
+    "durable_objects": {
+      "bindings": [
+        { "name": "ROOMS", "class_name": "Room" }
+      ]
+    }
+  }
 }
