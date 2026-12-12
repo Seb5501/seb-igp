@@ -3,7 +3,7 @@
 import pathlib
 root = pathlib.Path(__file__).parent
 src = root / 'src'
-order = ['data.js', 'items.js', 'draw.js', 'audio.js', 'game.js', 'legend.js', 'curse.js', 'synergy.js', 'content.js', 'world.js', 'missions.js', 'hub.js', 'render.js', 'ui.js', 'main.js']
+order = ['data.js', 'items.js', 'draw.js', 'audio.js', 'game.js', 'legend.js', 'curse.js', 'synergy.js', 'content.js', 'world.js', 'missions.js', 'vault.js', 'hub.js', 'render.js', 'ui.js', 'main.js']
 js = '\n'.join((src / f).read_text() for f in order)
 js = "{\n'use strict';\n" + js + "\n}\n"
 css = (src / 'style.css').read_text()

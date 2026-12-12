@@ -2,8 +2,8 @@
 // v18 optional missions: supply drop, data drives, vault
 // (the v9 ones, bounty beacon, uplink and scav den, live in world.js)
 // ============================================================
-const SUPPLY_R = 34, SUPPLY_FALL = 3, SUPPLY_UNLOCK = 40, SUPPLY_HP = 30;
-const VAULT_R = 46, VAULT_TIME = 75, VAULT_TUMBLERS = 3, VAULT_MISS = 6;
+const SUPPLY_R = 34, SUPPLY_FALL = 3, SUPPLY_UNLOCK = 40, SUPPLY_HP = 60; // v19: crate health doubled
+const VAULT_R = 46, VAULT_TIME = 60, VAULT_LOCKS = 3, VAULT_MISS = 12; // v19: three lock puzzles in a minute; a mistake costs 12 s (see vault.js)
 const DATA_N = 4, DATA_UPLOAD = 5;
 
 function missionSetup(m) {
@@ -28,11 +28,14 @@ function missionTickV18(m, dt) {
 // enemies that come for a mission: from every side, 620-780 px out, only as many as fit under the cap
 function missionWave(m, n, cx, cy, tag) {
   const pool = ['scav', 'scav', 'rat', 'gunner', ...(G.stage > 1 || G.stageTime > 50 ? ['bruiser', 'boomer'] : [])];
+  let made = 0;
   for (let i = 0; i < n && capRoom() > 0; i++) {
     let x = 0, y = 0, ok = false;
     for (let k = 0; k < 6 && !ok; k++) { const a = rnd() * Math.PI * 2, R = 620 + rnd() * 160; x = clamp(cx + Math.cos(a) * R, 40, WORLD - 40); y = clamp(cy + Math.sin(a) * R, 40, WORLD - 40); ok = !hitWall(x, y) && !bldAt(x, y); }
     if (!ok) continue;
     const e = spawnEnemy(pick(pool), x, y, rnd() < .08); e.rush = true; if (tag) e.mission = m;
+    if (tag && m.type === 'supply') e.crateFoe = made % 2 === 0; // v19: half of each wave goes for the crate, half for you
+    made++;
   }
 }
 function missionWaveSize() { return 2 + Math.min(3, Math.floor(G.stage / 2)) + (rnd() < .4 ? 1 : 0); }
@@ -61,12 +64,13 @@ function supplyTick(m, dt) {
   if (m.waveT <= 0) { m.waveT = 6 + rnd() * 2; missionWave(m, missionWaveSize(), m.x, m.y, true); }
   if (m.mt >= SUPPLY_UNLOCK) supplyOpen(m);
 }
-// who goes for the crate: its own waves, and anything near it that's closer to it than to you (unless you're in their face)
+// who goes for the crate (v19): only the half of its own waves sent for it, and they switch to you when you're in their face.
+// Everything else ignores the crate (stray shots can still hit it).
 function supplyTargetFor(e) {
   const m = G.supplyOn; if (!m || m.state !== 'unlock' || e.boss || e.nest || e.wanted || e.dummy) return null;
+  if (e.mission !== m || !e.crateFoe) return null;
   const dc = dist2(e.x, e.y, m.x, m.y), dp = dist2(e.x, e.y, P.x, P.y);
   if (dp < 150 * 150) return null;
-  if (e.mission !== m && !(dc < 420 * 420 && dc < dp)) return null;
   const d = Math.sqrt(dc) || 1, k = (SUPPLY_R - 6) / d;
   return { x: m.x + (e.x - m.x) * k, y: m.y + (e.y - m.y) * k, supply: m, t: 0, life: 1 };
 }
@@ -116,41 +120,7 @@ function dataLedger(m) {
   return s.id;
 }
 
-// ---------- vault: crack three tumblers against the clock while the alarm calls them in ----------
-function vaultPress(m) {
-  if (m.state === 'idle') {
-    m.state = 'crack'; m.time = VAULT_TIME; m.tum = 0; m.ang = 0; m.w = 3.4; m.hw = .45; m.tgt = .8 + rnd() * 4.6; m.waveT = 3; m.alT = 0; m.res = null;
-    G.alarm = m; AU.boss(); return;
-  }
-  if (m.state !== 'crack') return;
-  if (angDiff(m.ang, m.tgt) <= m.hw) {
-    m.tum++; m.res = { ok: true, t: G.time }; AU.install();
-    addFx({ kind: 'ring', x: m.x, y: m.y - 132, r: 30, R: 70, t: 0, life: .35, col: '#5fe36a' });
-    if (m.tum >= VAULT_TUMBLERS) { vaultOpen(m); return; }
-    m.w *= 1.25; m.hw *= .8; m.tgt = (m.ang + 1.6 + rnd() * 3) % (Math.PI * 2);
-  } else {
-    m.time -= VAULT_MISS; m.res = { ok: false, t: G.time }; AU.clank(); G.cam.shake = Math.max(G.cam.shake, 6);
-    addText(m.x, m.y - 190, '−' + VAULT_MISS + 's', '#ff5a3a', 1);
-  }
-}
-function angDiff(a, b) { let d = (a - b) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return Math.abs(d); }
-function vaultTick(m, dt) {
-  if (m.state !== 'crack') return;
-  m.time -= dt; m.ang = (m.ang + m.w * dt) % (Math.PI * 2); m.waveT -= dt; m.alT -= dt;
-  if (m.alT <= 0) { m.alT = 1.3; AU.alarm(); }
-  if (m.waveT <= 0) { m.waveT = 6.5 + rnd() * 1.5; missionWave(m, missionWaveSize(), P.x, P.y, false); }
-  if (m.time <= 0) {
-    m.state = 'lost'; G.alarm = null; AU.clank();
-    addText(m.x, m.y - 70, 'LOCKDOWN', '#ff5a3a', 1.6);
-    UI.toast('The vault locked down. Whatever is in there stays in there.', 'bad', 5000);
-  }
-}
-function vaultOpen(m) {
-  m.state = 'done'; G.alarm = null; AU.boom(1.2);
-  const gold = Math.round(120 * costScale());
-  for (let i = 0; i < 14; i++) G.pickups.push({ kind: 'gold', v: Math.max(1, Math.round(gold / 14)), x: m.x, y: m.y + 40, vx: (rnd() - .5) * 420, vy: rnd() * 260, t: 0 });
-  missionReward(m, m.x, m.y + 50);
-}
+// ---------- vault: see vault.js ----------
 
 // ---------- dev: drop all three next to you ----------
 function devMissions() {
@@ -254,7 +224,7 @@ function drawVault(o) {
     ctx.fillStyle = '#7a808a'; ctx.beginPath(); ctx.arc(0, 0, 30, 0, 7); ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#3a3e45'; ctx.beginPath(); ctx.arc(0, 0, 12, 0, 7); ctx.fill(); ctx.stroke();
     ctx.strokeStyle = '#2a2d33'; ctx.lineWidth = 4;
-    for (let i = 0; i < 3; i++) { const a = i * 2.094 + (m.state === 'crack' ? m.ang * .25 : 0); ctx.beginPath(); ctx.moveTo(Math.cos(a) * 12, Math.sin(a) * 12); ctx.lineTo(Math.cos(a) * 25, Math.sin(a) * 25); ctx.stroke(); }
+    for (let i = 0; i < 3; i++) { const a = i * 2.094 + (m.state === 'crack' ? G.time * .9 : 0); ctx.beginPath(); ctx.moveTo(Math.cos(a) * 12, Math.sin(a) * 12); ctx.lineTo(Math.cos(a) * 25, Math.sin(a) * 25); ctx.stroke(); }
   }
   const crack = m.state === 'crack', lost = m.state === 'lost';
   ctx.lineWidth = 2; ctx.strokeStyle = '#111';
@@ -264,21 +234,7 @@ function drawVault(o) {
   if (lost) { ctx.font = 'bold 13px "Black Ops One", Impact, sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = '#000'; ctx.strokeText('LOCKED', 0, 4); ctx.fillStyle = '#ff3b2f'; ctx.fillText('LOCKED', 0, 4); }
   ctx.restore();
 }
-function drawVaultDial(m) {
-  const R = 40;
-  ctx.save(); ctx.translate(m.x, m.y - 132);
-  ctx.fillStyle = 'rgba(10,10,12,.85)'; ctx.beginPath(); ctx.arc(0, 0, R + 9, 0, 7); ctx.fill();
-  ctx.strokeStyle = '#4a4f58'; ctx.lineWidth = 8; ctx.beginPath(); ctx.arc(0, 0, R, 0, 7); ctx.stroke();
-  ctx.strokeStyle = '#5fe36a'; ctx.lineWidth = 10; ctx.shadowColor = '#5fe36a'; ctx.shadowBlur = 10; ctx.beginPath(); ctx.arc(0, 0, R, m.tgt - m.hw, m.tgt + m.hw); ctx.stroke(); ctx.shadowBlur = 0;
-  const col = m.res && G.time - m.res.t < .35 ? (m.res.ok ? '#5fe36a' : '#ff3b2f') : '#fff';
-  ctx.strokeStyle = col; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(m.ang) * (R + 6), Math.sin(m.ang) * (R + 6)); ctx.stroke();
-  ctx.fillStyle = col; ctx.beginPath(); ctx.arc(0, 0, 5, 0, 7); ctx.fill();
-  for (let i = 0; i < VAULT_TUMBLERS; i++) { ctx.fillStyle = i < m.tum ? '#5fe36a' : '#2a2d33'; ctx.strokeStyle = '#000'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(-16 + i * 16, R + 22, 5, 0, 7); ctx.fill(); ctx.stroke(); }
-  ctx.font = 'bold 17px "Chakra Petch", sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = '#000';
-  const s = mmss(Math.max(0, m.time)); ctx.strokeText(s, 0, -R - 16); ctx.fillStyle = m.time < 15 ? '#ff5a3a' : '#fff'; ctx.fillText(s, 0, -R - 16);
-  ctx.restore();
-}
-// things that sit above the action: a crate on its way down, the vault's dial
+// things that sit above the action: a crate on its way down, the vault's clock
 function drawMissionOverlays(vis) {
   for (const m of G.missions || []) {
     if (m.type === 'supply' && m.state === 'falling' && vis(m.x, m.y, 600)) {
@@ -286,6 +242,6 @@ function drawMissionOverlays(vis) {
       ctx.save(); ctx.globalAlpha = .15 + .35 * k; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(m.x, m.y + 22, 40 * (.3 + .7 * k), 14 * (.3 + .7 * k), 0, 0, 7); ctx.fill(); ctx.restore();
       drawSupplyBox(m.x, m.y - Math.pow(1 - k, 1.4) * 560, m, true);
     }
-    if (m.type === 'vault' && m.state === 'crack' && vis(m.x, m.y, 240)) drawVaultDial(m);
+    if (m.type === 'vault' && m.state === 'crack' && G.vaultUI !== m && vis(m.x, m.y, 240)) drawVaultStatus(m);
   }
 }

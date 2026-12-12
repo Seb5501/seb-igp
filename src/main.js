@@ -23,6 +23,7 @@ function initInput() {
     }
     if (e.code === 'KeyM') { AU.on = !AU.on; UI.toast('Sound ' + (AU.on ? 'on' : 'off')); return; }
     if (G.state !== 'play') return;
+    if (G.vaultUI && vaultKey(e.code)) return; // the vault panel takes digits (code) and E (dial)
     if (e.code === 'KeyE' || e.code === 'KeyF') interactDown();
     if (e.code >= 'Digit1' && e.code <= 'Digit4') switchGun(+e.code.slice(5) - 1);
     if (e.code === 'KeyQ') cycleGun(1);
@@ -56,6 +57,7 @@ function loop(t) {
     update(dt);
     draw();
     UI.hud();
+    vaultPanelFrame();
     TitleGun.frame();
   } catch (err) {
     console.error(err);
@@ -69,9 +71,10 @@ function boot() {
   resize();
   initInput();
   UI.init();
+  vaultInitUI();
   UI.showTitle();
   requestAnimationFrame(loop);
   // handle for testing / tinkering from the console
-  window.IGP = { G, get P() { return P; }, UI, AU, devMissions, missionSetup, missionTick, callSupply, supplyHit, supplyTargetFor, pressTerminal, dataLedger, vaultPress, lowAmmoDrop, lowAmmoChance, ammoFrac, loseInterest, updateEnemies, updateEBullets, killEnemy, missionLines, findInteract, interactDown, MCONST: { SUPPLY_UNLOCK, SUPPLY_FALL, SUPPLY_HP, VAULT_TIME, VAULT_TUMBLERS, DATA_N, DATA_UPLOAD, AMMO_LOW, WAVE_K, ENEMY_HP_K }, ENEMIES, diffStripVal: () => UI.dShow, switchGun, equipLoot, openLootable, openChest, pressBeacon, ammoTypes, gunImage, partImage, updateBoss, nestUpdate, holdTick, smallLoot, needs, capRoom, enemiesAlive, bossTotalHp, wantedHpMul, enemyCap, findInteract, collectLoot, updatePickups, CURSE_SHIFTS, curseShift, synBounceWall, SYN, SYN_BY, synergiesOn, synFound, synScan, synSave, synWouldComplete, synSlots, synRate, FIT, curseRoll, makeCursed, curseUpdate, upPerk, upcycleRarity, upcycleMake, upcycleOk, scrapValue, waveScale, wantedHpMul, spawnTick, UP_MAX, UP_COST, rankDiamonds, TYPES, fireGun, bulletHit, explode, startReload, itemCard, gunRarity, WORLD, CURSES, gunName, missionLines, navTarget, losClear, genMissions, startHub, leaveHub, genGemOffers, buyUpgrade, upCost, trackRank, STORES, HUB, LEGENDARIES, offhandGun, legFx, bossForStage, updateWanted, BOSSES, isFinalStage, LEGENDARIES, offhandGun, legFx, makeGun, makePart, stats, computeStats, input, update, draw, newRun, startStage, enterPortal, summonBoss, killEnemy, spawnEnemy, slotAllowed, touch, LEG, BRANDS, SLOTS, ZOOM: () => ZOOM, diffNow, itemLevel, canInstall, previewInstall, doInteract, interactDown, interactUp, nextStage, gunRarity, dropLoot, findInteract, unboltFee, enemyLevel, costScale, hurtPlayer, stats };
+  window.IGP = { G, get P() { return P; }, UI, AU, devMissions, missionSetup, missionTick, callSupply, supplyHit, supplyTargetFor, pressTerminal, dataLedger, vaultPress, vaultGame, vaultWire, vaultDigit, vaultOrderPress, vaultDialStop, vaultKey, vaultPanelFrame, vaultCloseUI, VAULT_GAMES, lowAmmoDrop, lowAmmoChance, ammoFrac, loseInterest, updateEnemies, updateEBullets, killEnemy, missionLines, findInteract, interactDown, MCONST: { SUPPLY_UNLOCK, SUPPLY_FALL, SUPPLY_HP, VAULT_TIME, VAULT_LOCKS, VAULT_MISS, HOLD_R, HOLD_DRAIN, DATA_N, DATA_UPLOAD, AMMO_LOW, WAVE_K, ENEMY_HP_K }, ENEMIES, diffStripVal: () => UI.dShow, switchGun, equipLoot, openLootable, openChest, pressBeacon, ammoTypes, gunImage, partImage, updateBoss, nestUpdate, holdTick, smallLoot, needs, capRoom, enemiesAlive, bossTotalHp, wantedHpMul, enemyCap, findInteract, collectLoot, updatePickups, CURSE_SHIFTS, curseShift, synBounceWall, SYN, SYN_BY, synergiesOn, synFound, synScan, synSave, synWouldComplete, synSlots, synRate, FIT, curseRoll, makeCursed, curseUpdate, upPerk, upcycleRarity, upcycleMake, upcycleOk, scrapValue, waveScale, wantedHpMul, spawnTick, UP_MAX, UP_COST, rankDiamonds, TYPES, fireGun, bulletHit, explode, startReload, itemCard, gunRarity, WORLD, CURSES, gunName, missionLines, navTarget, losClear, genMissions, startHub, leaveHub, genGemOffers, buyUpgrade, upCost, trackRank, STORES, HUB, LEGENDARIES, offhandGun, legFx, bossForStage, updateWanted, BOSSES, isFinalStage, LEGENDARIES, offhandGun, legFx, makeGun, makePart, stats, computeStats, input, update, draw, newRun, startStage, enterPortal, summonBoss, killEnemy, spawnEnemy, slotAllowed, touch, LEG, BRANDS, SLOTS, ZOOM: () => ZOOM, diffNow, itemLevel, canInstall, previewInstall, doInteract, interactDown, interactUp, nextStage, gunRarity, dropLoot, findInteract, unboltFee, enemyLevel, costScale, hurtPlayer, stats };
 }
 boot();

@@ -73,7 +73,7 @@ async def main():
           I.interactDown(); const s0 = m.state; for (let i = 0; i < 60 * (C.SUPPLY_FALL - .2); i++) I.update(1 / 60); const s1 = m.state;
           for (let i = 0; i < 30; i++) I.update(1 / 60); const s2 = m.state, on = G.supplyOn === m, hp0 = m.hp;
           // a mission enemy goes for the crate; a stray shot into the crate hurts it; a melee hit on it does too
-          P.x = m.x + 900; P.y = m.y; const e = I.spawnEnemy('scav', m.x + 300, m.y); e.mission = m; const tg = I.supplyTargetFor(e);
+          P.x = m.x + 900; P.y = m.y; const e = I.spawnEnemy('scav', m.x + 300, m.y); e.mission = m; e.crateFoe = true; const tg = I.supplyTargetFor(e);
           G.ebullets.push({ x: m.x + 30, y: m.y, vx: -10, vy: 0, r: 4, dmg: 5, life: 1 }); I.updateEBullets(1 / 60); const hp1 = m.hp;
           G.decoyTarget = tg; I.hurtPlayer(5, null, true); G.decoyTarget = null; const hp2 = m.hp;
           return { prompt, s0, s1, s2, on, hp0, hp1, hp2, tg: !!tg && tg.supply === m, lines: I.missionLines().find(l => /supply/i.test(l.t)) }; }""")
@@ -107,15 +107,15 @@ async def main():
         check('data: the terminal waits for all four, then uploads for 5 s', r['early'] == 'idle' and r['three'] == 'idle' and r['got'] == 4 and r['prompt'] == 'terminal' and r['up'] == 'upload' and r['state'] == 'done', r)
         check("data: the drives' ledger writes one new synergy into the book (saved) and a part drops", r['after'] == r['before'] + 1 and r['saved'] == r['after'] and r['parts'] >= 1, r)
 
-        # vault
-        r = await ev("""() => { const I = IGP, G = I.G, P = I.P, C = I.MCONST; const m = G.missions.find(q => q.type === 'vault' && q.dev); G.enemies = []; G.pickups = []; G.loot = []; G.ammoT = 0;
+        # vault (v19 replaced the dial with three lock puzzles; test/v19.py covers them)
+        r = await ev("""() => { const I = IGP, G = I.G, P = I.P; const m = G.missions.find(q => q.type === 'vault' && q.dev); G.enemies = []; G.pickups = []; G.loot = []; G.ammoT = 0;
           P.x = m.x; P.y = m.y + 90; I.interactDown(); const s0 = m.state, alarm = G.alarm === m;
-          m.ang = m.tgt + Math.PI; const t0 = m.time; I.vaultPress(m); const miss = { tum: m.tum, dt: +(t0 - m.time).toFixed(2) };
-          const hws = []; for (let k = 0; k < 3; k++) { hws.push(+m.hw.toFixed(3)); m.ang = m.tgt; I.vaultPress(m); }
+          m.games = ['order', 'order', 'order']; m.step = 0; I.vaultGame(m);
+          for (let k = 0; k < 3; k++) for (let n = 1; n <= 8; n++) I.vaultOrderPress(m, n);
           const gold = G.pickups.filter(q => q.kind === 'gold').reduce((a, q) => a + q.v, 0);
-          return { s0, alarm, miss, hws, state: m.state, alarmAfter: G.alarm, gold, guns: G.loot.filter(L => L.item.kind === 'gun').map(L => I.gunRarity(L.item)), parts: G.loot.filter(L => L.item.kind === 'part').length, line: I.missionLines().find(l => /ault/.test(l.t)).t }; }""")
-        check('vault: E starts it and sets off the alarm; a miss costs 6 s', r['s0'] == 'crack' and r['alarm'] and r['miss']['tum'] == 0 and abs(r['miss']['dt'] - 6) < .01, r)
-        check('vault: three tumblers, each with a smaller window; it opens with gold, a black-market gun and a part', r['hws'][0] > r['hws'][1] > r['hws'][2] and r['state'] == 'done' and r['alarmAfter'] is None and r['gold'] > 100 and len(r['guns']) >= 1 and r['parts'] >= 1 and r['line'] == 'Vault cracked', r)
+          return { s0, alarm, state: m.state, alarmAfter: G.alarm, gold, guns: G.loot.filter(L => L.item.kind === 'gun').map(L => I.gunRarity(L.item)), parts: G.loot.filter(L => L.item.kind === 'part').length, line: I.missionLines().find(l => /ault/.test(l.t)).t }; }""")
+        check('vault: E starts it and sets off the alarm', r['s0'] == 'crack' and r['alarm'], r)
+        check('vault: three locks open it, with gold, a black-market gun and a part', r['state'] == 'done' and r['alarmAfter'] is None and r['gold'] > 100 and len(r['guns']) >= 1 and r['parts'] >= 1 and r['line'] == 'Vault cracked', r)
         r = await ev("""() => { const I = IGP, G = I.G, P = I.P, C = I.MCONST; G.enemies = []; const m = { type: 'vault', x: P.x + 300, y: P.y + 300, found: true, state: 'idle', t: 0 }; G.missions.push(m); I.missionSetup(m);
           I.vaultPress(m); let over = -99, peak = 0; for (let i = 0; i < 60 * (C.VAULT_TIME + 1); i++) { I.update(1 / 60); peak = Math.max(peak, I.enemiesAlive()); over = Math.max(over, I.enemiesAlive() - I.enemyCap()); }
           return { state: m.state, alarm: G.alarm, peak, over, capEnd: I.enemyCap() }; }""")

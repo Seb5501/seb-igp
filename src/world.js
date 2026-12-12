@@ -276,7 +276,7 @@ function missionFound(m) {
   UI.toast(MISSION_FOUND[m.type]() + ' Optional, with better rewards.', 'tip', 7000);
 }
 function genMissions() {
-  G.missions = []; G.supplyOn = null; G.alarm = null;
+  G.missions = []; G.supplyOn = null; G.alarm = null; G.vaultUI = null;
   const types = ['bounty', 'hold', 'nest', 'supply', 'data', 'vault'].sort(() => rnd() - .5).slice(0, rnd() < .65 ? 3 : 2);
   for (const type of types) {
     let s = null;
@@ -313,12 +313,12 @@ function missionTick(dt) {
     UI.toast('You found the portal. It stays on your minimap now.', 'tip', 5000);
   }
 }
-const HOLD_R = 190, HOLD_TIME = 38;
+const HOLD_R = 247, HOLD_TIME = 38, HOLD_DRAIN = 180; // v19: ring 30% bigger, drains half as fast (full drain 180 s)
 function holdTick(m, dt) {
   const inside = dist2(m.x, m.y, P.x, P.y) < HOLD_R * HOLD_R;
   if (m.state === 'idle') { if (inside) { m.state = 'active'; m.waveT = 1.5; UI.toast('Uplink charging. Stay in the ring.', 'tip', 4000); AU.boss(); } return; }
   m.inside = inside;
-  m.charge = clamp(m.charge + (inside ? dt / HOLD_TIME : -dt / 90), 0, 1);
+  m.charge = clamp(m.charge + (inside ? dt / HOLD_TIME : -dt / HOLD_DRAIN), 0, 1);
   m.waveT -= dt;
   if (m.waveT <= 0) { // waves come at the uplink from every side
     m.waveT = 5.5 + rnd() * 2;
@@ -385,7 +385,7 @@ function missionLines() {
     if (m.type === 'nest') t = done ? 'Scav den destroyed' : `Destroy the scav den · ${Math.ceil(m.e ? m.e.hp / m.e.maxHp * 100 : 0)}% left`;
     if (m.type === 'supply') t = done ? 'Supply drop opened' : m.state === 'lost' ? 'Supply drop lost' : m.state === 'idle' ? 'Supply drop · call it in at the flare' : m.state === 'falling' ? 'Supply drop incoming' : `Defend the supply drop · ${Math.floor(m.mt / SUPPLY_UNLOCK * 100)}% · crate ${Math.max(0, Math.round(m.hp / SUPPLY_HP * 100))}%`;
     if (m.type === 'data') t = done ? 'Data uploaded' : m.state === 'upload' ? `Uploading · ${Math.floor(m.mt / DATA_UPLOAD * 100)}%` : `Data drives ${m.got}/${DATA_N}` + (m.got < DATA_N ? '' : ' · take them to the terminal');
-    if (m.type === 'vault') t = done ? 'Vault cracked' : m.state === 'lost' ? 'Vault locked down' : m.state === 'idle' ? 'Vault · crack it before the lockdown' : `Crack the vault · ${m.tum}/${VAULT_TUMBLERS} · ${mmss(Math.max(0, m.time))}`;
+    if (m.type === 'vault') t = done ? 'Vault cracked' : m.state === 'lost' ? 'Vault locked down' : m.state === 'idle' ? 'Vault · crack it before the lockdown' : `Crack the vault · ${m.step}/${VAULT_LOCKS} · ${mmss(Math.max(0, m.time))}`;
     if (m.state === 'lost') done = true;
     return { t, done, col: I.col };
   });

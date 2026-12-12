@@ -103,7 +103,7 @@ function freeSpot(r, minFromCenter, tries = 60) {
     const x = 160 + rnd() * (WORLD - 320), y = 160 + rnd() * (WORLD - 320);
     if (dist2(x, y, WORLD / 2, WORLD / 2) < minFromCenter * minFromCenter) continue;
     let ok = !inBldBox(x, y, r + 60);
-    if (ok) for (const m of G.missions || []) if (dist2(x, y, m.x, m.y) < (m.type === 'hold' ? 300 : 200) ** 2) { ok = false; break; }
+    if (ok) for (const m of G.missions || []) if (dist2(x, y, m.x, m.y) < (m.type === 'hold' ? 360 : 200) ** 2) { ok = false; break; }
     if (ok) for (const o of G.obstacles) if (dist2(x, y, o.x, o.y) < (o.r + r + 30) ** 2) { ok = false; break; }
     if (ok) for (const c of G.chests) if (dist2(x, y, c.x, c.y) < 170 * 170) { ok = false; break; }
     if (ok && G.portal && dist2(x, y, G.portal.x, G.portal.y) < 220 * 220) ok = false;
@@ -1154,7 +1154,7 @@ function findInteract() {
     if (m.type === 'bounty' && m.state === 'idle') consider(dist2(m.x, m.y, P.x, P.y), 85, { kind: 'beacon', m });
     if (m.type === 'supply' && m.state === 'idle') consider(dist2(m.x, m.y, P.x, P.y), 80, { kind: 'flare', m });
     if (m.type === 'data' && m.state === 'idle') consider(dist2(m.x, m.y, P.x, P.y), 80, { kind: 'terminal', m });
-    if (m.type === 'vault' && (m.state === 'idle' || m.state === 'crack')) consider(dist2(m.x, m.y, P.x, P.y) * .5, 120, { kind: 'vault', m });
+    if (m.type === 'vault' && (m.state === 'idle' || (m.state === 'crack' && G.vaultUI !== m))) consider(dist2(m.x, m.y, P.x, P.y) * .5, 120, { kind: 'vault', m });
   }
   for (const ch of G.chests) {
     if (ch.open) continue;

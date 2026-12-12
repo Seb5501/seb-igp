@@ -162,7 +162,7 @@ h3 { font-family: var(--stencil); font-weight: 400; font-size: 19px; margin: 18p
 .caps { font-size: 13px; color: #c9c2b2; background: #000a; border-radius: 3px; padding: 1px 8px; text-shadow: 0 1px 2px #000; }
 #mini { width: 180px; height: 180px; background: #000a; border: 2px solid #333; border-radius: 4px; }
 #toasts { position: fixed; right: 14px; top: 330px; z-index: 45; display: flex; flex-direction: column; gap: 6px; align-items: flex-end; width: 300px; pointer-events: none; }
-body.inshop #toasts { top: auto; bottom: 14px; flex-direction: column-reverse; }
+body.inshop #toasts, body.invault #toasts { top: auto; bottom: 14px; flex-direction: column-reverse; }
 .toast { background: #0d0f12ee; border: 1px solid #333; border-left: 4px solid #888; border-radius: 4px; padding: 6px 10px; font-size: 13.5px; display: flex; gap: 8px; align-items: center; animation: tin .25s ease-out; width: 100%; }
 .toast img { width: 56px; height: auto; flex: none; }
 .toast .tn { font-weight: 700; line-height: 1.15; } .toast .tx { color: var(--mute); font-size: 13px; }
@@ -823,6 +823,37 @@ kbd { font: 600 11px "Chakra Petch", sans-serif; border: 1px solid #ffffff55; bo
 .table > .tbottom > .pane { overflow: hidden; }
 .synrow s.lost { color: #ff7a7a; text-decoration-thickness: 2px; } .synrow b.gain { color: #b8fbff; text-shadow: 0 0 8px #5fe3ff; }
 
+/* ---------- v19 vault panel: beside you, never pauses the fight ---------- */
+.vault { position: fixed; left: calc(50% + 80px); top: 50%; transform: translateY(-50%); z-index: 12; width: 340px; background: #0d1013f2; border: 2px solid #3a3f48; border-radius: 6px; padding: 8px 10px 10px; cursor: default; box-shadow: 0 6px 24px #0009; transition: border-color .12s; touch-action: none; }
+.vault.bad { border-color: var(--red); box-shadow: 0 0 0 3px #e2432a55, 0 6px 24px #0009; }
+.vault.good { border-color: #5fe36a; }
+.v-head { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+.v-head b { font-family: var(--stencil); font-weight: 400; letter-spacing: .06em; color: #c9d1dc; }
+.v-steps { display: flex; gap: 5px; }
+.v-steps i { width: 11px; height: 11px; border-radius: 50%; background: #2a2d33; border: 2px solid #000; }
+.v-steps i.on { background: #5fe36a; } .v-steps i.now { background: #c9d1dc; }
+.v-time { margin-left: auto; font-weight: 700; font-size: 18px; font-variant-numeric: tabular-nums; }
+.v-time.low { color: #ff5a3a; }
+.v-x { appearance: none; border: 1px solid #3a3f48; background: #1f232a; color: var(--mute); border-radius: 4px; width: 28px; height: 28px; cursor: pointer; padding: 0; }
+.v-hint { margin-top: 6px; color: var(--mute); font-size: 13px; text-align: center; }
+.v-body { display: grid; place-items: center; min-height: 210px; }
+.v-wires { width: 100%; height: auto; display: block; }
+.v-wires text { font-size: 18px; text-anchor: middle; fill: #0d1013; pointer-events: none; }
+.v-plug, .v-sock { cursor: pointer; }
+.v-plug.sel rect { stroke: #fff; stroke-width: 3; }
+.v-plug.on, .v-sock.on { opacity: .45; cursor: default; }
+.v-code { font: 700 34px/1 var(--font); letter-spacing: .35em; padding: 8px 4px 8px 16px; margin-bottom: 8px; background: #000; border: 2px solid #2b3039; border-radius: 4px; color: #5fe36a; min-width: 200px; text-align: center; font-variant-numeric: tabular-nums; }
+.v-code.show { color: var(--gold); }
+.v-pad { display: grid; grid-template-columns: repeat(3, 56px); gap: 6px; }
+.v-key, .v-num { appearance: none; border: 2px solid #3a3f48; background: #1f232a; color: var(--ink); border-radius: 4px; height: 42px; font-weight: 700; font-size: 18px; cursor: pointer; padding: 0; }
+.v-key:hover, .v-num:hover { background: #2a2f38; border-color: #59606c; }
+.vault.wait .v-pad { opacity: .35; pointer-events: none; }
+.v-order { display: grid; grid-template-columns: repeat(4, 64px); gap: 8px; }
+.v-num { height: 64px; font-size: 22px; }
+.v-num.on { background: #1d3a22; border-color: #5fe36a; color: #5fe36a; }
+.v-dial { width: 200px; height: 200px; display: block; cursor: pointer; }
+@media (max-width: 820px) { .vault { left: 50%; top: auto; bottom: 110px; transform: translateX(-50%); width: min(340px, calc(100vw - 20px)); } }
+
 </style>
 </head>
 <body>
@@ -866,6 +897,7 @@ kbd { font: 600 11px "Chakra Petch", sans-serif; border: 1px solid #ffffff55; bo
   <div class="hud-bl" id="hint"><b>WASD</b> move · <b>Mouse</b> aim + fire · <b>Right mouse</b> focus · <b>Space</b> dash · <b>R</b> reload · <b>E</b> use / take · <b>hold E</b> equip · <b>1–4</b> swap gun · <b>Tab</b> inventory · <b>Esc</b> pause</div>
 </div>
 
+<div id="vault" class="vault hidden" role="dialog" aria-label="Vault locks"></div>
 <div id="toasts"></div>
 <div id="banner"><div class="bn-t"></div><div class="bn-s"></div></div>
 <div id="tip" class="hidden"></div>
@@ -920,7 +952,7 @@ kbd { font: 600 11px "Chakra Petch", sans-serif; border: 1px solid #ffffff55; bo
           <li><b class="g">Bounty beacon</b>: press the button on the antenna to call a named <b>WANTED</b> elite. Kill it for the bounty.</li>
           <li><b style="color:#e8d27a">Supply drop</b>: call it in at the red flare, then keep enemies off the crate until it unlocks. Full of ammo.</li>
           <li><b style="color:#7dff9a">Data drives</b>: four drives sit in buildings across the map. Find the terminal and they show on your minimap. Bring all four back to it.</li>
-          <li><b style="color:#c9d1dc">Vault</b>: crack three tumblers before the lockdown. Stop the dial in the green; the alarm brings company.</li>
+          <li><b style="color:#c9d1dc">Vault</b>: open three small locks (wires, a code, numbers in order, a dial) in a minute. The fight doesn't stop while you work, and every mistake costs 12 s and calls the alarm.</li>
           <li><b style="color:#5ff2ff">Uplink</b>: stand in the ring to charge it to 100% while waves come at you. Leave the ring and it slowly drains.</li>
           <li><b style="color:#ff7a5a">Scav den</b>: a shack that keeps spitting out scavs. It's armored (yellow bar), so corrosive wrecks it.</li>
         </ul>
@@ -2122,7 +2154,7 @@ function freeSpot(r, minFromCenter, tries = 60) {
     const x = 160 + rnd() * (WORLD - 320), y = 160 + rnd() * (WORLD - 320);
     if (dist2(x, y, WORLD / 2, WORLD / 2) < minFromCenter * minFromCenter) continue;
     let ok = !inBldBox(x, y, r + 60);
-    if (ok) for (const m of G.missions || []) if (dist2(x, y, m.x, m.y) < (m.type === 'hold' ? 300 : 200) ** 2) { ok = false; break; }
+    if (ok) for (const m of G.missions || []) if (dist2(x, y, m.x, m.y) < (m.type === 'hold' ? 360 : 200) ** 2) { ok = false; break; }
     if (ok) for (const o of G.obstacles) if (dist2(x, y, o.x, o.y) < (o.r + r + 30) ** 2) { ok = false; break; }
     if (ok) for (const c of G.chests) if (dist2(x, y, c.x, c.y) < 170 * 170) { ok = false; break; }
     if (ok && G.portal && dist2(x, y, G.portal.x, G.portal.y) < 220 * 220) ok = false;
@@ -3173,7 +3205,7 @@ function findInteract() {
     if (m.type === 'bounty' && m.state === 'idle') consider(dist2(m.x, m.y, P.x, P.y), 85, { kind: 'beacon', m });
     if (m.type === 'supply' && m.state === 'idle') consider(dist2(m.x, m.y, P.x, P.y), 80, { kind: 'flare', m });
     if (m.type === 'data' && m.state === 'idle') consider(dist2(m.x, m.y, P.x, P.y), 80, { kind: 'terminal', m });
-    if (m.type === 'vault' && (m.state === 'idle' || m.state === 'crack')) consider(dist2(m.x, m.y, P.x, P.y) * .5, 120, { kind: 'vault', m });
+    if (m.type === 'vault' && (m.state === 'idle' || (m.state === 'crack' && G.vaultUI !== m))) consider(dist2(m.x, m.y, P.x, P.y) * .5, 120, { kind: 'vault', m });
   }
   for (const ch of G.chests) {
     if (ch.open) continue;
@@ -4518,7 +4550,7 @@ function missionFound(m) {
   UI.toast(MISSION_FOUND[m.type]() + ' Optional, with better rewards.', 'tip', 7000);
 }
 function genMissions() {
-  G.missions = []; G.supplyOn = null; G.alarm = null;
+  G.missions = []; G.supplyOn = null; G.alarm = null; G.vaultUI = null;
   const types = ['bounty', 'hold', 'nest', 'supply', 'data', 'vault'].sort(() => rnd() - .5).slice(0, rnd() < .65 ? 3 : 2);
   for (const type of types) {
     let s = null;
@@ -4555,12 +4587,12 @@ function missionTick(dt) {
     UI.toast('You found the portal. It stays on your minimap now.', 'tip', 5000);
   }
 }
-const HOLD_R = 190, HOLD_TIME = 38;
+const HOLD_R = 247, HOLD_TIME = 38, HOLD_DRAIN = 180; // v19: ring 30% bigger, drains half as fast (full drain 180 s)
 function holdTick(m, dt) {
   const inside = dist2(m.x, m.y, P.x, P.y) < HOLD_R * HOLD_R;
   if (m.state === 'idle') { if (inside) { m.state = 'active'; m.waveT = 1.5; UI.toast('Uplink charging. Stay in the ring.', 'tip', 4000); AU.boss(); } return; }
   m.inside = inside;
-  m.charge = clamp(m.charge + (inside ? dt / HOLD_TIME : -dt / 90), 0, 1);
+  m.charge = clamp(m.charge + (inside ? dt / HOLD_TIME : -dt / HOLD_DRAIN), 0, 1);
   m.waveT -= dt;
   if (m.waveT <= 0) { // waves come at the uplink from every side
     m.waveT = 5.5 + rnd() * 2;
@@ -4627,7 +4659,7 @@ function missionLines() {
     if (m.type === 'nest') t = done ? 'Scav den destroyed' : `Destroy the scav den · ${Math.ceil(m.e ? m.e.hp / m.e.maxHp * 100 : 0)}% left`;
     if (m.type === 'supply') t = done ? 'Supply drop opened' : m.state === 'lost' ? 'Supply drop lost' : m.state === 'idle' ? 'Supply drop · call it in at the flare' : m.state === 'falling' ? 'Supply drop incoming' : `Defend the supply drop · ${Math.floor(m.mt / SUPPLY_UNLOCK * 100)}% · crate ${Math.max(0, Math.round(m.hp / SUPPLY_HP * 100))}%`;
     if (m.type === 'data') t = done ? 'Data uploaded' : m.state === 'upload' ? `Uploading · ${Math.floor(m.mt / DATA_UPLOAD * 100)}%` : `Data drives ${m.got}/${DATA_N}` + (m.got < DATA_N ? '' : ' · take them to the terminal');
-    if (m.type === 'vault') t = done ? 'Vault cracked' : m.state === 'lost' ? 'Vault locked down' : m.state === 'idle' ? 'Vault · crack it before the lockdown' : `Crack the vault · ${m.tum}/${VAULT_TUMBLERS} · ${mmss(Math.max(0, m.time))}`;
+    if (m.type === 'vault') t = done ? 'Vault cracked' : m.state === 'lost' ? 'Vault locked down' : m.state === 'idle' ? 'Vault · crack it before the lockdown' : `Crack the vault · ${m.step}/${VAULT_LOCKS} · ${mmss(Math.max(0, m.time))}`;
     if (m.state === 'lost') done = true;
     return { t, done, col: I.col };
   });
@@ -4763,8 +4795,8 @@ function drawNest(e) {
 // v18 optional missions: supply drop, data drives, vault
 // (the v9 ones, bounty beacon, uplink and scav den, live in world.js)
 // ============================================================
-const SUPPLY_R = 34, SUPPLY_FALL = 3, SUPPLY_UNLOCK = 40, SUPPLY_HP = 30;
-const VAULT_R = 46, VAULT_TIME = 75, VAULT_TUMBLERS = 3, VAULT_MISS = 6;
+const SUPPLY_R = 34, SUPPLY_FALL = 3, SUPPLY_UNLOCK = 40, SUPPLY_HP = 60; // v19: crate health doubled
+const VAULT_R = 46, VAULT_TIME = 60, VAULT_LOCKS = 3, VAULT_MISS = 12; // v19: three lock puzzles in a minute; a mistake costs 12 s (see vault.js)
 const DATA_N = 4, DATA_UPLOAD = 5;
 
 function missionSetup(m) {
@@ -4789,11 +4821,14 @@ function missionTickV18(m, dt) {
 // enemies that come for a mission: from every side, 620-780 px out, only as many as fit under the cap
 function missionWave(m, n, cx, cy, tag) {
   const pool = ['scav', 'scav', 'rat', 'gunner', ...(G.stage > 1 || G.stageTime > 50 ? ['bruiser', 'boomer'] : [])];
+  let made = 0;
   for (let i = 0; i < n && capRoom() > 0; i++) {
     let x = 0, y = 0, ok = false;
     for (let k = 0; k < 6 && !ok; k++) { const a = rnd() * Math.PI * 2, R = 620 + rnd() * 160; x = clamp(cx + Math.cos(a) * R, 40, WORLD - 40); y = clamp(cy + Math.sin(a) * R, 40, WORLD - 40); ok = !hitWall(x, y) && !bldAt(x, y); }
     if (!ok) continue;
     const e = spawnEnemy(pick(pool), x, y, rnd() < .08); e.rush = true; if (tag) e.mission = m;
+    if (tag && m.type === 'supply') e.crateFoe = made % 2 === 0; // v19: half of each wave goes for the crate, half for you
+    made++;
   }
 }
 function missionWaveSize() { return 2 + Math.min(3, Math.floor(G.stage / 2)) + (rnd() < .4 ? 1 : 0); }
@@ -4822,12 +4857,13 @@ function supplyTick(m, dt) {
   if (m.waveT <= 0) { m.waveT = 6 + rnd() * 2; missionWave(m, missionWaveSize(), m.x, m.y, true); }
   if (m.mt >= SUPPLY_UNLOCK) supplyOpen(m);
 }
-// who goes for the crate: its own waves, and anything near it that's closer to it than to you (unless you're in their face)
+// who goes for the crate (v19): only the half of its own waves sent for it, and they switch to you when you're in their face.
+// Everything else ignores the crate (stray shots can still hit it).
 function supplyTargetFor(e) {
   const m = G.supplyOn; if (!m || m.state !== 'unlock' || e.boss || e.nest || e.wanted || e.dummy) return null;
+  if (e.mission !== m || !e.crateFoe) return null;
   const dc = dist2(e.x, e.y, m.x, m.y), dp = dist2(e.x, e.y, P.x, P.y);
   if (dp < 150 * 150) return null;
-  if (e.mission !== m && !(dc < 420 * 420 && dc < dp)) return null;
   const d = Math.sqrt(dc) || 1, k = (SUPPLY_R - 6) / d;
   return { x: m.x + (e.x - m.x) * k, y: m.y + (e.y - m.y) * k, supply: m, t: 0, life: 1 };
 }
@@ -4877,41 +4913,7 @@ function dataLedger(m) {
   return s.id;
 }
 
-// ---------- vault: crack three tumblers against the clock while the alarm calls them in ----------
-function vaultPress(m) {
-  if (m.state === 'idle') {
-    m.state = 'crack'; m.time = VAULT_TIME; m.tum = 0; m.ang = 0; m.w = 3.4; m.hw = .45; m.tgt = .8 + rnd() * 4.6; m.waveT = 3; m.alT = 0; m.res = null;
-    G.alarm = m; AU.boss(); return;
-  }
-  if (m.state !== 'crack') return;
-  if (angDiff(m.ang, m.tgt) <= m.hw) {
-    m.tum++; m.res = { ok: true, t: G.time }; AU.install();
-    addFx({ kind: 'ring', x: m.x, y: m.y - 132, r: 30, R: 70, t: 0, life: .35, col: '#5fe36a' });
-    if (m.tum >= VAULT_TUMBLERS) { vaultOpen(m); return; }
-    m.w *= 1.25; m.hw *= .8; m.tgt = (m.ang + 1.6 + rnd() * 3) % (Math.PI * 2);
-  } else {
-    m.time -= VAULT_MISS; m.res = { ok: false, t: G.time }; AU.clank(); G.cam.shake = Math.max(G.cam.shake, 6);
-    addText(m.x, m.y - 190, '−' + VAULT_MISS + 's', '#ff5a3a', 1);
-  }
-}
-function angDiff(a, b) { let d = (a - b) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return Math.abs(d); }
-function vaultTick(m, dt) {
-  if (m.state !== 'crack') return;
-  m.time -= dt; m.ang = (m.ang + m.w * dt) % (Math.PI * 2); m.waveT -= dt; m.alT -= dt;
-  if (m.alT <= 0) { m.alT = 1.3; AU.alarm(); }
-  if (m.waveT <= 0) { m.waveT = 6.5 + rnd() * 1.5; missionWave(m, missionWaveSize(), P.x, P.y, false); }
-  if (m.time <= 0) {
-    m.state = 'lost'; G.alarm = null; AU.clank();
-    addText(m.x, m.y - 70, 'LOCKDOWN', '#ff5a3a', 1.6);
-    UI.toast('The vault locked down. Whatever is in there stays in there.', 'bad', 5000);
-  }
-}
-function vaultOpen(m) {
-  m.state = 'done'; G.alarm = null; AU.boom(1.2);
-  const gold = Math.round(120 * costScale());
-  for (let i = 0; i < 14; i++) G.pickups.push({ kind: 'gold', v: Math.max(1, Math.round(gold / 14)), x: m.x, y: m.y + 40, vx: (rnd() - .5) * 420, vy: rnd() * 260, t: 0 });
-  missionReward(m, m.x, m.y + 50);
-}
+// ---------- vault: see vault.js ----------
 
 // ---------- dev: drop all three next to you ----------
 function devMissions() {
@@ -5015,7 +5017,7 @@ function drawVault(o) {
     ctx.fillStyle = '#7a808a'; ctx.beginPath(); ctx.arc(0, 0, 30, 0, 7); ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#3a3e45'; ctx.beginPath(); ctx.arc(0, 0, 12, 0, 7); ctx.fill(); ctx.stroke();
     ctx.strokeStyle = '#2a2d33'; ctx.lineWidth = 4;
-    for (let i = 0; i < 3; i++) { const a = i * 2.094 + (m.state === 'crack' ? m.ang * .25 : 0); ctx.beginPath(); ctx.moveTo(Math.cos(a) * 12, Math.sin(a) * 12); ctx.lineTo(Math.cos(a) * 25, Math.sin(a) * 25); ctx.stroke(); }
+    for (let i = 0; i < 3; i++) { const a = i * 2.094 + (m.state === 'crack' ? G.time * .9 : 0); ctx.beginPath(); ctx.moveTo(Math.cos(a) * 12, Math.sin(a) * 12); ctx.lineTo(Math.cos(a) * 25, Math.sin(a) * 25); ctx.stroke(); }
   }
   const crack = m.state === 'crack', lost = m.state === 'lost';
   ctx.lineWidth = 2; ctx.strokeStyle = '#111';
@@ -5025,21 +5027,7 @@ function drawVault(o) {
   if (lost) { ctx.font = 'bold 13px "Black Ops One", Impact, sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = '#000'; ctx.strokeText('LOCKED', 0, 4); ctx.fillStyle = '#ff3b2f'; ctx.fillText('LOCKED', 0, 4); }
   ctx.restore();
 }
-function drawVaultDial(m) {
-  const R = 40;
-  ctx.save(); ctx.translate(m.x, m.y - 132);
-  ctx.fillStyle = 'rgba(10,10,12,.85)'; ctx.beginPath(); ctx.arc(0, 0, R + 9, 0, 7); ctx.fill();
-  ctx.strokeStyle = '#4a4f58'; ctx.lineWidth = 8; ctx.beginPath(); ctx.arc(0, 0, R, 0, 7); ctx.stroke();
-  ctx.strokeStyle = '#5fe36a'; ctx.lineWidth = 10; ctx.shadowColor = '#5fe36a'; ctx.shadowBlur = 10; ctx.beginPath(); ctx.arc(0, 0, R, m.tgt - m.hw, m.tgt + m.hw); ctx.stroke(); ctx.shadowBlur = 0;
-  const col = m.res && G.time - m.res.t < .35 ? (m.res.ok ? '#5fe36a' : '#ff3b2f') : '#fff';
-  ctx.strokeStyle = col; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(m.ang) * (R + 6), Math.sin(m.ang) * (R + 6)); ctx.stroke();
-  ctx.fillStyle = col; ctx.beginPath(); ctx.arc(0, 0, 5, 0, 7); ctx.fill();
-  for (let i = 0; i < VAULT_TUMBLERS; i++) { ctx.fillStyle = i < m.tum ? '#5fe36a' : '#2a2d33'; ctx.strokeStyle = '#000'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(-16 + i * 16, R + 22, 5, 0, 7); ctx.fill(); ctx.stroke(); }
-  ctx.font = 'bold 17px "Chakra Petch", sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = '#000';
-  const s = mmss(Math.max(0, m.time)); ctx.strokeText(s, 0, -R - 16); ctx.fillStyle = m.time < 15 ? '#ff5a3a' : '#fff'; ctx.fillText(s, 0, -R - 16);
-  ctx.restore();
-}
-// things that sit above the action: a crate on its way down, the vault's dial
+// things that sit above the action: a crate on its way down, the vault's clock
 function drawMissionOverlays(vis) {
   for (const m of G.missions || []) {
     if (m.type === 'supply' && m.state === 'falling' && vis(m.x, m.y, 600)) {
@@ -5047,8 +5035,221 @@ function drawMissionOverlays(vis) {
       ctx.save(); ctx.globalAlpha = .15 + .35 * k; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(m.x, m.y + 22, 40 * (.3 + .7 * k), 14 * (.3 + .7 * k), 0, 0, 7); ctx.fill(); ctx.restore();
       drawSupplyBox(m.x, m.y - Math.pow(1 - k, 1.4) * 560, m, true);
     }
-    if (m.type === 'vault' && m.state === 'crack' && vis(m.x, m.y, 240)) drawVaultDial(m);
+    if (m.type === 'vault' && m.state === 'crack' && G.vaultUI !== m && vis(m.x, m.y, 240)) drawVaultStatus(m);
   }
+}
+
+// ============================================================
+// v19 vault: three small lock puzzles against a 60 s clock.
+// They live in a panel beside you that never pauses the fight: the alarm keeps calling enemies in.
+// A mistake costs VAULT_MISS seconds and brings the next alarm wave straight away.
+// ============================================================
+const VAULT_GAMES = ['wires', 'code', 'order', 'dial'];
+const VAULT_HINT = { wires: 'Match the wires', code: 'Remember the code, then type it', order: 'Press 1 to 8 in order', dial: 'Stop the needle in the green (click or E)' };
+const WIRES = [['#ff4a3a', '●'], ['#4f9dff', '▲'], ['#f3c544', '■'], ['#d86bff', '◆']]; // colour + shape, so it works without colour too
+const CODE_LEN = 4, CODE_SHOW = 2.2, ORDER_N = 8, DIAL_HITS = 2, VAULT_REACH = 190;
+
+function shuffled(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+// ---------- logic ----------
+function vaultPress(m) {
+  if (m.state === 'idle') {
+    m.state = 'crack'; m.time = VAULT_TIME; m.step = 0; m.miss = 0; m.waveT = 3; m.alT = 0; m.res = null; m.gid = 0;
+    m.games = shuffled(VAULT_GAMES).slice(0, VAULT_LOCKS);
+    vaultGame(m); G.alarm = m; AU.boss(); vaultOpenUI(m); return;
+  }
+  if (m.state !== 'crack') return;
+  if (G.vaultUI !== m) vaultOpenUI(m);
+}
+function vaultGame(m) { // set up the puzzle for the current step
+  const kind = m.games[m.step]; m.gid++;
+  if (kind === 'wires') m.g = { kind, left: shuffled([0, 1, 2, 3]), right: shuffled([0, 1, 2, 3]), done: [false, false, false, false], sel: null };
+  if (kind === 'code') m.g = { kind, code: Array.from({ length: CODE_LEN }, () => Math.floor(rnd() * 10)).join(''), showT: CODE_SHOW, typed: '' };
+  if (kind === 'order') m.g = { kind, pos: shuffled(Array.from({ length: ORDER_N }, (_, i) => i + 1)), next: 1 };
+  if (kind === 'dial') m.g = { kind, ang: 0, w: 3.4, hw: .5, tgt: .8 + rnd() * 4.6, hits: 0 };
+  m.dirty = true;
+}
+function vaultLive(m, kind) { return m && m.state === 'crack' && m.g && m.g.kind === kind; }
+function vaultWire(m, li, ri) { // plug left wire li into right socket ri
+  if (!vaultLive(m, 'wires')) return; const g = m.g, c = g.left[li];
+  if (c === undefined || g.done[c]) return;
+  g.sel = null; m.dirty = true;
+  if (g.right[ri] !== c) { vaultMiss(m); return; }
+  g.done[c] = true; AU.click();
+  if (g.done.every(Boolean)) vaultStepDone(m);
+}
+function vaultDigit(m, d) {
+  if (!vaultLive(m, 'code')) return; const g = m.g;
+  if (g.showT > 0) return; // still showing the code
+  m.dirty = true;
+  if (String(d) !== g.code[g.typed.length]) { vaultMiss(m); vaultGame(m); return; } // wrong: a new code to remember
+  g.typed += d; AU.click();
+  if (g.typed.length >= CODE_LEN) vaultStepDone(m);
+}
+function vaultOrderPress(m, n) {
+  if (!vaultLive(m, 'order')) return; const g = m.g;
+  m.dirty = true;
+  if (n !== g.next) { g.next = 1; vaultMiss(m); return; }
+  g.next++; AU.click();
+  if (g.next > ORDER_N) vaultStepDone(m);
+}
+function vaultDialStop(m) {
+  if (!vaultLive(m, 'dial')) return; const g = m.g;
+  m.dirty = true;
+  if (angDiff(g.ang, g.tgt) > g.hw) { vaultMiss(m); return; }
+  g.hits++; AU.click();
+  if (g.hits >= DIAL_HITS) { vaultStepDone(m); return; }
+  g.w *= 1.3; g.hw *= .8; g.tgt = (g.ang + 1.6 + rnd() * 3) % (Math.PI * 2);
+}
+function vaultMiss(m) {
+  m.time -= VAULT_MISS; m.miss++; m.res = { ok: false, t: G.time };
+  m.waveT = 0; // the alarm answers straight away
+  AU.clank(); G.cam.shake = Math.max(G.cam.shake, 6);
+  addText(P.x, P.y - 70, '−' + VAULT_MISS + 's', '#ff5a3a', 1.2);
+}
+function vaultStepDone(m) {
+  m.step++; m.res = { ok: true, t: G.time }; AU.install();
+  addFx({ kind: 'ring', x: m.x, y: m.y, r: 30, R: 80, t: 0, life: .35, col: '#5fe36a' });
+  if (m.step >= VAULT_LOCKS) { vaultOpen(m); return; }
+  vaultGame(m);
+}
+function angDiff(a, b) { let d = (a - b) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return Math.abs(d); }
+function vaultTick(m, dt) {
+  if (m.state !== 'crack') return;
+  m.time -= dt; m.waveT -= dt; m.alT -= dt;
+  const g = m.g;
+  if (g && g.kind === 'dial') g.ang = (g.ang + g.w * dt) % (Math.PI * 2);
+  if (g && g.kind === 'code' && g.showT > 0) { g.showT -= dt; if (g.showT <= 0) m.dirty = true; }
+  if (G.vaultUI === m && dist2(m.x, m.y, P.x, P.y) > VAULT_REACH * VAULT_REACH) vaultCloseUI(); // walked off: the panel closes, the clock doesn't stop
+  if (m.alT <= 0) { m.alT = 1.3; AU.alarm(); }
+  if (m.waveT <= 0) { m.waveT = 6.5 + rnd() * 1.5; missionWave(m, missionWaveSize(), P.x, P.y, false); }
+  if (m.time <= 0) {
+    m.state = 'lost'; G.alarm = null; vaultCloseUI(); AU.clank();
+    addText(m.x, m.y - 70, 'LOCKDOWN', '#ff5a3a', 1.6);
+    UI.toast('The vault locked down. Whatever is in there stays in there.', 'bad', 5000);
+  }
+}
+function vaultOpen(m) {
+  m.state = 'done'; G.alarm = null; vaultCloseUI(); AU.boom(1.2);
+  const gold = Math.round(120 * costScale());
+  for (let i = 0; i < 14; i++) G.pickups.push({ kind: 'gold', v: Math.max(1, Math.round(gold / 14)), x: m.x, y: m.y + 40, vx: (rnd() - .5) * 420, vy: rnd() * 260, t: 0 });
+  missionReward(m, m.x, m.y + 50);
+}
+
+// ---------- the panel ----------
+function vaultOpenUI(m) { G.vaultUI = m; m.dirty = true; }
+function vaultCloseUI() { G.vaultUI = null; const el = $('vault'); if (el) el.classList.add('hidden'); }
+// keys while the panel is open: digits type the code, E stops the dial. Returns true when the key was used.
+function vaultKey(code) {
+  const m = G.vaultUI; if (!m || m.state !== 'crack' || !m.g) return false;
+  if (m.g.kind === 'code') { const d = /^(Digit|Numpad)(\d)$/.exec(code); if (d) { vaultDigit(m, +d[2]); return true; } }
+  if (m.g.kind === 'dial' && (code === 'KeyE' || code === 'KeyF')) { vaultDialStop(m); return true; }
+  return false;
+}
+function vaultArc(cx, cy, r, a0, a1) {
+  const p = a => `${(cx + Math.cos(a) * r).toFixed(1)} ${(cy + Math.sin(a) * r).toFixed(1)}`;
+  return `M${p(a0)}A${r} ${r} 0 ${a1 - a0 > Math.PI ? 1 : 0} 1 ${p(a1)}`;
+}
+function vaultBody(m) {
+  const g = m.g;
+  if (g.kind === 'wires') {
+    const y = i => 30 + i * 50; let s = '<svg class="v-wires" viewBox="0 0 300 210">';
+    for (let c = 0; c < 4; c++) if (g.done[c]) {
+      const yl = y(g.left.indexOf(c)), yr = y(g.right.indexOf(c));
+      s += `<path d="M44 ${yl}C150 ${yl} 150 ${yr} 256 ${yr}" stroke="${WIRES[c][0]}" stroke-width="8" fill="none" stroke-linecap="round"/>`;
+    }
+    s += '<line id="vDrag" x1="0" y1="0" x2="0" y2="0" stroke-width="8" stroke-linecap="round" visibility="hidden"/>';
+    g.left.forEach((c, i) => { s += `<g class="v-plug${g.done[c] ? ' on' : ''}${g.sel === i ? ' sel' : ''}" data-l="${i}"><rect x="6" y="${y(i) - 16}" width="38" height="32" rx="4" fill="${WIRES[c][0]}"/><text x="25" y="${y(i) + 6}">${WIRES[c][1]}</text></g>`; });
+    g.right.forEach((c, i) => { s += `<g class="v-sock${g.done[c] ? ' on' : ''}" data-r="${i}"><rect x="256" y="${y(i) - 16}" width="38" height="32" rx="4" fill="#15181d" stroke="${WIRES[c][0]}" stroke-width="3"/><text x="275" y="${y(i) + 6}" fill="${WIRES[c][0]}">${WIRES[c][1]}</text></g>`; });
+    return s + '</svg>';
+  }
+  if (g.kind === 'code') {
+    let s = '<div class="v-code" id="vCode"></div><div class="v-pad">';
+    for (const d of [1, 2, 3, 4, 5, 6, 7, 8, 9, null, 0, null]) s += d === null ? '<i></i>' : `<button class="v-key" tabindex="-1" data-d="${d}">${d}</button>`;
+    return s + '</div>';
+  }
+  if (g.kind === 'order') {
+    let s = '<div class="v-order">';
+    for (const n of g.pos) s += `<button class="v-num${n < g.next ? ' on' : ''}" tabindex="-1" data-n="${n}">${n}</button>`;
+    return s + '</div>';
+  }
+  // dial
+  let s = `<svg class="v-dial" viewBox="0 0 200 200"><circle cx="100" cy="100" r="70" fill="#0b0d10" stroke="#4a4f58" stroke-width="10"/>`;
+  s += `<path d="${vaultArc(100, 100, 70, g.tgt - g.hw, g.tgt + g.hw)}" stroke="#5fe36a" stroke-width="12" fill="none"/>`;
+  s += '<line id="vNeedle" x1="100" y1="100" x2="176" y2="100" stroke="#fff" stroke-width="5" stroke-linecap="round"/><circle cx="100" cy="100" r="7" fill="#fff"/>';
+  for (let i = 0; i < DIAL_HITS; i++) s += `<circle cx="${92 + i * 16}" cy="190" r="5" fill="${i < g.hits ? '#5fe36a' : '#2a2d33'}" stroke="#000" stroke-width="2"/>`;
+  return s + '</svg>';
+}
+function vaultRender(m) {
+  const el = $('vault');
+  let steps = ''; for (let i = 0; i < VAULT_LOCKS; i++) steps += `<i class="${i < m.step ? 'on' : i === m.step ? 'now' : ''}"></i>`;
+  el.innerHTML = `<div class="v-head"><b>VAULT</b><span class="v-steps">${steps}</span><span class="v-time" id="vTime"></span><button class="v-x" tabindex="-1" data-x="1" title="Close (walking away closes it too)">✕</button></div>`
+    + `<div class="v-body">${vaultBody(m)}</div><div class="v-hint">${VAULT_HINT[m.g.kind]}</div>`;
+  m.dirty = false; m.shown = m.gid;
+}
+function vaultPanelFrame() {
+  const el = $('vault'); if (!el) return;
+  const m = G.vaultUI;
+  const on = !!m && m.state === 'crack' && G.state === 'play' && !G.hub;
+  document.body.classList.toggle('invault', on); // toasts move to the bottom corner, out of the panel's way
+  if (!on) { el.classList.add('hidden'); if (m && m.state !== 'crack') G.vaultUI = null; return; }
+  el.classList.remove('hidden');
+  if (m.dirty) vaultRender(m);
+  const t = $('vTime'); if (t) { t.textContent = mmss(Math.max(0, m.time)); t.classList.toggle('low', m.time < 15); }
+  const g = m.g;
+  if (g.kind === 'dial') { const n = $('vNeedle'); if (n) { n.setAttribute('x2', (100 + Math.cos(g.ang) * 76).toFixed(1)); n.setAttribute('y2', (100 + Math.sin(g.ang) * 76).toFixed(1)); } }
+  if (g.kind === 'code') { const c = $('vCode'); if (c) { const txt = g.showT > 0 ? g.code : g.typed.padEnd(CODE_LEN, '_'); if (c.textContent !== txt) c.textContent = txt; c.classList.toggle('show', g.showT > 0); el.classList.toggle('wait', g.showT > 0); } }
+  else el.classList.remove('wait');
+  const f = m.res && G.time - m.res.t < .35 ? (m.res.ok ? 'good' : 'bad') : '';
+  el.classList.toggle('good', f === 'good'); el.classList.toggle('bad', f === 'bad');
+}
+function vaultInitUI() {
+  const el = $('vault'); if (!el) return;
+  const svgPt = (svg, e) => { const r = svg.getBoundingClientRect(); return { x: (e.clientX - r.left) * 300 / r.width, y: (e.clientY - r.top) * 210 / r.height }; };
+  let drag = null;
+  el.addEventListener('pointerdown', e => {
+    e.preventDefault(); e.stopPropagation(); AU.init();
+    const m = G.vaultUI; if (!m || m.state !== 'crack') return;
+    const t = e.target.closest('[data-x],[data-d],[data-n],[data-l],[data-r],.v-dial');
+    if (!t) return;
+    if (t.dataset.x) { vaultCloseUI(); return; }
+    if (t.dataset.d !== undefined) { vaultDigit(m, +t.dataset.d); return; }
+    if (t.dataset.n !== undefined) { vaultOrderPress(m, +t.dataset.n); return; }
+    if (t.classList.contains('v-dial')) { vaultDialStop(m); return; }
+    if (t.dataset.r !== undefined) { if (m.g.sel !== null) vaultWire(m, m.g.sel, +t.dataset.r); return; } // click a plug, then a socket
+    if (t.dataset.l !== undefined) {
+      const li = +t.dataset.l; if (m.g.done[m.g.left[li]]) return;
+      m.g.sel = li; const svg = t.ownerSVGElement, p = svgPt(svg, e);
+      drag = { svg, li, x0: p.x, y0: p.y, moved: false };
+      const ln = $('vDrag'); ln.setAttribute('stroke', WIRES[m.g.left[li]][0]); ln.setAttribute('x1', 44); ln.setAttribute('y1', 30 + li * 50); ln.setAttribute('x2', p.x); ln.setAttribute('y2', p.y); ln.setAttribute('visibility', 'visible');
+      try { el.setPointerCapture(e.pointerId); } catch (_) {}
+      el.querySelectorAll('.v-plug').forEach(q => q.classList.toggle('sel', +q.dataset.l === li));
+    }
+  });
+  el.addEventListener('pointermove', e => {
+    if (!drag) return; const p = svgPt(drag.svg, e), ln = $('vDrag'); if (!ln) return;
+    if (Math.hypot(p.x - drag.x0, p.y - drag.y0) > 8) drag.moved = true;
+    ln.setAttribute('x2', p.x); ln.setAttribute('y2', p.y);
+  });
+  el.addEventListener('pointerup', e => {
+    if (!drag) return; const d = drag; drag = null;
+    const m = G.vaultUI, ln = $('vDrag'); if (ln) ln.setAttribute('visibility', 'hidden');
+    if (!m || !vaultLive(m, 'wires')) return;
+    const p = svgPt(d.svg, e);
+    let ri = -1; for (let i = 0; i < 4; i++) if (Math.abs(p.x - 275) < 34 && Math.abs(p.y - (30 + i * 50)) < 22) ri = i;
+    if (ri >= 0) vaultWire(m, d.li, ri);
+    else if (d.moved) { m.g.sel = null; m.dirty = true; } // dropped on nothing: let go
+  });
+}
+
+// ---------- in the world: the clock and the locks above the vault while the panel is closed ----------
+function drawVaultStatus(m) {
+  ctx.save(); ctx.translate(m.x, m.y - 96);
+  ctx.fillStyle = 'rgba(10,10,12,.85)'; fr(-48, -22, 96, 38);
+  ctx.font = 'bold 17px "Chakra Petch", sans-serif'; ctx.textAlign = 'center';
+  ctx.fillStyle = m.time < 15 ? '#ff5a3a' : '#fff'; ctx.fillText(mmss(Math.max(0, m.time)), 0, -2);
+  for (let i = 0; i < VAULT_LOCKS; i++) { ctx.fillStyle = i < m.step ? '#5fe36a' : '#2a2d33'; ctx.strokeStyle = '#000'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(-16 + i * 16, 8, 5, 0, 7); ctx.fill(); ctx.stroke(); }
+  ctx.restore();
 }
 
 // ============================================================
@@ -5200,7 +5401,7 @@ function dropGems(x, y, n) {
 // ---------------- the hideout world ----------------
 function startHub() {
   G.hub = true; G.state = 'play'; G.blds = []; G.lootables = []; G.missions = []; G.fog = null;
-  G.enemies = []; G.bullets = []; G.ebullets = []; G.pickups = []; G.loot = []; G.hubFloor = null; G.supplyOn = null; G.alarm = null; G.fx = []; G.texts = []; G.boss = null; G.hazards = []; G.wanted = null; G.chests = [];
+  G.enemies = []; G.bullets = []; G.ebullets = []; G.pickups = []; G.loot = []; G.hubFloor = null; G.supplyOn = null; G.alarm = null; G.vaultUI = null; G.fx = []; G.texts = []; G.boss = null; G.hazards = []; G.wanted = null; G.chests = [];
   G.eHold = null; G.leaveWarn = -99;
   legReset();
   genHub();
@@ -6109,7 +6310,7 @@ function drawPrompt() {
   else if (it.kind === 'lootable') { x = it.l.x; y = it.l.y - 34; txt = it.l.kind === 'locker' ? 'Open locker' : 'Open box'; }
   else if (it.kind === 'flare') { x = it.m.x; y = it.m.y - 70; col = '#e8d27a'; txt = 'Call the supply drop'; sub = 'Keep the crate in one piece while it unlocks'; }
   else if (it.kind === 'terminal') { x = it.m.x; y = it.m.y - 62; col = '#7dff9a'; txt = it.m.got < DATA_N ? `Data terminal · ${it.m.got}/${DATA_N} drives` : 'Upload the drives'; if (it.m.got < DATA_N) { col = '#9aa39a'; sub = 'The drives are in the buildings around'; } }
-  else if (it.kind === 'vault') { const m = it.m; x = m.x; if (m.state === 'idle') { y = m.y - 74; col = '#c9d1dc'; txt = 'Crack the vault'; sub = `Sets off the alarm · ${VAULT_TUMBLERS} tumblers, ${VAULT_TIME} s`; } else { y = m.y - 222; col = '#5fe36a'; txt = 'Stop the dial in the green'; } }
+  else if (it.kind === 'vault') { const m = it.m; x = m.x; if (m.state === 'idle') { y = m.y - 74; col = '#c9d1dc'; txt = 'Crack the vault'; sub = `Sets off the alarm · ${VAULT_LOCKS} locks, ${VAULT_TIME} s`; } else { y = m.y - 132; col = '#5fe36a'; txt = 'Back to the locks'; } }
   else if (it.kind === 'beacon') { x = it.m.x; y = it.m.y - 96; col = '#ffcf3a'; txt = 'Call the bounty'; sub = G.wanted ? G.wanted.name + ' · ' + G.wanted.bounty + 'g bounty, gems and a rare gun' : null; }
   else if (it.kind === 'offer') { x = it.o.x; y = it.o.y - 34; txt = 'Buy · ' + it.ch.cost + 'g'; if (G.gold < it.ch.cost) col = '#ff7a5a'; }
   else if (it.kind === 'station') { const st = it.s, S = STORES[st.kind]; x = st.x; y = st.y - 44; col = S.col; txt = st.kind === 'exit' ? 'Ride to stage ' + (G.stage + 1) : st.kind === 'lockup' ? 'Open your lockup' : S.name; if (st.kind === 'exit') sub = 'Press twice. The shops stay here.'; }
@@ -7364,6 +7565,7 @@ function initInput() {
     }
     if (e.code === 'KeyM') { AU.on = !AU.on; UI.toast('Sound ' + (AU.on ? 'on' : 'off')); return; }
     if (G.state !== 'play') return;
+    if (G.vaultUI && vaultKey(e.code)) return; // the vault panel takes digits (code) and E (dial)
     if (e.code === 'KeyE' || e.code === 'KeyF') interactDown();
     if (e.code >= 'Digit1' && e.code <= 'Digit4') switchGun(+e.code.slice(5) - 1);
     if (e.code === 'KeyQ') cycleGun(1);
@@ -7397,6 +7599,7 @@ function loop(t) {
     update(dt);
     draw();
     UI.hud();
+    vaultPanelFrame();
     TitleGun.frame();
   } catch (err) {
     console.error(err);
@@ -7410,10 +7613,11 @@ function boot() {
   resize();
   initInput();
   UI.init();
+  vaultInitUI();
   UI.showTitle();
   requestAnimationFrame(loop);
   // handle for testing / tinkering from the console
-  window.IGP = { G, get P() { return P; }, UI, AU, devMissions, missionSetup, missionTick, callSupply, supplyHit, supplyTargetFor, pressTerminal, dataLedger, vaultPress, lowAmmoDrop, lowAmmoChance, ammoFrac, loseInterest, updateEnemies, updateEBullets, killEnemy, missionLines, findInteract, interactDown, MCONST: { SUPPLY_UNLOCK, SUPPLY_FALL, SUPPLY_HP, VAULT_TIME, VAULT_TUMBLERS, DATA_N, DATA_UPLOAD, AMMO_LOW, WAVE_K, ENEMY_HP_K }, ENEMIES, diffStripVal: () => UI.dShow, switchGun, equipLoot, openLootable, openChest, pressBeacon, ammoTypes, gunImage, partImage, updateBoss, nestUpdate, holdTick, smallLoot, needs, capRoom, enemiesAlive, bossTotalHp, wantedHpMul, enemyCap, findInteract, collectLoot, updatePickups, CURSE_SHIFTS, curseShift, synBounceWall, SYN, SYN_BY, synergiesOn, synFound, synScan, synSave, synWouldComplete, synSlots, synRate, FIT, curseRoll, makeCursed, curseUpdate, upPerk, upcycleRarity, upcycleMake, upcycleOk, scrapValue, waveScale, wantedHpMul, spawnTick, UP_MAX, UP_COST, rankDiamonds, TYPES, fireGun, bulletHit, explode, startReload, itemCard, gunRarity, WORLD, CURSES, gunName, missionLines, navTarget, losClear, genMissions, startHub, leaveHub, genGemOffers, buyUpgrade, upCost, trackRank, STORES, HUB, LEGENDARIES, offhandGun, legFx, bossForStage, updateWanted, BOSSES, isFinalStage, LEGENDARIES, offhandGun, legFx, makeGun, makePart, stats, computeStats, input, update, draw, newRun, startStage, enterPortal, summonBoss, killEnemy, spawnEnemy, slotAllowed, touch, LEG, BRANDS, SLOTS, ZOOM: () => ZOOM, diffNow, itemLevel, canInstall, previewInstall, doInteract, interactDown, interactUp, nextStage, gunRarity, dropLoot, findInteract, unboltFee, enemyLevel, costScale, hurtPlayer, stats };
+  window.IGP = { G, get P() { return P; }, UI, AU, devMissions, missionSetup, missionTick, callSupply, supplyHit, supplyTargetFor, pressTerminal, dataLedger, vaultPress, vaultGame, vaultWire, vaultDigit, vaultOrderPress, vaultDialStop, vaultKey, vaultPanelFrame, vaultCloseUI, VAULT_GAMES, lowAmmoDrop, lowAmmoChance, ammoFrac, loseInterest, updateEnemies, updateEBullets, killEnemy, missionLines, findInteract, interactDown, MCONST: { SUPPLY_UNLOCK, SUPPLY_FALL, SUPPLY_HP, VAULT_TIME, VAULT_LOCKS, VAULT_MISS, HOLD_R, HOLD_DRAIN, DATA_N, DATA_UPLOAD, AMMO_LOW, WAVE_K, ENEMY_HP_K }, ENEMIES, diffStripVal: () => UI.dShow, switchGun, equipLoot, openLootable, openChest, pressBeacon, ammoTypes, gunImage, partImage, updateBoss, nestUpdate, holdTick, smallLoot, needs, capRoom, enemiesAlive, bossTotalHp, wantedHpMul, enemyCap, findInteract, collectLoot, updatePickups, CURSE_SHIFTS, curseShift, synBounceWall, SYN, SYN_BY, synergiesOn, synFound, synScan, synSave, synWouldComplete, synSlots, synRate, FIT, curseRoll, makeCursed, curseUpdate, upPerk, upcycleRarity, upcycleMake, upcycleOk, scrapValue, waveScale, wantedHpMul, spawnTick, UP_MAX, UP_COST, rankDiamonds, TYPES, fireGun, bulletHit, explode, startReload, itemCard, gunRarity, WORLD, CURSES, gunName, missionLines, navTarget, losClear, genMissions, startHub, leaveHub, genGemOffers, buyUpgrade, upCost, trackRank, STORES, HUB, LEGENDARIES, offhandGun, legFx, bossForStage, updateWanted, BOSSES, isFinalStage, LEGENDARIES, offhandGun, legFx, makeGun, makePart, stats, computeStats, input, update, draw, newRun, startStage, enterPortal, summonBoss, killEnemy, spawnEnemy, slotAllowed, touch, LEG, BRANDS, SLOTS, ZOOM: () => ZOOM, diffNow, itemLevel, canInstall, previewInstall, doInteract, interactDown, interactUp, nextStage, gunRarity, dropLoot, findInteract, unboltFee, enemyLevel, costScale, hurtPlayer, stats };
 }
 boot();
 
